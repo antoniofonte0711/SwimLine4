@@ -8,6 +8,7 @@ import {
   ERRORE_TEMPO_BREVE, erroreTempoImpossibile, normalizzaTempo, passaggiCoerenti, secondiInTempo, tempoInSecondi, tempoPlausibile, tempoValido,
 } from '../lib/tempo'
 import InputTempo from './InputTempo'
+import { CondividiGara } from './CondividiAllenamento'
 import { chiaveGara } from '../lib/gareDoppie'
 
 const CARD = 'bg-white rounded-3xl p-5 mb-3 shadow-card'
@@ -444,6 +445,8 @@ function SchedaGaraOggi({ g, onSalvata }) {
         className="w-full mt-3 font-display text-lg font-extrabold text-white bg-blue-600 rounded-2xl min-h-[52px] disabled:opacity-60">
         {invio ? 'Salvo…' : g.tempo ? 'Aggiorna il risultato' : 'Salva il risultato'}
       </button>
+      {/* solo con un tempo salvato e confermato, come in "Le mie gare" */}
+      {!g.da_confermare && <CondividiGara g={g} />}
     </div>
   )
 }
