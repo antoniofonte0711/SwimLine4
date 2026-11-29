@@ -43,7 +43,7 @@ const UTENTI = {
   const sqA = tabelle.profiles.find((p) => p.id === A)?.squadra_id
   if (sqA) {
     ;(tabelle.allenamenti_squadra ||= []).push({
-      id: 'piano-oggi', squadra_id: sqA, coach_id: UTENTI.coach, data: g(0), titolo: null, pubblicato: true, visibilita: 'squadra',
+      id: 'piano-oggi', squadra_id: sqA, coach_id: UTENTI.coach, data: g(0), titolo: null, categorie: ['C1'], pubblicato: true, visibilita: 'squadra',
       righe: [
         { tipo_lavoro: 'B1', distanza: 200, ripetizioni: 4, stile: 'A scelta', note: '', minuti: null, ripartenza: null, ripartenze: null, serie: { id: 's1', giri: 2, recupero: null, minuti: null } },
         { tipo_lavoro: 'B1', distanza: 100, ripetizioni: 2, stile: 'A scelta', note: '', minuti: null, ripartenza: null, ripartenze: null, serie: { id: 's1', giri: 2, recupero: null, minuti: null } },
@@ -273,6 +273,9 @@ function creaGareFin(m, atleta) {
     })
   return n
 }
+
+// migrazione 57: chiave finta del calendario personale
+RPC.mio_calendario = () => 'chiavefinta'.repeat(4)
 
 // per le prove: le tabelle si leggono dalla console con __fintoDb
 globalThis.__fintoDb = tabelle

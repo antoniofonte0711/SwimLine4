@@ -71,7 +71,9 @@ export const GUIDA = [
     id: 'editor', titolo: 'Oggi e l\'allenamento (coach)', pagine: ['/dashboard', '/allenamenti'], per: ['coach'],
     intro: 'La tua giornata: l\'allenamento del giorno scelto, le presenze e gli atleti.',
     passi: [
-      ['Striscia dei giorni', 'Scegli il giorno; la barretta sotto ogni giorno è la difficoltà dell\'allenamento.'],
+      ['Striscia dei giorni', 'Scegli il giorno. Sotto il numero c\'è il quadratino con la categoria che hai scelto (o "Gara"; tratteggiato = bozza), poi la barretta della difficoltà. Toccando il mese si apre il calendario, con gli stessi quadratini.'],
+      ['Categoria del giorno', 'Scrivendo l\'allenamento: scegli la categoria (di solito una; con "+" ne aggiungi altre, la × la toglie). Se non la scegli non compare il quadratino.'],
+      ['Il tuo calendario', 'In fondo a Oggi: "Collega il calendario", poi Apple o Google. Si fa una volta sola: categorie, allenamenti e gare arrivano nel calendario del telefono (non subito: su Google anche dopo un giorno). L\'indirizzo è privato.'],
       ['Scrivi l\'allenamento / Continua e pubblica / Modifica', 'Apre l\'allenamento del giorno.'],
       ['+ Aggiungi lavoro', 'Sale un pannello: ripetizioni con − e +, distanza, tipo e stile con un tocco. Con "+" scrivi una distanza o uno stile che non c\'è, o crei un tipo di lavoro nuovo.'],
       ['Ripartenza', 'Si scrive come vuoi (130 diventa 1\'30"). Note, minuti, ripartenze diverse o che scalano (es. −5" a ogni ripetizione) sono in "+ Note, tempo…".'],

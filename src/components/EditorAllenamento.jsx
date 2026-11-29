@@ -33,7 +33,7 @@ const conId = (lista) => lista.map((r) => ({ ...r, _id: r._id || crypto.randomUU
 // Ripetizioni di un giro di una riga dell'editor (qui sono già per giro: perGiro vale solo sulle righe salvate)
 const ripGiro = (r) => Math.max(1, Number(r.ripetizioni) || 1)
 // Stato del form in forma confrontabile, per capire se ci sono modifiche non salvate
-const fotografia = (titolo, righe, vis) => JSON.stringify({ titolo, vis, righe: righe.map(({ _id, ...r }) => r) })
+const fotografia = (titolo, righe, vis, categorie = []) => JSON.stringify({ titolo, vis, categorie, righe: righe.map(({ _id, ...r }) => r) })
 // Chiave di un blocco (riga singola o serie a giri) per riordinarli
 // (per la serie si usa la sua prima riga: unica anche se due pezzi avessero lo stesso id di serie)
 const chiaveBlocco = (b) => (b.serie ? 's:' + b.righe[0].riga._id : b.riga._id)
@@ -572,12 +572,42 @@ function SerieGiri({ chiave, serie, righe, annulli, cambiaSerie, cambiaGiri, cam
 
 // Il coach prepara l'allenamento di un giorno per la squadra (non un allenamento per sé).
 // onChiudi (facoltativo): chi apre l'editor (la home) lo richiude dopo Pubblica, Bozza o Esci.
+// La categoria del giorno: la sceglie il coach (di solito una, con + quante ne vuole). Compare nel calendario.
+function CategoriaGiorno({ scelte, onCambia }) {
+  const [apri, setApri] = useState(false)
+  const libere = lavoriDaScegliere({ coach: true }).filter((s) => !scelte.includes(s))
+  return (
+    <div className="mt-3 border-t border-slate-100 pt-3">
+      <p className="text-sm font-bold mb-2">Categoria del giorno</p>
+      <div className="flex flex-wrap gap-2">
+        {scelte.map((s) => (
+          <button key={s} type="button" onClick={() => onCambia(scelte.filter((x) => x !== s))} aria-label={`Togli la categoria ${s}`}
+            className={`min-h-[44px] px-4 rounded-full text-sm font-bold ${coloreLavoro(s)}`}>{s} <span aria-hidden="true">×</span></button>
+        ))}
+        <button type="button" onClick={() => setApri(!apri)} aria-expanded={apri}
+          className="cliccabile min-h-[44px] px-4 rounded-full text-sm font-bold text-blue-600 border-2 border-dashed border-blue-200">
+          + {scelte.length ? 'Aggiungi categoria' : 'Scegli la categoria'}
+        </button>
+      </div>
+      {apri && (
+        <div className="flex flex-wrap gap-1.5 mt-2" role="group" aria-label="Categorie disponibili">
+          {libere.map((s) => (
+            <button key={s} type="button" onClick={() => { onCambia([...scelte, s]); setApri(false) }}
+              className={`min-h-[40px] px-3 rounded-full text-xs font-bold ${coloreLavoro(s)}`}>{s}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
   const { user } = useAuth()
   useTipiLavoro() // i lavori accesi per questa squadra (anche quelli aggiunti dal coach)
   const { puo } = useRegole()
   const navigate = useNavigate()
   const [titolo, setTitolo] = useState('')
+  const [categorie, setCategorie] = useState([])
   const [righe, setRighe] = useState([])
   const [vis, setVis] = useState('squadra')
   const [stato, setStato] = useState('nuovo')
@@ -610,11 +640,13 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     const t = data?.titolo || ''
     const r = data?.righe?.length ? conId(data.righe) : []
     const v = data?.visibilita || 'squadra'
+    const c = Array.isArray(data?.categorie) ? data.categorie : []
     setTitolo(t)
+    setCategorie(c)
     setRighe(r)
     setIniziali(r)
     setVis(v)
-    setSalvato(fotografia(t, r, v))
+    setSalvato(fotografia(t, r, v, c))
     setStato(data ? (data.pubblicato ? 'pubblicato' : 'bozza') : 'nuovo')
     return data
   }
@@ -630,7 +662,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     return () => { attivo = false }
   }, [giorno, squadra.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const modificato = extra.length > 0 || fotografia(titolo, righe, vis) !== salvato
+  const modificato = extra.length > 0 || fotografia(titolo, righe, vis, categorie) !== salvato
 
   // Esce dalla modifica scartando ciò che non hai salvato (chiede conferma se c'è qualcosa da perdere)
   async function esci() {
@@ -873,7 +905,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     const { error } = await supabase.from('allenamenti_squadra').upsert(
       giorni.map((data) => ({
         squadra_id: squadra.id, coach_id: squadra.coach_id || user.id, data, // se entra l'admin il piano risulta del coach della squadra
-        titolo: titolo.trim() || null, righe: pulite, visibilita: vis, pubblicato: pubblica,
+        titolo: titolo.trim() || null, categorie, righe: pulite, visibilita: vis, pubblicato: pubblica,
       })),
       { onConflict: 'squadra_id,data' }
     )
@@ -893,7 +925,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     if (onChiudi) return onChiudi(messaggio)
     setStato(pubblica ? 'pubblicato' : 'bozza')
     setRighe(ordinate)
-    setSalvato(fotografia(titolo, ordinate, vis))
+    setSalvato(fotografia(titolo, ordinate, vis, categorie))
     setModifica(!pubblica)
     setExtra([])
     setOk(messaggio)
@@ -1002,6 +1034,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
           </button>
         </div>
         {righe.length > 0 && <div className="mt-2"><Difficolta righe={righeSalvate(righe)} /></div>}
+        <CategoriaGiorno scelte={categorie} onCambia={setCategorie} />
         {!opzioni && (
           <p className="text-xs text-slate-500 mt-2">
             {vis === 'coach' ? 'Lo vedi solo tu' : 'Lo vede tutta la squadra'}

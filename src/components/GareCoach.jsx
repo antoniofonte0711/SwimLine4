@@ -17,6 +17,7 @@ import Schede from './Schede'
 import { GareFinCoach } from './GareFin'
 import { passoGara } from '../lib/fin/app'
 import Piazzamento from './Piazzamento'
+import Parziali100 from './Parziali100'
 import { ordinaPersone } from '../lib/persone'
 import { eDoppione, messaggioDoppione, primoDoppione } from '../lib/gareDoppie'
 
@@ -100,6 +101,7 @@ export function SchedaRisultato({ g, onSalvato, raggruppata = false }) {
     for (let i = 0; i < nPassaggi; i++) {
       const x = normalizzaTempo(passaggi[i])
       if (!x) continue
+      if (p.length < i) return setErrore(`Manca il passaggio ai ${(p.length + 1) * passo} m: scrivili in ordine (puoi lasciare vuoti solo gli ultimi).`)
       if (!tempoValido(x)) return setErrore(`Passaggio ai ${(i + 1) * passo} m: ${ERRORE_TEMPO_BREVE}`)
       if (!tempoPlausibile(x, (i + 1) * passo)) return setErrore(`Passaggio ai ${(i + 1) * passo} m: ${erroreTempoImpossibile((i + 1) * passo)}`)
       p.push(x)
@@ -146,6 +148,7 @@ export function SchedaRisultato({ g, onSalvato, raggruppata = false }) {
         </span>
       </button>
 
+      <Parziali100 g={g} />
       <Piazzamento g={g} />
 
       {g.tempo && g.da_confermare && (

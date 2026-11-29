@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 import { STILI, VASCHE, dataLocale, testoVasca, vascaDi } from '../lib/lavori'
 import Piazzamento from '../components/Piazzamento'
+import Parziali100 from '../components/Parziali100'
 import { CondividiGara } from '../components/CondividiAllenamento'
 import { AVVISO_VIDEO, VIDEO_ATTIVI, puoModificare } from '../lib/permessi'
 import InputTempo from '../components/InputTempo'
@@ -146,6 +147,10 @@ function GareAtleta() {
     for (let i = 0; i < nPassaggi; i++) {
       const t = normalizzaTempo(form.passaggi[i])
       if (!t) continue
+      if (passaggi.length < i) {
+        setErrore(`Manca il passaggio ai ${(passaggi.length + 1) * passo} m: scrivili in ordine (puoi lasciare vuoti solo gli ultimi).`)
+        return
+      }
       if (!tempoValido(t)) {
         setErrore(`Passaggio ai ${(i + 1) * passo} m: ${ERRORE_TEMPO}`)
         return
@@ -374,6 +379,7 @@ function GareAtleta() {
                 <span className="whitespace-nowrap">{g.distanza} m {g.stile}</span> · <span className="whitespace-nowrap">{testoVasca(vascaDi(g))}</span>
               </p>
               {g.passaggi?.length > 0 && <p className="text-xs text-slate-500 mt-2">Passaggi: {g.passaggi.join(' · ')}</p>}
+              <Parziali100 g={g} />
               <Piazzamento g={g} />
               {!g.inAttesa && !g.da_confermare && <CondividiGara g={g} />}
             </div>

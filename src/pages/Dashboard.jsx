@@ -25,6 +25,7 @@ import { ProponiFuoriPiano, ProposteFuoriPiano } from '../components/FuoriPiano'
 import { RiscaldamentoOggi } from '../components/RiscaldamentiGara'
 import { ConfermaFin, GareOggi } from '../components/GareFin'
 import { GareGiornoCoach } from '../components/GareCoach'
+import CollegaCalendario from '../components/CollegaCalendario'
 
 const COLORE_STATO = {
   presente: 'bg-green-100 text-green-700',
@@ -424,6 +425,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, avviso }) {
             </p>
           </div>
         )}
+        <CollegaCalendario squadraId={squadra.id} />
       </div>
     </div>
   )
@@ -447,7 +449,7 @@ function HomeCoach() {
     )
   }
   return (
-    <AppShell titolo={titoloGiorno(giorno)} attiva="home" giorno={giorno} onGiorno={cambiaGiorno} voti={settimana.voti}>
+    <AppShell titolo={titoloGiorno(giorno)} attiva="home" giorno={giorno} onGiorno={cambiaGiorno} voti={settimana.voti} squadraEtichette={squadra?.id}>
       {!pronto ? <p className="text-center text-slate-500 py-8">Carico…</p>
         : !squadra ? <SenzaSquadra />
         : <>

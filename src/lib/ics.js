@@ -44,6 +44,36 @@ export function creaIcs(gara) {
   ].filter(Boolean).join('\r\n')
 }
 
+// Un calendario con tanti eventi di un giorno intero (quello a cui il telefono si collega).
+// eventi: [{ uid, data, nome, luogo, dettagli }]
+export function creaCalendario(eventi, titolo) {
+  const adesso = new Date()
+  const stamp = `${adesso.getUTCFullYear()}${due(adesso.getUTCMonth() + 1)}${due(adesso.getUTCDate())}T${due(adesso.getUTCHours())}${due(adesso.getUTCMinutes())}00Z`
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SwimLine4//Squadra//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    piega(`X-WR-CALNAME:${esc(titolo)}`),
+    // ogni quanto chiediamo di rileggere (il telefono può fare diversamente)
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H',
+    ...eventi.flatMap((e) => {
+      const dopo = new Date(e.data + 'T12:00:00')
+      dopo.setDate(dopo.getDate() + 1)
+      return [
+        'BEGIN:VEVENT',
+        `UID:${e.uid}@swimline4`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${giorno(e.data)}`,
+        `DTEND;VALUE=DATE:${dopo.getFullYear()}${due(dopo.getMonth() + 1)}${due(dopo.getDate())}`,
+        piega(`SUMMARY:${esc(e.nome)}`),
+        e.luogo ? piega(`LOCATION:${esc(e.luogo)}`) : null,
+        e.dettagli ? piega(`DESCRIPTION:${esc(e.dettagli)}`) : null,
+        'TRANSP:TRANSPARENT',
+        'END:VEVENT',
+      ]
+    }),
+    'END:VCALENDAR',
+  ].filter(Boolean).join('\r\n')
+}
+
 // Su iPhone il file si apre direttamente in Calendario; altrove si scarica e si apre col calendario del telefono
 export function aggiungiAlCalendario(gara) {
   const testo = creaIcs(gara)

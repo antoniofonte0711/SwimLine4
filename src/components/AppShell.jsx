@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CalendarioFoglio } from './SelettoreData'
+import Quadratini, { useEtichette } from './Quadratini'
 import Icona from './Icona'
 import GuidaPagina from './GuidaPagina'
 import { useNonLette } from '../lib/notificheApp'
@@ -48,8 +49,9 @@ const SIGLE = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB']
 // attiva: 'home' | 'riepilogo' | 'funzioni' | 'profilo' (coach anche 'presenze' | 'atleti'; atleta 'tempi' | 'gare')
 // indietro: percorso di riserva del tasto "Indietro" (facoltativo)
 // giorno + onGiorno: se presenti, mostrano la striscia dei giorni
+// squadraEtichette: id squadra (solo coach): nella striscia e nel mese compaiono categoria e "Gara"
 // voti: { '2026-10-08': 5.8 } difficoltà dei giorni, disegnata come barretta sotto ogni giorno (facoltativo)
-export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, voti = {}, children }) {
+export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, voti = {}, squadraEtichette, children }) {
   const { profile, ruolo, staVedendoCome, cambiaVista, squadraGestita } = useAuth()
   useTipiLavoro() // carica subito i lavori della squadra (colori e difficoltà in tutta l'app)
   // non quando l'admin guarda l'app come un altro: la coda sul telefono è di chi l'ha scritta
@@ -78,6 +80,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
     d.setDate(d.getDate() + i)
     return d
   })
+  const etichette = useEtichette(onGiorno ? squadraEtichette : null, dataLocale(giorni[0]), dataLocale(giorni[6]))
   const sposta = (n) => {
     const d = new Date(centro)
     d.setDate(d.getDate() + n)
@@ -131,7 +134,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
         </div>
       </header>
 
-      {calAperto && <CalendarioFoglio valore={giorno} onScegli={onGiorno} onChiudi={() => setCalAperto(false)} />}
+      {calAperto && <CalendarioFoglio valore={giorno} squadraEtichette={squadraEtichette} onScegli={onGiorno} onChiudi={() => setCalAperto(false)} />}
       {guidaAperta && <GuidaPagina onChiudi={chiudiGuida} />}
 
       {/* in fondo spazio per la barra flottante (altezza + margine + zona sicura), che così non copre nulla */}
@@ -159,15 +162,17 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
                   const scelto = valore === giorno
                   const eOggi = valore === oggi
                   const voto = voti[valore]
+                  const quadratini = etichette[valore] || []
                   return (
                     <button key={valore} onClick={() => onGiorno(valore)} aria-current={eOggi ? 'date' : undefined} aria-pressed={scelto}
-                      aria-label={`${d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' })}${voto ? `, difficoltà ${String(voto).replace('.', ',')}` : ''}`}
-                      className={`py-1.5 rounded-2xl text-[11px] font-semibold flex flex-col items-center gap-1 transition ${
+                      aria-label={[d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' }), ...quadratini.map((x) => x.testo), voto && `difficoltà ${String(voto).replace('.', ',')}`].filter(Boolean).join(', ')}
+                      className={`min-w-0 px-px py-1.5 rounded-2xl text-[11px] font-semibold flex flex-col items-center gap-1 transition ${
                         scelto ? 'bg-blue-600 text-blue-100' : voto ? 'text-slate-600' : 'text-slate-500'
                       }`}>
                       {SIGLE[d.getDay()]}
                       <span className={`text-base font-bold ${scelto ? 'text-white' : 'text-abisso'} ${eOggi && !scelto ? 'underline decoration-2 decoration-blue-600 underline-offset-4' : ''}`}>{d.getDate()}</span>
-                      <span className="h-8 flex items-end" aria-hidden="true">
+                      <Quadratini lista={quadratini} suBlu={scelto} />
+                      <span className="h-8 mt-auto flex items-end" aria-hidden="true">
                         <span className={`w-1.5 rounded-full ${scelto ? 'bg-white' : voto ? 'bg-[#9cc0ff]' : 'bg-slate-200'}`}
                           style={{ height: voto ? Math.round(voto * 3.2) : 4 }} />
                       </span>

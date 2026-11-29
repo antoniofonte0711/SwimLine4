@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { dataLocale, formattaGiorno } from '../lib/lavori'
+import Quadratini, { useEtichette } from './Quadratini'
 
 const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre']
 const INTEST = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 
-// Calendario a schermo intero (foglio dal basso): mese navigabile, oggi evidenziato, qualsiasi data
-export function CalendarioFoglio({ valore, onScegli, onChiudi }) {
+// Calendario a schermo intero (foglio dal basso): mese navigabile, oggi evidenziato, qualsiasi data.
+// squadraEtichette (solo coach): sotto ogni giorno la categoria dell'allenamento e "Gara"
+export function CalendarioFoglio({ valore, onScegli, onChiudi, squadraEtichette }) {
   const base = new Date((valore || dataLocale()) + 'T12:00:00')
   const [anno, setAnno] = useState(base.getFullYear())
   const [mese, setMese] = useState(base.getMonth())
@@ -21,12 +23,13 @@ export function CalendarioFoglio({ valore, onScegli, onChiudi }) {
   const giorniMese = new Date(anno, mese + 1, 0).getDate()
   const celle = [...Array(vuote).fill(null), ...Array.from({ length: giorniMese }, (_, i) => i + 1)]
   const iso = (g) => dataLocale(new Date(anno, mese, g, 12))
+  const etichette = useEtichette(squadraEtichette, iso(1), iso(giorniMese))
 
   // Portale su <body>: il calendario resta sempre al centro dello schermo,
   // anche se la pagina sotto ha margini o spostamenti laterali
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40" onClick={onChiudi}>
-      <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-xl"
+      <div className="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white rounded-3xl p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <button onClick={() => vaiMese(-1)} aria-label="Mese precedente" className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 text-xl font-bold">‹</button>
@@ -41,6 +44,19 @@ export function CalendarioFoglio({ valore, onScegli, onChiudi }) {
             if (!g) return <span key={i} />
             const d = iso(g)
             const scelto = d === valore
+            if (squadraEtichette) {
+              const lista = etichette[d] || []
+              return (
+                <button key={i} onClick={() => { onScegli(d); onChiudi() }} aria-pressed={scelto}
+                  aria-label={[formattaGiorno(d), ...lista.map((x) => x.testo)].join(', ')}
+                  className="min-w-0 min-h-[56px] flex flex-col items-center gap-0.5 pb-1 rounded-xl">
+                  <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-medium ${
+                    scelto ? 'bg-blue-600 text-white' : d === oggi ? 'bg-blue-50 text-blue-600 font-bold' : 'text-gray-700'
+                  }`}>{g}</span>
+                  <Quadratini lista={lista} max={2} />
+                </button>
+              )
+            }
             return (
               <button key={i} onClick={() => { onScegli(d); onChiudi() }}
                 className={`h-10 rounded-full text-sm font-medium ${
