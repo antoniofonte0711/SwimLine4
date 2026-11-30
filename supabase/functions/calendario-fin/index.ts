@@ -6,6 +6,7 @@
 // POST { interno }                  -> fa il lavoro
 // POST { interno, soloProva: true } -> legge tutto e dice cosa farebbe, senza scrivere niente
 // POST { interno, forza: true }     -> rilegge il calendario anche se l'ha già letto oggi
+// POST { interno, provaPdf: url }   -> legge un PDF FIN e dice quanti pezzi di testo trova (prova)
 // Pubblicata con verify_jwt = false: il database la chiama senza utente; controlla da sé la chiave interna.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import * as pdfjs from 'npm:pdfjs-dist@4.10.38/legacy/build/pdf.mjs'
@@ -134,6 +135,13 @@ Deno.serve(async (req) => {
   if (!s?.valore || s.valore !== corpo.interno) return risposta({ errore: 'Non autorizzato' }, 403)
   const soloProva = !!corpo.soloProva
   const esito: Record<string, unknown> = {}
+  // prova della lettura di un PDF FIN sul server (non scrive niente): { interno, provaPdf: url }
+  if (corpo.provaPdf) {
+    try {
+      const pezzi = await pdf(await rete.byte(String(corpo.provaPdf)))
+      return risposta({ pezzi: pezzi.length })
+    } catch (e) { return risposta({ errore: (e as Error).message }, 500) }
+  }
 
   // 1. calendario: se non letto nelle ultime 20 ore (o se restano dettagli da leggere)
   const { data: c } = await admin.from('controlli_fin').select('ultimo, esito').eq('chiave', 'planning').maybeSingle()
