@@ -5,6 +5,25 @@ import { etichettePerData } from '../lib/etichetteGiorno'
 
 const VUOTO = {}
 
+// Giorni con gare del calendario FIN (migrazione 58): 'si' se la squadra partecipa, 'forse' se il coach non ha
+// ancora risposto (solo gare del comitato). Se le tabelle non ci sono ancora: nessun giorno.
+async function giorniFin(squadraId, da, a) {
+  const { data: sq, error } = await supabase.from('squadre').select('regione').eq('id', squadraId).maybeSingle()
+  if (error) return {}
+  let q = supabase.from('eventi_fin').select('gruppo, data, regione, livello').gte('data', da).lte('data', a)
+  q = sq?.regione ? q.or(`regione.is.null,regione.eq.${sq.regione}`) : q.is('regione', null)
+  const [{ data: ev }, { data: risp }] = await Promise.all([q, supabase.from('partecipazioni_fin').select('gruppo, partecipa').eq('squadra_id', squadraId)])
+  const r = new Map((risp || []).map((x) => [x.gruppo, x.partecipa]))
+  const out = {}
+  for (const e of ev || []) {
+    if (e.regione && e.regione !== sq?.regione) continue
+    const p = r.get(e.gruppo)
+    if (p === true) out[e.data] = 'si'
+    else if (p == null && e.livello !== 'societa' && out[e.data] !== 'si') out[e.data] = 'forse'
+  }
+  return out
+}
+
 // Le etichette della squadra tra due date. Senza squadraId (chi non è il coach) non legge nulla.
 export function useEtichette(squadraId, da, a) {
   const [dati, setDati] = useState(VUOTO)
@@ -18,10 +37,11 @@ export function useEtichette(squadraId, da, a) {
         supabase.from('profiles').select('id').in('role', ['atleta', 'admin']).eq('squadra_id', squadraId).is('eliminato_il', null),
       ])
       const ids = (atleti || []).map((x) => x.id)
-      const { data: gare } = ids.length
-        ? await supabase.from('gare').select('data_gara').in('atleta_id', ids).gte('data_gara', da).lte('data_gara', a)
-        : { data: [] }
-      if (attivo) setDati(etichettePerData(piani || [], gare || []))
+      const [{ data: gare }, fin] = await Promise.all([
+        ids.length ? supabase.from('gare').select('data_gara').in('atleta_id', ids).gte('data_gara', da).lte('data_gara', a) : { data: [] },
+        giorniFin(squadraId, da, a),
+      ])
+      if (attivo) setDati(etichettePerData(piani || [], gare || [], fin))
     }
     carica()
     return () => { attivo = false }

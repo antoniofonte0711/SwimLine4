@@ -23,6 +23,17 @@ describe('record e vasca', () => {
   })
 })
 
+describe('il giorno scelto', () => {
+  it('"ha migliorato" solo nel giorno del record; negli altri giorni niente', () => {
+    const s = riepilogoOrgoglio({ allenamenti, gare, presenze, oggi: new Date('2026-10-10T12:00:00'), giorno: '2026-10-02' })
+    expect(s.giorno.record).toMatchObject({ rif: 'gara:2', tempo: `1'03"00`, testo: `2"00`, etichetta: '100 stile libero' })
+    const altro = riepilogoOrgoglio({ allenamenti, gare, presenze, oggi: new Date('2026-10-10T12:00:00'), giorno: '2026-10-05' })
+    expect(altro.giorno.record).toBeNull()
+    expect(altro.giorno.risultati.map((r) => r.rif)).toEqual(['gara:3'])
+    expect(riepilogoOrgoglio({ allenamenti, gare, presenze, giorno: '2026-10-04' }).giorno).toEqual({ record: null, risultati: [] })
+  })
+})
+
 describe('vista Orgoglio', () => {
   it('trova i record solo quando battono un tempo precedente', () => {
     const r = recordPersonali(risultati(allenamenti, gare))
@@ -32,7 +43,7 @@ describe('vista Orgoglio', () => {
 
   it('riassume il mese', () => {
     const s = riepilogoOrgoglio({ allenamenti, gare, presenze, oggi: new Date('2026-10-10T12:00:00') })
-    expect(s.allenamentiMese).toBe(1)
+    expect(s.allenamentiMese).toBe(2) // presente il 1/10 + tempi scritti il 3/10
     expect(s.recordMese).toBe(1)
     expect(s.miglioramento).toMatchObject({ testo: `2"00`, etichetta: '100 stile libero', gara: true })
     expect(s.grafico).toHaveLength(3)

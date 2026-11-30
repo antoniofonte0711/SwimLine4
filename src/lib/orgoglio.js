@@ -39,7 +39,17 @@ export function recordPersonali(lista) {
   return record
 }
 
-export function riepilogoOrgoglio({ allenamenti, gare, presenze, oggi = new Date() }) {
+// Il giorno scelto nel calendario: il record più grande di quel giorno (se c'è) e tutti i tempi di quel giorno.
+// Il genitore vede "ha migliorato" SOLO nel giorno in cui è successo (richiesta di Antonio del 30/11).
+export function giornoOrgoglio(lista = [], record = [], giorno) {
+  const recordGiorno = record.filter((r) => r.data === giorno).sort((a, b) => b.meglio - a.meglio)[0] || null
+  return {
+    record: recordGiorno ? { ...recordGiorno, tempo: secondiInTempo(recordGiorno.sec), testo: secondiInTempo(recordGiorno.meglio) } : null,
+    risultati: lista.filter((r) => r.data === giorno).map((r) => ({ ...r, tempo: secondiInTempo(r.sec), record: record.some((x) => x.rif === r.rif) })),
+  }
+}
+
+export function riepilogoOrgoglio({ allenamenti, gare, presenze, oggi = new Date(), giorno = null }) {
   const mese = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}`
   const nelMese = (d) => String(d || '').startsWith(mese)
   const lista = risultati(allenamenti, gare)
@@ -72,7 +82,13 @@ export function riepilogoOrgoglio({ allenamenti, gare, presenze, oggi = new Date
   const prova = lista.find((r) => r.chiave === principale)
 
   return {
-    allenamentiMese: (presenze || []).filter((p) => p.stato === 'presente' && nelMese(p.data)).length,
+    giorno: giorno ? giornoOrgoglio(lista, record, giorno) : null,
+    // giorni di allenamento del mese: presenza segnata dal coach oppure tempi scritti dall'atleta
+    // (prima contava solo le presenze: con il registro vuoto diceva "0 allenamenti" anche con tempi scritti)
+    allenamentiMese: new Set([
+      ...(presenze || []).filter((p) => p.stato === 'presente' && nelMese(p.data)).map((p) => p.data),
+      ...(allenamenti || []).filter((a) => nelMese(a.data_allenamento)).map((a) => a.data_allenamento),
+    ]).size,
     recordMese: recordMese.length,
     miglioramento,
     grafico,

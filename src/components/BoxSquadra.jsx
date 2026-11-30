@@ -13,6 +13,7 @@ export default function BoxSquadra() {
   const coach = profile?.role === 'coach' || profile?.role === 'admin'
   const [attuale, setAttuale] = useState('')
   const [testo, setTesto] = useState('')
+  const [vice, setVice] = useState(false)
   const [errore, setErrore] = useState('')
   const [ok, setOk] = useState('')
   const [invio, setInvio] = useState(false)
@@ -42,16 +43,18 @@ export default function BoxSquadra() {
   useEffect(() => {
     let attivo = true
     async function carica() {
-      let q = supabase.from('squadre').select('nome')
+      let q = supabase.from('squadre').select('nome, coach_id')
       q = profile?.squadra_id ? q.eq('id', profile.squadra_id) : coach ? q.eq('coach_id', user.id) : null
       const { data } = q ? await q.limit(1) : { data: [] }
       if (!attivo) return
       setAttuale(data?.[0]?.nome || '')
       setTesto(data?.[0]?.nome || '')
+      // secondo coach (migrazione 59): il nome della squadra lo cambia solo il primo coach
+      setVice(profile?.role === 'coach' && !!data?.[0] && data[0].coach_id !== user.id)
     }
     carica()
     return () => { attivo = false }
-  }, [profile?.squadra_id, user.id, coach])
+  }, [profile?.squadra_id, profile?.role, user.id, coach])
 
   async function salva() {
     setErrore('')
@@ -88,6 +91,7 @@ export default function BoxSquadra() {
           ? 'Il nome della tua squadra: gli atleti e i genitori lo useranno per chiedere di entrare.'
           : 'Scrivi il nome della squadra (te lo dà il coach) per chiedere di entrare: il coach deve approvare.'}
       </p>
+      {vice ? <p className="text-sm text-slate-600">Sei secondo coach di <b>{attuale}</b>: il nome lo cambia il primo coach.</p> : <>
       <label className="block text-xs text-slate-500 mb-1">Nome squadra</label>
       <input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Es. Delfini Nuoto Club" className={CAMPO + ' mb-3'} />
       {errore && <p className="text-sm text-white bg-red-600 rounded-lg px-3 py-2 mb-3">{errore}</p>}
@@ -97,6 +101,7 @@ export default function BoxSquadra() {
         {invio ? 'Salvo…' : coach ? 'Cambia nome' : 'Chiedi di entrare'}
       </button>
       {attuale && <p className="text-xs text-slate-500 mt-3">Squadra attuale: <b>{attuale}</b></p>}
+      </>}
       {inAttesa.map((r) => (
         <div key={r.id} className="bg-amber-50 rounded-2xl p-3 mt-3 flex items-center justify-between gap-2">
           <p className="text-sm min-w-0"><Icona nome="clessidra" className="w-4 h-4 inline -mt-0.5 mr-1" />In attesa del coach: <b>{r.squadra_nome}</b></p>

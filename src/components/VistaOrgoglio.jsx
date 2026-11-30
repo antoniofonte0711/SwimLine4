@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Line, LineChart, ResponsiveContainer, YAxis } from 'recharts'
 import { supabase } from '../lib/supabaseClient'
 import { dataLocale } from '../lib/lavori'
 import { useFigli, useFiglioScelto } from '../lib/famiglia'
@@ -9,23 +8,37 @@ import { useRegole } from '../lib/regole'
 import Icona from './Icona'
 
 const dataBreve = (s) => new Date(s + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+const giornoLungo = (s) => new Date(s + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
 
-function Numero({ valore, etichetta }) {
+// I due tasti per incoraggiare, grandi e con la scritta (per chi non è pratico di telefono)
+function Incoraggia({ r, nome, mandati, onManda, chiaro = false }) {
   return (
-    <div className="bg-white rounded-3xl p-4 text-center">
-      <p className="font-display text-[40px] font-extrabold leading-none text-blue-600">{valore}</p>
-      <p className="text-[13px] font-semibold text-slate-500 mt-1.5 leading-tight">{etichetta}</p>
+    <div className="grid grid-cols-2 gap-2 mt-3">
+      {[['cuore', 'cuore', 'Manda un cuore', 'Cuore mandato'], ['bravo', 'pollice', 'Digli bravo', 'Bravo mandato']].map(([tipo, icona, prima, dopo]) => {
+        const fatto = mandati.has(`${r.rif}|${tipo}`)
+        const stile = chiaro
+          ? (fatto ? 'bg-white/30 text-white' : 'bg-white text-blue-700')
+          : (fatto ? 'bg-blue-600 text-white' : 'bg-schiuma text-blue-700')
+        return (
+          <button key={tipo} type="button" onClick={() => onManda(r, tipo)} disabled={fatto} aria-pressed={fatto}
+            aria-label={`${prima} a ${nome}`}
+            className={`cliccabile min-h-[52px] rounded-2xl font-bold flex items-center justify-center gap-2 ${stile}`}>
+            <Icona nome={icona} className="w-5 h-5" />{fatto ? dopo : prima}
+          </button>
+        )
+      })}
     </div>
   )
 }
 
-// Genitore: i progressi del figlio raccontati con frasi semplici, numeri grandi e un mini grafico.
+// Genitore: cosa ha fatto il figlio nel giorno scelto, detto con parole semplici.
+// Il riquadro "ha migliorato" compare SOLO nel giorno in cui ha fatto il record. Sotto, gli ultimi risultati.
 // Su ogni risultato può mandare un cuore o un "Bravo!", che arriva al figlio come notifica.
-export default function VistaOrgoglio() {
+export default function VistaOrgoglio({ giorno = dataLocale() }) {
   const { approvati, figli, pronto } = useFigli()
   const { puo } = useRegole()
   const [figlio, scegli] = useFiglioScelto(approvati)
-  const [dati, setDati] = useState(null)
+  const [grezzi, setGrezzi] = useState(null)
   const [mandati, setMandati] = useState(new Set())
 
   useEffect(() => {
@@ -43,7 +56,7 @@ export default function VistaOrgoglio() {
       supabase.from('incoraggiamenti').select('riferimento, tipo').eq('atleta_id', figlio.atleta_id),
     ]).then(([a, g, p, i]) => {
       if (!attivo) return
-      setDati(riepilogoOrgoglio({ allenamenti: a.data || [], gare: (g.data || []).filter((x) => x.tempo), presenze: p.data || [] }))
+      setGrezzi({ allenamenti: a.data || [], gare: (g.data || []).filter((x) => x.tempo), presenze: p.data || [] })
       setMandati(new Set((i.data || []).map((x) => `${x.riferimento}|${x.tipo}`)))
     })
     return () => { attivo = false }
@@ -82,7 +95,13 @@ export default function VistaOrgoglio() {
   }
 
   const nome = figlio.nome
+  const oggi = giorno === dataLocale()
+  const quando = oggi ? 'Oggi' : giornoLungo(giorno)
+  const dati = grezzi ? riepilogoOrgoglio({ ...grezzi, giorno }) : null
+  const delGiorno = dati?.giorno
+  const altri = delGiorno ? delGiorno.risultati.filter((r) => r.rif !== delGiorno.record?.rif) : []
   const mese = new Date().toLocaleDateString('it-IT', { month: 'long' })
+  const cuori = puo('g_cuori')
 
   return (
     <section className="mb-4" aria-label={`Progressi di ${nome}`}>
@@ -90,76 +109,75 @@ export default function VistaOrgoglio() {
         <div className="flex gap-2 mb-3 overflow-x-auto" role="tablist" aria-label="Figlio">
           {approvati.map((f) => (
             <button key={f.atleta_id} role="tab" aria-selected={f.atleta_id === figlio.atleta_id} onClick={() => scegli(f.atleta_id)}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${f.atleta_id === figlio.atleta_id ? 'bg-blue-600 text-white' : 'bg-white text-slate-600'}`}>
+              className={`shrink-0 min-h-[44px] rounded-full px-4 text-base font-bold ${f.atleta_id === figlio.atleta_id ? 'bg-blue-600 text-white' : 'bg-white text-slate-600'}`}>
               {f.nome}
             </button>
           ))}
         </div>
       )}
 
-      <div className="rounded-[32px] bg-blue-600 text-white p-5 mb-3">
-        <p className="text-xs font-bold tracking-[0.12em] text-blue-100 uppercase">I progressi di {nome} · {mese}</p>
-        {!dati ? <p className="mt-3 text-blue-100">Carico…</p> : (
-          <p className="font-display text-[26px] font-extrabold leading-tight mt-2">
-            {dati.miglioramento
-              ? <>Ha migliorato di {dati.miglioramento.testo} sui {dati.miglioramento.etichetta}{dati.miglioramento.gara ? ' in gara' : ''} 💪</>
-              : dati.allenamentiMese > 0
-                ? <>Questo mese è venuto a {dati.allenamentiMese} allenament{dati.allenamentiMese === 1 ? 'o' : 'i'}: la costanza paga 👏</>
-                : <>Il mese è appena iniziato: i primi risultati arrivano presto 🌊</>}
+      {!dati && <p className="text-slate-500 px-1 mb-3">Carico…</p>}
+
+      {/* il record del giorno scelto: solo se quel giorno ha migliorato */}
+      {delGiorno?.record && (
+        <div className="rounded-[32px] bg-blue-600 text-white p-5 mb-3">
+          <p className="text-sm font-bold text-blue-100 first-letter:uppercase">{quando} · nuovo record 🎉</p>
+          <p className="font-display text-[26px] font-extrabold leading-tight mt-1">
+            {nome} ha nuotato i {delGiorno.record.etichetta} in {delGiorno.record.tempo}
           </p>
-        )}
-      </div>
+          <p className="text-lg font-semibold text-blue-50 mt-1">
+            {delGiorno.record.testo} più veloce di prima{delGiorno.record.gara ? ', in gara' : ''} 💪
+          </p>
+          {cuori && <Incoraggia r={delGiorno.record} nome={nome} mandati={mandati} onManda={incoraggia} chiaro />}
+        </div>
+      )}
 
-      {dati && (
-        <>
-          <div className="grid grid-cols-2 gap-2.5 mb-3">
-            <Numero valore={dati.recordMese} etichetta={dati.recordMese === 1 ? 'nuovo record personale' : 'nuovi record personali'} />
-            <Numero valore={dati.allenamentiMese} etichetta={dati.allenamentiMese === 1 ? 'allenamento completato' : 'allenamenti completati'} />
-          </div>
+      {/* gli altri tempi di quel giorno */}
+      {altri.length > 0 && (
+        <div className="bg-white rounded-3xl p-4 mb-3">
+          <p className="font-bold text-abisso first-letter:uppercase">{quando} {nome} ha nuotato:</p>
+          {altri.map((r) => (
+            <div key={r.rif} className="border-t border-slate-100 pt-3 mt-3">
+              <p className="text-lg text-abisso">{r.etichetta} in <b className="font-display text-blue-600">{r.tempo}</b></p>
+              <p className="text-sm text-slate-500">{r.gara ? r.nome || 'In gara' : 'In allenamento'}</p>
+              {cuori && <Incoraggia r={r} nome={nome} mandati={mandati} onManda={incoraggia} />}
+            </div>
+          ))}
+        </div>
+      )}
 
-          {dati.grafico.length >= 2 && (
-            <div className="bg-white rounded-3xl p-4 mb-3">
-              <p className="font-bold text-abisso">{dati.titoloGrafico}</p>
-              <p className="text-xs text-slate-500 mb-2">Più la linea sale, più è veloce</p>
-              <div className="h-28" aria-hidden="true">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={dati.grafico} margin={{ top: 6, right: 6, bottom: 6, left: 6 }}>
-                    <YAxis reversed hide domain={['dataMin - 0.5', 'dataMax + 0.5']} />
-                    <Line type="monotone" dataKey="sec" stroke="#0b4fd9" strokeWidth={3} dot={{ r: 3 }} isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
+      {dati && !delGiorno?.risultati.length && (
+        <p className="bg-white rounded-3xl p-4 mb-3 text-slate-600">
+          <span className="first-letter:uppercase inline-block">{quando}</span> non ci sono tempi di {nome}. Tocca un altro giorno in alto per vedere cosa ha fatto.
+        </p>
+      )}
+
+      {/* ultimi risultati: sempre, per chi apre l'app senza scegliere un giorno */}
+      {dati?.ultimi.length > 0 && (
+        <details className="bg-white rounded-3xl px-4 mb-3">
+          <summary className="min-h-[52px] flex items-center justify-between font-bold text-abisso cursor-pointer">
+            Gli ultimi tempi di {nome}
+            <span className="text-sm font-semibold text-blue-700">Apri</span>
+          </summary>
+          <div className="divide-y divide-slate-100 pb-2">
+            {dati.ultimi.map((r) => (
+              <div key={r.rif} className="py-3">
+                <p className="text-abisso">
+                  {r.etichetta} in <b className="font-display text-blue-600">{r.tempo}</b>
+                  {r.record && <span className="ml-1.5 text-xs font-bold bg-amber-100 text-amber-800 rounded-full px-2 py-0.5">Record!</span>}
+                </p>
+                <p className="text-sm text-slate-500">{r.gara ? r.nome || 'Gara' : 'Allenamento'} · {dataBreve(r.data)}</p>
               </div>
-            </div>
-          )}
+            ))}
+          </div>
+        </details>
+      )}
 
-          {dati.ultimi.length > 0 && (
-            <div className="bg-white rounded-3xl px-4 mb-3 divide-y divide-slate-100">
-              <p className="text-xs font-bold tracking-widest text-slate-500 uppercase pt-4 pb-2">Ultimi risultati</p>
-              {dati.ultimi.map((r) => (
-                <div key={r.rif} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-abisso">
-                      {r.etichetta} <span className="font-display font-extrabold text-blue-600">{r.tempo}</span>
-                      {r.record && <span className="ml-1.5 text-xs font-bold bg-amber-100 text-amber-800 rounded-full px-2 py-0.5">Record!</span>}
-                    </p>
-                    <p className="text-xs text-slate-500">{r.gara ? r.nome || 'Gara' : `Allenamento ${r.tipo}`} · {dataBreve(r.data)}</p>
-                  </div>
-                  {puo('g_cuori') && <div className="flex gap-1.5 shrink-0">
-                    {[['cuore', 'cuore', 'Manda un cuore'], ['bravo', 'pollice', 'Di\' bravo']].map(([tipo, icona, nomeAzione]) => {
-                      const fatto = mandati.has(`${r.rif}|${tipo}`)
-                      return (
-                        <button key={tipo} onClick={() => incoraggia(r, tipo)} disabled={fatto} aria-label={`${nomeAzione} a ${nome}`} aria-pressed={fatto}
-                          className={`cliccabile w-11 h-11 rounded-2xl flex items-center justify-center ${fatto ? 'bg-blue-600 text-white' : 'bg-bordo text-blue-600'}`}>
-                          <Icona nome={icona} className="w-5 h-5" />
-                        </button>
-                      )
-                    })}
-                  </div>}
-                </div>
-              ))}
-            </div>
-          )}
-        </>
+      {dati && (dati.allenamentiMese > 0 || dati.recordMese > 0) && (
+        <p className="text-sm text-slate-500 px-1 mb-3">
+          A {mese}: {dati.allenamentiMese} allenament{dati.allenamentiMese === 1 ? 'o' : 'i'}
+          {dati.recordMese > 0 && ` e ${dati.recordMese} record`}.
+        </p>
       )}
     </section>
   )

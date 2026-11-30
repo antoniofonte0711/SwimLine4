@@ -10,6 +10,7 @@ import { usePreferenze } from '../lib/preferenze'
 import { attivaNotifiche, disattivaNotifiche, notificheAttive, notificheSupportate, serveHome } from '../lib/notifiche'
 import AppShell from '../components/AppShell'
 import BoxSquadra from '../components/BoxSquadra'
+import AllenatoriSquadra from '../components/AllenatoriSquadra'
 import SquadreAdmin from '../components/SquadreAdmin'
 import RichiesteSquadra from '../components/RichiesteSquadra'
 import InputPassword from '../components/InputPassword'
@@ -441,6 +442,7 @@ export default function Profilo() {
       {adminReale && ruolo === 'coach' && <SquadreAdmin comeCoach />}
 
       {['atleta', 'genitore', 'coach'].includes(profile?.role) && <BoxSquadra />}
+      {(profile?.role === 'coach' || (adminReale && ruolo === 'coach')) && <AllenatoriSquadra />}
 
       {ruolo === 'genitore' && <FigliGenitore />}
       {['atleta', 'admin'].includes(profile?.role) && ['atleta', 'admin'].includes(ruolo) && <GenitoriAtleta />}

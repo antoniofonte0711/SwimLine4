@@ -75,6 +75,54 @@ const UTENTI = {
   }
 }
 
+// migrazione 58: calendario FIN (come lo scrive la funzione "calendario-fin") e risposte del coach
+{
+  const g = (gg) => { const d = new Date(); d.setDate(d.getDate() + gg); return d.toISOString().slice(0, 10) }
+  const ev = (n, nome, chiave, gg, citta, impianto, x = {}) => ({ id: 'ev' + n, fonte: 'lombardia:' + n, regione: 'Lombardia', gruppo: `${chiave}|${g(x.primo ?? gg)}`, nome, data: g(gg), citta, impianto, vasca: 25, livello: 'regionale', dettaglio_letto: true, ...x })
+  tabelle.squadre.forEach((s) => { s.regione = 'Lombardia' })
+  tabelle.eventi_fin = [
+    ...['Monza', 'Lodi', 'Brescia', 'Novara'].flatMap((c, i) => [ev(10 + i, '2^Coppa Los Angeles', '2coppalosangeles', 5, c, 'PISCINA ' + c.toUpperCase()), ev(20 + i, '2^Coppa Los Angeles', '2coppalosangeles', 6, c, 'PISCINA ' + c.toUpperCase(), { primo: 5 })]),
+    ev(30, 'Distanze Lunghe Categoria', 'distanzelunghecategoria', 8, 'Lodi', 'FAUSTINA SPORTING CLUB'),
+    ev(31, 'Distanze Lunghe Categoria', 'distanzelunghecategoria', 8, 'Cremona', 'PISCINA COMUNALE CREMONA'),
+    ev(40, '2^Manifestazione Provinciale Esordienti B', '2manifestazioneprovincialeesordientib', 12, 'Lodi', 'FAUSTINA SPORTING CLUB'),
+    ev(50, '5°Laus Christmas Cup', '5lauschristmascup', 19, 'Lodi', 'FAUSTINA SPORTING CLUB', { livello: 'societa' }),
+    ev(60, 'Criteria Nazionali Giovanili', 'criterianazionaligiovanili', 107, 'Riccione', 'STADIO DEL NUOTO', { regione: null, livello: 'nazionale', vasca: 50 }),
+  ]
+  tabelle.partecipazioni_fin = [{ squadra_id: tabelle.squadre[0]?.id, gruppo: `distanzelunghecategoria|${g(8)}`, partecipa: true, stato: 'in_attesa_programma' }]
+  tabelle.coach_squadra = [{ squadra_id: tabelle.squadre.find((s) => s.coach_id === '354b286b-f344-4717-95c4-b698863bd3b2')?.id, coach_id: 'vice-finto', nome: 'Laura', cognome: 'Vice', stato: 'in_attesa' }]
+  tabelle.controlli_fin = [{ chiave: 'planning', ultimo: new Date().toISOString(), esito: '{}' }]
+}
+const RPC_FIN = {
+  rispondi_gara_fin({ p_squadra, p_gruppo, p_partecipa }) {
+    const l = tabelle.partecipazioni_fin
+    const i = l.findIndex((r) => r.squadra_id === p_squadra && r.gruppo === p_gruppo)
+    if (p_partecipa == null) { if (i >= 0) l.splice(i, 1); return null }
+    if (i >= 0) Object.assign(l[i], { partecipa: p_partecipa, stato: l[i].stato === 'caricata' ? 'caricata' : null })
+    else l.push({ squadra_id: p_squadra, gruppo: p_gruppo, partecipa: p_partecipa, stato: null })
+    return null
+  },
+  // migrazione 59: un secondo coach finto che chiede di allenare la squadra del coach
+  allenatori_squadra({ p_squadra }) {
+    const s = tabelle.squadre.find((x) => x.id === p_squadra)
+    const p = (id) => tabelle.profiles.find((x) => x.id === id) || {}
+    const primo = s?.coach_id ? [{ coach_id: s.coach_id, nome: p(s.coach_id).nome, cognome: p(s.coach_id).cognome, primo: true, stato: 'approvato' }] : []
+    return [...primo, ...(tabelle.coach_squadra || []).filter((c) => c.squadra_id === p_squadra).map((c) => ({ coach_id: c.coach_id, nome: c.nome, cognome: c.cognome, primo: false, stato: c.stato }))]
+  },
+  mie_richieste_coach() { return [] },
+  rispondi_coach_squadra({ p_squadra, p_coach, p_accetta }) {
+    const l = tabelle.coach_squadra || []
+    const i = l.findIndex((c) => c.squadra_id === p_squadra && c.coach_id === p_coach)
+    if (i >= 0) { if (p_accetta) l[i].stato = 'approvato'; else l.splice(i, 1) }
+    return null
+  },
+  togli_coach_squadra({ p_squadra, p_coach }) {
+    tabelle.coach_squadra = (tabelle.coach_squadra || []).filter((c) => !(c.squadra_id === p_squadra && c.coach_id === p_coach))
+    return null
+  },
+  chiedi_di_allenare({ p_nome }) { return p_nome },
+  imposta_regione_squadra({ p_squadra, p_regione }) { const s = tabelle.squadre.find((x) => x.id === p_squadra); if (s) s.regione = p_regione; return null },
+}
+
 const chi = (() => { try { return localStorage.getItem('mock-utente') || 'admin' } catch { return 'admin' } })()
 const utente = { id: UTENTI[chi] || UTENTI.admin, email: 'mock@locale' }
 
@@ -124,6 +172,7 @@ function query(nome) {
 
 // Funzioni del database usate dal Profilo: imitate in memoria
 const RPC = {
+  ...RPC_FIN,
   admin_statistiche() { return { nuovi_utenti_7gg: 0, accessi_7gg: 3, coach_in_attesa: 0, allenamenti_in_programma: 0, segnalazioni: 0 } },
   coach_da_approvare() { return [] },
   admin_crea_squadra({ p_nome, p_coach }) {

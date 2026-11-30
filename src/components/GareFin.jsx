@@ -11,6 +11,7 @@ import {
 import InputTempo from './InputTempo'
 import { CondividiGara } from './CondividiAllenamento'
 import { chiaveGara } from '../lib/gareDoppie'
+import GareInArrivo from './GareInArrivo'
 
 const CARD = 'bg-white rounded-3xl p-5 mb-3 shadow-card'
 const giornoIt = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : 'data da capire')
@@ -300,13 +301,13 @@ export function GareFinCoach({ squadra, onCambiate }) {
   return (
     <>
       {avviso && <p role="status" className="text-sm text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mb-3">{avviso}</p>}
-      <button type="button" onClick={() => setNuova(true)}
-        className="cliccabile w-full min-h-[56px] mb-3 font-display text-lg font-extrabold text-blue-600 bg-schiuma border-2 border-dashed border-blue-200 rounded-3xl">
-        + Gara dai comunicati FIN
-      </button>
-      {lista === null && <p className="text-center text-slate-500 py-6">Carico…</p>}
-      {lista?.length === 0 && <p className="text-center text-slate-500 py-6">Nessuna gara FIN ancora.</p>}
+      <GareInArrivo squadra={squadra} onCambiate={() => { carica(); onCambiate?.() }} />
+      {lista?.length > 0 && <h3 className="font-display text-lg font-extrabold text-abisso px-1 mt-4 mb-2">Gare FIN della squadra</h3>}
       {lista?.map((m) => <Manifestazione key={m.id} m={m} atleti={atleti} onCambiata={() => { carica(); onCambiate?.() }} />)}
+      <button type="button" onClick={() => setNuova(true)}
+        className="cliccabile w-full min-h-[48px] mb-3 text-sm font-bold text-blue-600 bg-schiuma border-2 border-dashed border-blue-200 rounded-3xl">
+        + Carica a mano dai comunicati FIN
+      </button>
     </>
   )
 }

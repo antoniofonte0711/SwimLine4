@@ -165,7 +165,7 @@ function HomeAtleta() {
 
       {(adminReale || ['atleta', 'genitore'].includes(profile?.role)) && <RichiesteSquadra />}
 
-      {ruolo === 'genitore' && puo('g_orgoglio') && <VistaOrgoglio />}
+      {ruolo === 'genitore' && puo('g_orgoglio') && <VistaOrgoglio giorno={giorno} />}
       {['atleta', 'admin'].includes(ruolo) && <GenitoriAtleta soloInAttesa />}
 
       {/* Computer: allenamento a sinistra, riepilogo e azioni a destra. Telefono: una colonna, stesso ordine */}

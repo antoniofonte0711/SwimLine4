@@ -17,6 +17,12 @@ describe('quadratini del calendario', () => {
     expect(e['2026-12-03']).toEqual([{ testo: 'B2', tipo: 'B2', bozza: true }])
     expect(e['2026-12-04']).toBeUndefined()
   })
+  it('gare del calendario FIN: "Gara" se si partecipa, "FIN?" tratteggiato se non si è risposto', () => {
+    const e = etichettePerData([piano], [], { '2026-12-02': 'forse', '2026-12-05': 'si', '2026-12-08': 'forse' })
+    expect(e['2026-12-02'].map((x) => x.testo)).toEqual(['FIN?', 'C1', 'PG100'])
+    expect(e['2026-12-05']).toEqual([{ testo: 'Gara', tipo: '', bozza: false }])
+    expect(e['2026-12-08']).toEqual([{ testo: 'FIN?', tipo: '', bozza: true }])
+  })
 })
 
 describe('calendario personale', () => {
