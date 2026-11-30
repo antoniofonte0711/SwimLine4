@@ -29,6 +29,7 @@ import { RiscaldamentoOggi } from '../components/RiscaldamentiGara'
 import { ConfermaFin, GareOggi } from '../components/GareFin'
 import { GareGiornoCoach } from '../components/GareCoach'
 import CollegaCalendario from '../components/CollegaCalendario'
+import AvvisoNotifiche from '../components/AvvisoNotifiche'
 
 const COLORE_STATO = {
   presente: 'bg-green-100 text-green-700',
@@ -176,6 +177,7 @@ function HomeAtleta() {
             <CondividiAllenamento piano={piano} giorno={giorno} atletaId={ruolo === 'genitore' ? null : user.id}
               testo={ruolo === 'genitore' ? "Condividi l'allenamento" : undefined} />
           )}
+          <AvvisoNotifiche />
           <h2 className="font-display text-xl font-extrabold mt-5 mb-2 flex items-baseline justify-between">
             Il programma
             <span className="font-sans text-[13px] font-semibold text-slate-500 tracking-normal">{piano.righe.length} lavori</span>
@@ -193,6 +195,7 @@ function HomeAtleta() {
           </div>
         </div>
       )}
+      {!piano && <AvvisoNotifiche />}
       {vasca && piano && <ModalitaVasca righe={piano.righe} onChiudi={() => setVasca(false)} />}
       </div>
 
@@ -393,6 +396,8 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, avviso }) {
             <ul>{daFare.map((r) => <RigaDaFare key={r.titolo} {...r} />)}</ul>
           )}
         </section>
+
+        <AvvisoNotifiche />
 
         {piano && (
           <>
