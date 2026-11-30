@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import Piazzamento from './Piazzamento'
+import CommentoGara from './CommentoGara'
 import Parziali100 from './Parziali100'
 import { dataLocale } from '../lib/lavori'
 import { cercaAtleti } from '../lib/fin/abbina'
@@ -383,6 +384,7 @@ function SchedaGaraOggi({ g, onSalvata }) {
 
       <Parziali100 g={g} />
       <Piazzamento g={g} />
+      <CommentoGara g={g} />
 
       <div className="grid grid-cols-2 gap-3 mt-4">
         <div>

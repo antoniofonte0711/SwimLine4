@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import Piazzamento from '../components/Piazzamento'
+import CommentoGara from '../components/CommentoGara'
 import Parziali100 from '../components/Parziali100'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
@@ -166,6 +167,7 @@ function SquadraCompagni() {
               {g.passaggi?.length > 0 && <p className="text-xs text-slate-500 mt-2">Passaggi: {g.passaggi.map((p) => p || '–').join(' · ')}</p>}
               <Parziali100 g={g} />
               <Piazzamento g={g} />
+              <CommentoGara g={g} />
             </div>
           ))}
         </>
@@ -451,6 +453,7 @@ function GareDi({ atletaId }) {
           {g.passaggi?.length > 0 && <p className="text-xs text-slate-500 mt-2">Passaggi: {g.passaggi.map((p) => p || '–').join(' · ')}</p>}
           <Parziali100 g={g} />
           <Piazzamento g={g} />
+          <CommentoGara g={g} />
         </div>
       ))}
     </>

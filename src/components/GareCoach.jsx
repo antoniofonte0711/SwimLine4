@@ -17,6 +17,7 @@ import Schede from './Schede'
 import { GareFinCoach } from './GareFin'
 import { passoGara } from '../lib/fin/app'
 import Piazzamento from './Piazzamento'
+import CommentoGara from './CommentoGara'
 import Parziali100 from './Parziali100'
 import { ordinaPersone } from '../lib/persone'
 import { eDoppione, messaggioDoppione, primoDoppione } from '../lib/gareDoppie'
@@ -150,6 +151,7 @@ export function SchedaRisultato({ g, onSalvato, raggruppata = false }) {
 
       <Parziali100 g={g} />
       <Piazzamento g={g} />
+      <CommentoGara g={g} />
 
       {g.tempo && g.da_confermare && (
         <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-yellow-50 px-3 py-2">
