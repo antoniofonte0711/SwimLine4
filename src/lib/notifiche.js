@@ -9,6 +9,15 @@ const daHome = () => window.matchMedia?.('(display-mode: standalone)').matches |
 // Su iPhone dal browser le notifiche non si possono attivare: va prima aggiunta l'app alla Home
 export const serveHome = () => eIPhone() && !daHome()
 
+// Dopo un "Blocca" il sito non può più chiedere il permesso: va riacceso a mano, in un posto diverso per apparecchio
+function permessoNegato() {
+  if (eIPhone()) return 'Le notifiche sono bloccate. Apri Impostazioni › Notifiche › SwimLine4 e consentile. Se non lo trovi, togli l\'icona dalla Home e aggiungila di nuovo.'
+  if (/android/i.test(navigator.userAgent)) return daHome()
+    ? 'Le notifiche sono bloccate. Tieni premuta l\'icona SwimLine4, apri le informazioni sull\'app, poi Notifiche e consentile.'
+    : 'Le notifiche sono bloccate. Tocca l\'icona accanto all\'indirizzo, in alto, apri le autorizzazioni e consenti le Notifiche.'
+  return 'Le notifiche sono bloccate. Clicca l\'icona accanto all\'indirizzo, in alto, consenti le Notifiche e ricarica la pagina.'
+}
+
 async function registrazione() {
   return (await navigator.serviceWorker.getRegistration()) || navigator.serviceWorker.register('/sw.js')
 }
@@ -29,7 +38,7 @@ export async function notificheAttive() {
 export async function attivaNotifiche(utenteId) {
   if (!notificheSupportate()) throw new Error('Questo telefono non supporta le notifiche.')
   const permesso = await Notification.requestPermission()
-  if (permesso !== 'granted') throw new Error('Hai negato il permesso: puoi riattivarlo dalle impostazioni del telefono.')
+  if (permesso !== 'granted') throw new Error(permessoNegato())
   const { data, error } = await supabase.functions.invoke('notifiche', { method: 'GET' })
   if (error || !data?.publicKey) throw new Error('Il server delle notifiche non risponde, riprova più tardi.')
   const reg = await registrazione()

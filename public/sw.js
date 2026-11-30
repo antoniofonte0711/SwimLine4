@@ -1,6 +1,6 @@
 // Service worker SwimLine4: salva in cache i file dell'app (non i dati).
 // I dati di Supabase passano sempre dalla rete.
-const VERSIONE = 'v9'
+const VERSIONE = 'v10'
 const CACHE = `swimline4-${VERSIONE}`           // guscio dell'app (fisso)
 const RUNTIME = `swimline4-runtime-${VERSIONE}` // JS/CSS/icone scaricati usando l'app
 const MAX_RUNTIME = 60 // oltre questo numero tolgo i file più vecchi (es. JS di rilasci precedenti)
@@ -42,7 +42,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(dati.title || 'SwimLine4', {
     body: dati.body || '',
     icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    badge: '/icons/badge-96.png', // barra di stato Android: solo sagoma su fondo trasparente
     silent: !!dati.silenziosa, // es. "Allenamento fuori piano": arriva senza suono né vibrazione
     data: { url: dati.url || '/dashboard' },
   }))
