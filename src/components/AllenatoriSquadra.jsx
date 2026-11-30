@@ -13,6 +13,56 @@ const nome = (c) => `${c.nome || ''} ${c.cognome || ''}`.trim() || 'Coach'
 const MANCA = 'Manca un aggiornamento del database: esegui 59_secondo_coach.sql su Supabase.'
 const messaggio = (e) => (/function|schema cache|does not exist/i.test(e?.message || '') ? MANCA : e?.message || 'errore')
 
+// Oggi del primo coach: chi chiede di allenare la squadra, con Approva / Rifiuta (senza andare nel Profilo)
+export function RichiesteCoach({ squadra }) {
+  const { user, profile } = useAuth()
+  const [lista, setLista] = useState([])
+  const [invio, setInvio] = useState(false)
+  const [msg, setMsg] = useState({})
+
+  const carica = useCallback(async () => {
+    if (!squadra?.id) return
+    const { data } = await supabase.rpc('allenatori_squadra', { p_squadra: squadra.id })
+    const sonoPrimo = profile?.role === 'admin' || (data || []).some((c) => c.primo && c.coach_id === user.id)
+    setLista(sonoPrimo ? (data || []).filter((c) => c.stato === 'in_attesa') : [])
+  }, [squadra?.id, user.id, profile?.role])
+  useEffect(() => { carica() }, [carica])
+
+  async function rispondi(c, accetta) {
+    setInvio(true)
+    setMsg({})
+    const { error } = await supabase.rpc('rispondi_coach_squadra', { p_squadra: squadra.id, p_coach: c.coach_id, p_accetta: accetta })
+    setInvio(false)
+    if (error) return setMsg({ errore: messaggio(error) })
+    setMsg({ ok: accetta ? `${nome(c)} ora è coach della squadra.` : 'Richiesta rifiutata.' })
+    carica()
+  }
+
+  if (!lista.length && !msg.ok && !msg.errore) return null
+  return (
+    <section className={CARD} aria-label="Richieste di altri coach">
+      {lista.map((c) => <Richiesta key={c.coach_id} c={c} invio={invio} onRispondi={rispondi} />)}
+      {msg.ok && <p role="status" className="text-sm text-green-700 bg-green-50 rounded-xl px-3 py-2">{msg.ok}</p>}
+      {msg.errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">{msg.errore}</p>}
+    </section>
+  )
+}
+
+// La richiesta di un altro coach, con le due risposte
+function Richiesta({ c, invio, onRispondi }) {
+  return (
+    <div className="bg-amber-50 rounded-2xl p-3 mb-2">
+      <p className="text-sm text-amber-900"><b>{nome(c)}</b> chiede di allenare la squadra con te: vedrebbe gli atleti e potrebbe modificare allenamenti e gare. Approva solo se è davvero il tuo collega.</p>
+      <div className="grid grid-cols-2 gap-2 mt-2">
+        <button type="button" disabled={invio} onClick={() => onRispondi(c, true)}
+          className="min-h-[44px] rounded-xl font-bold text-white bg-emerald-600 disabled:opacity-50">Approva</button>
+        <button type="button" disabled={invio} onClick={() => onRispondi(c, false)}
+          className="min-h-[44px] rounded-xl font-bold text-slate-700 bg-white border border-slate-200 disabled:opacity-50">Rifiuta</button>
+      </div>
+    </div>
+  )
+}
+
 export default function AllenatoriSquadra() {
   const { user, profile, ricaricaProfilo } = useAuth()
   const { squadra } = useMiaSquadra()
@@ -74,18 +124,9 @@ export default function AllenatoriSquadra() {
         </div>
       ))}
 
-      {inAttesa.length > 0 && sonoPrimo && inAttesa.map((c) => (
-        <div key={c.coach_id} className="border-t border-amber-100 bg-amber-50 rounded-2xl p-3 my-2">
-          <p className="text-sm text-amber-900"><b>{nome(c)}</b> chiede di allenare la squadra con te.</p>
-          <div className="grid grid-cols-2 gap-2 mt-2">
-            <button type="button" disabled={!!invio}
-              onClick={() => azione(c.coach_id, 'rispondi_coach_squadra', { p_squadra: squadra.id, p_coach: c.coach_id, p_accetta: true }, `${nome(c)} ora è coach della squadra.`)}
-              className="min-h-[44px] rounded-xl font-bold text-white bg-emerald-600 disabled:opacity-50">Approva</button>
-            <button type="button" disabled={!!invio}
-              onClick={() => azione(c.coach_id, 'rispondi_coach_squadra', { p_squadra: squadra.id, p_coach: c.coach_id, p_accetta: false }, 'Richiesta rifiutata.')}
-              className="min-h-[44px] rounded-xl font-bold text-slate-700 bg-white border border-slate-200 disabled:opacity-50">Rifiuta</button>
-          </div>
-        </div>
+      {sonoPrimo && inAttesa.map((c) => (
+        <Richiesta key={c.coach_id} c={c} invio={!!invio} onRispondi={(x, accetta) => azione(x.coach_id, 'rispondi_coach_squadra',
+          { p_squadra: squadra.id, p_coach: x.coach_id, p_accetta: accetta }, accetta ? `${nome(x)} ora è coach della squadra.` : 'Richiesta rifiutata.')} />
       ))}
 
       {/* chi non è già secondo coach può chiedere di entrare in un'altra squadra */}

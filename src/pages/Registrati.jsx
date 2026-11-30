@@ -34,6 +34,8 @@ export default function Registrati() {
   const [nomeSquadra, setNomeSquadra] = useState('')
   const [squadre, setSquadre] = useState([])
   const [squadraScelta, setSquadraScelta] = useState('')
+  // coach: crea la sua squadra, oppure chiede di allenare in una che c'è già (la approva il primo coach)
+  const [conAltroCoach, setConAltroCoach] = useState(false)
   const [privacy, setPrivacy] = useState(false)
   const [consensoGenitore, setConsensoGenitore] = useState(false)
   const [invio, setInvio] = useState(false)
@@ -41,6 +43,7 @@ export default function Registrati() {
   const navigate = useNavigate()
   // atleta sotto i 14 anni: serve il consenso di un genitore
   const anni = eta(dataNascita)
+  const entraComeCoach = role === 'coach' && conAltroCoach
   const minore = role === 'atleta' && anni !== null && anni < ETA_CONSENSO
   // proprio stile obbligatorio solo da Juniores in su (senza sesso: solo se è Juniores sia da maschio che da femmina)
   const categoria = categoriaFin(dataNascita, sesso || null) // es. "Ragazzi o Juniores" se manca il sesso
@@ -49,8 +52,8 @@ export default function Registrati() {
 
   useEffect(() => {
     // il nome della società accanto al gruppo: due "Esordienti" di società diverse non si confondono
-    supabase.from('squadre').select('id, nome, societa(nome)').then(({ data }) => {
-      if (data) setSquadre(data.map((s) => ({ id: s.id, nome: s.societa?.nome ? `${s.nome} · ${s.societa.nome}` : s.nome }))
+    supabase.from('squadre').select('id, nome, coach_id, societa(nome)').then(({ data }) => {
+      if (data) setSquadre(data.map((s) => ({ id: s.id, conCoach: !!s.coach_id, nome: s.societa?.nome ? `${s.nome} · ${s.societa.nome}` : s.nome }))
         .sort((a, b) => a.nome.localeCompare(b.nome)))
     })
   }, [])
@@ -63,7 +66,8 @@ export default function Registrati() {
     if (!nome.trim() || !cognome.trim()) return setError('Scrivi nome e cognome.')
     if (nascitaSbagliata) return setError(nascitaSbagliata)
     if (role === 'atleta' && !sesso) return setError('Scegli la categoria nelle gare: maschile o femminile.')
-    if (role === 'coach' && !nomeSquadra.trim()) return setError('Scrivi il nome della tua squadra.')
+    if (role === 'coach' && !conAltroCoach && !nomeSquadra.trim()) return setError('Scrivi il nome della tua squadra.')
+    if (entraComeCoach && !squadraScelta) return setError('Scegli la squadra in cui alleni.')
     if (role !== 'coach' && !squadraScelta) return setError('Scegli la tua squadra.')
     if (psObbligatorio && !proprioStile) return setError('Scegli il tuo proprio stile: dorso, rana o farfalla.')
     if (password.length < 8) return setError('La password deve avere almeno 8 caratteri.')
@@ -78,7 +82,9 @@ export default function Registrati() {
       ...(role === 'atleta' && sesso ? { sesso } : {}),
       ...(role === 'atleta' && proprioStile ? { proprio_stile: proprioStile } : {}),
     }
-    if (role === 'coach' && nomeSquadra) {
+    if (entraComeCoach) {
+      metadata.squadra_coach_id = squadraScelta
+    } else if (role === 'coach') {
       metadata.nome_squadra = nomeSquadra.trim()
     } else if (role !== 'coach' && squadraScelta) {
       metadata.squadra_id = squadraScelta
@@ -134,8 +140,11 @@ export default function Registrati() {
           ) : (
             <ControllaEmail email={email} tipo="signup" onFatto={() => navigate('/dashboard')} onIndietro={() => setSuccess(false)} />
           )}
-          {role === 'coach' && (
+          {role === 'coach' && !conAltroCoach && (
             <p className="text-sm text-slate-600 mt-4 text-center">Sei coach: la tua squadra è già pronta. Dagli il nome agli atleti per farli entrare.</p>
+          )}
+          {entraComeCoach && (
+            <p className="text-sm text-slate-600 mt-4 text-center">Il primo coach della squadra riceve la tua richiesta: diventi coach quando la approva.</p>
           )}
           {role !== 'coach' && squadraScelta && (
             <p className="text-sm text-slate-600 mt-4 text-center">Il coach della squadra riceve la tua richiesta: entri quando la approva.</p>
@@ -207,7 +216,21 @@ export default function Registrati() {
           </>
         )}
 
-        {role === 'coach' ? (
+        {role === 'coach' && (
+          <div className="grid gap-2 mb-4" role="radiogroup" aria-label="La squadra del coach">
+            {[[false, 'Creo la mia squadra', 'Sono il primo coach'], [true, 'La squadra esiste già', 'Alleno insieme a un altro coach']].map(([v, titolo, sotto]) => (
+              <button key={titolo} type="button" role="radio" aria-checked={conAltroCoach === v}
+                onClick={() => { setConAltroCoach(v); setSquadraScelta('') }}
+                className={`min-h-[56px] rounded-2xl px-3.5 py-2 border-2 flex items-center justify-between gap-2 text-left transition-colors ${
+                  conAltroCoach === v ? 'border-blue-600 bg-schiuma' : 'border-slate-200 bg-bordo'}`}>
+                <span><b className="block text-abisso">{titolo}</b><span className="text-sm text-slate-500">{sotto}</span></span>
+                <span aria-hidden="true" className={`w-5 h-5 rounded-full border-2 shrink-0 ${conAltroCoach === v ? 'border-blue-600 bg-blue-600 shadow-[inset_0_0_0_3px_white]' : 'border-slate-300'}`} />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {role === 'coach' && !conAltroCoach ? (
           <>
             <label className="block text-sm font-semibold text-slate-600 mb-1">Nome della tua squadra</label>
             <input value={nomeSquadra} onChange={(e) => setNomeSquadra(e.target.value)} required
@@ -217,15 +240,15 @@ export default function Registrati() {
           </>
         ) : (
           <>
-            <label className="block text-sm font-semibold text-slate-600 mb-1">La tua squadra</label>
+            <label className="block text-sm font-semibold text-slate-600 mb-1">{entraComeCoach ? 'La squadra in cui alleni' : 'La tua squadra'}</label>
             <select value={squadraScelta} onChange={(e) => setSquadraScelta(e.target.value)} required
               className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4">
               <option value="" disabled>Scegli la tua squadra</option>
-              {squadre.map((s) => (
+              {squadre.filter((s) => !entraComeCoach || s.conCoach).map((s) => (
                 <option key={s.id} value={s.id}>{s.nome}</option>
               ))}
             </select>
-            <p className="text-xs text-slate-500 -mt-3 mb-4">Entri quando il coach approva la richiesta.</p>
+            <p className="text-xs text-slate-500 -mt-3 mb-4">{entraComeCoach ? 'Il primo coach deve approvarti: finché non lo fa non vedi la squadra.' : 'Entri quando il coach approva la richiesta.'}</p>
           </>
         )}
 

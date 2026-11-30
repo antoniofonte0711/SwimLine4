@@ -9,6 +9,7 @@ const UTENTI = {
   coach: '354b286b-f344-4717-95c4-b698863bd3b2',
   atleta: 'e0c63c5a-989a-4d92-a5d0-11e62e6e1832', // Atleta Uno
   genitore: '4a22335f-d5d6-47a9-9253-f9a9215386d6', // Genitore Uno
+  attesa: 'coach-attesa', // coach in attesa del primo coach (migrazione 61)
 }
 // Dati inventati per provare genitori, record e gare: Genitore Uno collegato ad Atleta Uno
 {
@@ -89,6 +90,7 @@ const UTENTI = {
     ev(60, 'Criteria Nazionali Giovanili', 'criterianazionaligiovanili', 107, 'Riccione', 'STADIO DEL NUOTO', { regione: null, livello: 'nazionale', vasca: 50 }),
   ]
   tabelle.partecipazioni_fin = [{ squadra_id: tabelle.squadre[0]?.id, gruppo: `distanzelunghecategoria|${g(8)}`, partecipa: true, stato: 'in_attesa_programma' }]
+  tabelle.profiles.push({ id: 'coach-attesa', nome: 'Coach', cognome: 'Attesa', role: 'coach_in_attesa', squadra_id: null })
   tabelle.coach_squadra = [{ squadra_id: tabelle.squadre.find((s) => s.coach_id === '354b286b-f344-4717-95c4-b698863bd3b2')?.id, coach_id: 'vice-finto', nome: 'Laura', cognome: 'Vice', stato: 'in_attesa' }]
   tabelle.controlli_fin = [{ chiave: 'planning', ultimo: new Date().toISOString(), esito: '{}' }]
 }
@@ -108,7 +110,8 @@ const RPC_FIN = {
     const primo = s?.coach_id ? [{ coach_id: s.coach_id, nome: p(s.coach_id).nome, cognome: p(s.coach_id).cognome, primo: true, stato: 'approvato' }] : []
     return [...primo, ...(tabelle.coach_squadra || []).filter((c) => c.squadra_id === p_squadra).map((c) => ({ coach_id: c.coach_id, nome: c.nome, cognome: c.cognome, primo: false, stato: c.stato }))]
   },
-  mie_richieste_coach() { return [] },
+  mie_richieste_coach() { return utente.id === 'coach-attesa' ? [{ squadra_id: 'x', squadra_nome: 'Test Team', stato: 'in_attesa' }] : [] },
+  crea_mia_squadra({ p_nome }) { return p_nome },
   rispondi_coach_squadra({ p_squadra, p_coach, p_accetta }) {
     const l = tabelle.coach_squadra || []
     const i = l.findIndex((c) => c.squadra_id === p_squadra && c.coach_id === p_coach)

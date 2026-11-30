@@ -17,6 +17,8 @@ import RichiesteSquadra from '../components/RichiesteSquadra'
 import DomandeIngresso from '../components/DomandeIngresso'
 import VistaOrgoglio from '../components/VistaOrgoglio'
 import { GareFinDelGiorno } from '../components/GareInArrivo'
+import AttesaCoach from '../components/AttesaCoach'
+import { RichiesteCoach } from '../components/AllenatoriSquadra'
 import { useRegole } from '../lib/regole'
 import { RecapOggi, RecapOggiFiglio } from '../components/RecapAtleta'
 import GenitoriAtleta from '../components/GenitoriAtleta'
@@ -151,16 +153,6 @@ function HomeAtleta() {
       {presenza && (
         <div className="flex justify-end mb-2 px-1">
           <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${COLORE_STATO[presenza]}`}>{STATI[presenza]}</span>
-        </div>
-      )}
-
-      {ruolo === 'coach_in_attesa' && (
-        <div className="bg-amber-50 border border-amber-200 rounded-3xl p-5 mb-3">
-          <p className="font-bold text-amber-800 mb-1 flex items-center gap-2"><Icona nome="clessidra" className="w-5 h-5" />Account coach in attesa</p>
-          <p className="text-sm text-amber-800">
-            L'amministratore deve approvare il tuo profilo coach. Appena lo approva nasce la tua squadra
-            e trovi qui tutte le funzioni da coach. Intanto puoi usare l'app come atleta.
-          </p>
         </div>
       )}
 
@@ -454,6 +446,7 @@ function HomeCoach() {
       {!pronto ? <p className="text-center text-slate-500 py-8">Carico…</p>
         : !squadra ? <SenzaSquadra />
         : <>
+            <RichiesteCoach squadra={squadra} />
             <DomandeIngresso squadra={squadra} />
             <ProposteFuoriPiano squadra={squadra} />
             <GareFinDelGiorno squadra={squadra} giorno={giorno} />
@@ -466,5 +459,6 @@ function HomeCoach() {
 
 export default function Dashboard() {
   const { ruolo } = useAuth()
+  if (ruolo === 'coach_in_attesa') return <AppShell titolo="Oggi" attiva="home"><AttesaCoach /></AppShell>
   return ruolo === 'coach' ? <HomeCoach /> : <HomeAtleta />
 }
