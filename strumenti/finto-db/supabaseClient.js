@@ -111,7 +111,14 @@ const RPC_FIN = {
     return [...primo, ...(tabelle.coach_squadra || []).filter((c) => c.squadra_id === p_squadra).map((c) => ({ coach_id: c.coach_id, nome: c.nome, cognome: c.cognome, primo: false, stato: c.stato }))]
   },
   mie_richieste_coach() { return utente.id === 'coach-attesa' ? [{ squadra_id: 'x', squadra_nome: 'Test Team', stato: 'in_attesa' }] : [] },
-  crea_mia_squadra({ p_nome }) { return p_nome },
+  // migrazione 62: codice titolare
+  admin_codice_titolare({ p_squadra, p_nuovo }) {
+    const l = (tabelle.codici_titolare ||= {})
+    if (p_nuovo || !l[p_squadra]) l[p_squadra] = p_nuovo ? 'M3QZ8HTA' : 'K7MP2QXD'
+    return l[p_squadra]
+  },
+  controlla_codice_titolare({ p_codice }) { return p_codice.replace(/[^A-Z0-9]/gi, '').toUpperCase() === 'K7MP2QXD' ? 'Squadra di prova' : null },
+  usa_codice_titolare() { return 'Squadra di prova' },
   rispondi_coach_squadra({ p_squadra, p_coach, p_accetta }) {
     const l = tabelle.coach_squadra || []
     const i = l.findIndex((c) => c.squadra_id === p_squadra && c.coach_id === p_coach)

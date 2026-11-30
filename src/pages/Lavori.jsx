@@ -15,7 +15,7 @@ export default function Lavori() {
         <GestioneLavori squadraId={squadraId} admin={admin} />
       ) : (
         <div className="bg-white rounded-3xl p-5 shadow-card text-slate-600">
-          Prima crea la tua squadra (dal Profilo): poi qui scegli i tipi di lavoro che usate.
+          Quando avrai una squadra, qui scegli i tipi di lavoro che usate.
         </div>
       )}
     </AppShell>

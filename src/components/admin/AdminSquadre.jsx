@@ -354,6 +354,8 @@ export function DettaglioSquadra({ dati, ricarica, squadraId, onIndietro }) {
         </div>
       </div>
 
+      {!squadra.coach_id && <CodiceTitolare key={squadra.id} squadra={squadra} />}
+
       <div role="tablist" aria-label="Sezioni della squadra" className="flex flex-wrap gap-1.5 bg-white border border-slate-200 rounded-2xl p-1.5">
         {SCHEDE.map(([id, nome]) => (
           <button key={id} type="button" role="tab" aria-selected={scheda === id} onClick={() => setScheda(id)}
@@ -379,6 +381,46 @@ export function DettaglioSquadra({ dati, ricarica, squadraId, onIndietro }) {
       {scheda === 'lavori' && <GestioneLavori squadraId={squadraId} admin />}
       {scheda === 'genitori' &&<GenitoriSquadra dati={dati} membri={membri} ricarica={ricarica} />}
     </>
+  )
+}
+
+// Squadra senza titolare: il codice da mandare all'allenatore (migrazione 62). Vale una volta sola
+function CodiceTitolare({ squadra }) {
+  const [codice, setCodice] = useState('')
+  const [esito, setEsito] = useState('')
+  const scritto = codice ? `${codice.slice(0, 4)}-${codice.slice(4)}` : ''
+
+  async function crea(nuovo) {
+    if (nuovo && !window.confirm('Creare un codice nuovo? Quello vecchio non funzionerà più.')) return
+    setEsito('')
+    const { data, error } = await supabase.rpc('admin_codice_titolare', { p_squadra: squadra.id, p_nuovo: nuovo })
+    if (error) return setEsito('Errore: ' + error.message)
+    setCodice(data)
+  }
+
+  async function copia() {
+    const messaggio = `La tua squadra "${squadra.nome}" è pronta su SwimLine4. Vai su ${window.location.origin}/registrati, scegli Coach, poi "Ho il codice titolare" e scrivi: ${scritto}. Il codice vale una volta sola.`
+    try {
+      await navigator.clipboard.writeText(messaggio)
+      setEsito('Messaggio copiato')
+    } catch {
+      setEsito('Errore: non riesco a copiare, ricopia il codice a mano')
+    }
+  }
+
+  return (
+    <Scheda titolo="Codice titolare" azioni={<Salvato stato={esito} />}
+      nota="Questa squadra non ha ancora un primo coach. Chi scrive il codice lo diventa; poi il codice non vale più.">
+      {codice ? (
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="font-display text-[30px] font-extrabold tracking-widest select-all">{scritto}</span>
+          <button type="button" onClick={copia} className={BOTTONE_PIENO}>Copia il messaggio</button>
+          <button type="button" onClick={() => crea(true)} className="min-h-[44px] rounded-xl px-4 text-sm font-extrabold bg-slate-100 text-slate-600">Codice nuovo</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => crea(false)} className={BOTTONE_PIENO}>Mostra il codice</button>
+      )}
+    </Scheda>
   )
 }
 

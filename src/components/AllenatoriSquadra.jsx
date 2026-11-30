@@ -6,7 +6,8 @@ import { useMiaSquadra } from '../lib/pianoSquadra'
 // Profilo del coach, sezione "Allenatori" (migrazione 59):
 // - primo coach: vede gli altri coach, approva o rifiuta chi chiede, toglie un secondo coach
 // - secondo coach: vede chi allena con lui e può uscire
-// - coach con una squadra vuota: chiede di allenare in un'altra squadra (scrive il nome)
+// - coach senza essere primo o secondo: chiede di allenare in una squadra (scrive il nome).
+//   Il primo coach non passa da solo a un'altra squadra (migrazione 62)
 const CARD = 'bg-white rounded-3xl p-5 mb-3 shadow-card'
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const nome = (c) => `${c.nome || ''} ${c.cognome || ''}`.trim() || 'Coach'
@@ -129,17 +130,16 @@ export default function AllenatoriSquadra() {
           { p_squadra: squadra.id, p_coach: x.coach_id, p_accetta: accetta }, accetta ? `${nome(x)} ora è coach della squadra.` : 'Richiesta rifiutata.')} />
       ))}
 
-      {/* chi non è già secondo coach può chiedere di entrare in un'altra squadra */}
-      {lista && !sonoVice && profile?.role !== 'admin' && (
+      {/* chi non è già primo o secondo coach può chiedere di entrare in una squadra */}
+      {lista && !sonoVice && !sonoPrimo && (
         <details className="border-t border-slate-100 pt-2 mt-1" open={mie.length > 0 || undefined}>
-          <summary className="min-h-[44px] flex items-center text-sm font-bold text-blue-700 cursor-pointer">Alleni in un'altra squadra con un altro coach?</summary>
+          <summary className="min-h-[44px] flex items-center text-sm font-bold text-blue-700 cursor-pointer">Alleni in una squadra con un altro coach?</summary>
           {mie.map((r) => (
             <p key={r.squadra_id} className="text-sm text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mb-2">
               Hai chiesto di allenare <b>{r.squadra_nome}</b>: aspetta che il primo coach ti approvi.
             </p>
           ))}
-          <p className="text-xs text-slate-500 mb-2">Scrivi il nome della squadra come lo vede il suo coach. Lui riceve l'avviso e ti approva.
-            Se la tua squadra qui è vuota, sparisce quando ti approva.</p>
+          <p className="text-xs text-slate-500 mb-2">Scrivi il nome della squadra come lo vede il suo coach. Lui riceve l'avviso e ti approva.</p>
           <div className="flex gap-2">
             <input className={CAMPO} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Nome della squadra" aria-label="Nome della squadra" maxLength={60} />
             <button type="button" disabled={!testo.trim() || !!invio}

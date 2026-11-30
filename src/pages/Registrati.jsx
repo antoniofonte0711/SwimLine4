@@ -31,10 +31,10 @@ export default function Registrati() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
-  const [nomeSquadra, setNomeSquadra] = useState('')
+  const [codice, setCodice] = useState('') // codice titolare, lo dà l'admin (migrazione 62)
   const [squadre, setSquadre] = useState([])
   const [squadraScelta, setSquadraScelta] = useState('')
-  // coach: crea la sua squadra, oppure chiede di allenare in una che c'è già (la approva il primo coach)
+  // coach: titolare con il codice, oppure chiede di allenare in una squadra che c'è già (lo approva il titolare)
   const [conAltroCoach, setConAltroCoach] = useState(false)
   const [privacy, setPrivacy] = useState(false)
   const [consensoGenitore, setConsensoGenitore] = useState(false)
@@ -66,7 +66,7 @@ export default function Registrati() {
     if (!nome.trim() || !cognome.trim()) return setError('Scrivi nome e cognome.')
     if (nascitaSbagliata) return setError(nascitaSbagliata)
     if (role === 'atleta' && !sesso) return setError('Scegli la categoria nelle gare: maschile o femminile.')
-    if (role === 'coach' && !conAltroCoach && !nomeSquadra.trim()) return setError('Scrivi il nome della tua squadra.')
+    if (role === 'coach' && !conAltroCoach && !codice.trim()) return setError('Scrivi il codice titolare.')
     if (entraComeCoach && !squadraScelta) return setError('Scegli la squadra in cui alleni.')
     if (role !== 'coach' && !squadraScelta) return setError('Scegli la tua squadra.')
     if (psObbligatorio && !proprioStile) return setError('Scegli il tuo proprio stile: dorso, rana o farfalla.')
@@ -85,12 +85,20 @@ export default function Registrati() {
     if (entraComeCoach) {
       metadata.squadra_coach_id = squadraScelta
     } else if (role === 'coach') {
-      metadata.nome_squadra = nomeSquadra.trim()
+      metadata.codice_titolare = codice.trim()
     } else if (role !== 'coach' && squadraScelta) {
       metadata.squadra_id = squadraScelta
     }
 
     setInvio(true)
+    // il codice si controlla prima di creare l'account: se è sbagliato lo si corregge subito
+    if (role === 'coach' && !conAltroCoach) {
+      const { data: squadra, error: errCodice } = await supabase.rpc('controlla_codice_titolare', { p_codice: codice })
+      if (errCodice || !squadra) {
+        setInvio(false)
+        return setError(errCodice ? 'Non riesco a controllare il codice: riprova tra poco.' : 'Codice non valido o già usato: controllalo, o chiedine uno nuovo.')
+      }
+    }
     if (await volteRubata(password)) {
       setInvio(false)
       return setError(MESSAGGIO_RUBATA)
@@ -141,7 +149,7 @@ export default function Registrati() {
             <ControllaEmail email={email} tipo="signup" onFatto={() => navigate('/dashboard')} onIndietro={() => setSuccess(false)} />
           )}
           {role === 'coach' && !conAltroCoach && (
-            <p className="text-sm text-slate-600 mt-4 text-center">Sei coach: la tua squadra è già pronta. Dagli il nome agli atleti per farli entrare.</p>
+            <p className="text-sm text-slate-600 mt-4 text-center">Sei il primo coach della squadra. Dai il suo nome agli atleti per farli entrare.</p>
           )}
           {entraComeCoach && (
             <p className="text-sm text-slate-600 mt-4 text-center">Il primo coach della squadra riceve la tua richiesta: diventi coach quando la approva.</p>
@@ -218,7 +226,7 @@ export default function Registrati() {
 
         {role === 'coach' && (
           <div className="grid gap-2 mb-4" role="radiogroup" aria-label="La squadra del coach">
-            {[[false, 'Creo la mia squadra', 'Sono il primo coach'], [true, 'La squadra esiste già', 'Alleno insieme a un altro coach']].map(([v, titolo, sotto]) => (
+            {[[false, 'Ho il codice titolare', 'Sono il primo coach della squadra'], [true, 'Alleno con un altro coach', 'La squadra ha già il primo coach']].map(([v, titolo, sotto]) => (
               <button key={titolo} type="button" role="radio" aria-checked={conAltroCoach === v}
                 onClick={() => { setConAltroCoach(v); setSquadraScelta('') }}
                 className={`min-h-[56px] rounded-2xl px-3.5 py-2 border-2 flex items-center justify-between gap-2 text-left transition-colors ${
@@ -232,11 +240,11 @@ export default function Registrati() {
 
         {role === 'coach' && !conAltroCoach ? (
           <>
-            <label className="block text-sm font-semibold text-slate-600 mb-1">Nome della tua squadra</label>
-            <input value={nomeSquadra} onChange={(e) => setNomeSquadra(e.target.value)} required
-              placeholder="Es. Delfini Nuoto Club"
-              className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-1" />
-            <p className="text-xs text-slate-500 mb-4">La tua squadra nasce subito, senza approvazioni: gli atleti la trovano con questo nome.</p>
+            <label htmlFor="codice-titolare" className="block text-sm font-semibold text-slate-600 mb-1">Codice titolare</label>
+            <input id="codice-titolare" value={codice} onChange={(e) => setCodice(e.target.value.toUpperCase())} required
+              maxLength={20} autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck="false" placeholder="Es. K7MP-2QXD"
+              className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold tracking-widest text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-1" />
+            <p className="text-xs text-slate-500 mb-4">Lo ricevi da SwimLine4 quando la tua squadra viene attivata.</p>
           </>
         ) : (
           <>
