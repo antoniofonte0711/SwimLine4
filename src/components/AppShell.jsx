@@ -148,15 +148,15 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
           )}
 
           {onGiorno && (
-            <nav aria-label="Settimana" className="bg-white rounded-3xl px-1 pt-2 pb-3 mb-4 shadow-card">
-              <div className="flex items-center justify-between px-1 mb-1">
+            <nav aria-label="Settimana" className="bg-white rounded-3xl px-1 pt-1 pb-1.5 mb-3 lg:pt-2 lg:pb-3 lg:mb-4 shadow-card">
+              <div className="flex items-center justify-between px-1 lg:mb-1">
                 <button onClick={() => sposta(-7)} aria-label="Settimana precedente" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-lg font-bold hover:bg-bordo">‹</button>
                 <button onClick={() => setCalAperto(true)} className="cliccabile min-h-[44px] text-xs font-bold text-slate-500 capitalize px-3 rounded-full hover:bg-bordo">
                   {centro.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })} ▾
                 </button>
                 <button onClick={() => sposta(7)} aria-label="Settimana successiva" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-lg font-bold hover:bg-bordo">›</button>
               </div>
-              <div className="grid grid-cols-7">
+              <div className="grid grid-cols-7 [--passo-voto:1.6px] lg:[--passo-voto:3.2px]">
                 {giorni.map((d) => {
                   const valore = dataLocale(d)
                   const scelto = valore === giorno
@@ -166,15 +166,15 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
                   return (
                     <button key={valore} onClick={() => onGiorno(valore)} aria-current={eOggi ? 'date' : undefined} aria-pressed={scelto}
                       aria-label={[d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' }), ...quadratini.map((x) => x.testo), voto && `difficoltà ${String(voto).replace('.', ',')}`].filter(Boolean).join(', ')}
-                      className={`min-w-0 px-px py-1.5 rounded-2xl text-[11px] font-semibold flex flex-col items-center gap-1 transition ${
+                      className={`min-w-0 px-px py-1 lg:py-1.5 rounded-2xl text-[11px] font-semibold flex flex-col items-center gap-0.5 lg:gap-1 transition ${
                         scelto ? 'bg-blue-600 text-blue-100' : voto ? 'text-slate-600' : 'text-slate-500'
                       }`}>
                       {SIGLE[d.getDay()]}
                       <span className={`text-base font-bold ${scelto ? 'text-white' : 'text-abisso'} ${eOggi && !scelto ? 'underline decoration-2 decoration-blue-600 underline-offset-4' : ''}`}>{d.getDate()}</span>
                       <Quadratini lista={quadratini} suBlu={scelto} />
-                      <span className="h-8 mt-auto flex items-end" aria-hidden="true">
+                      <span className="h-4 lg:h-8 mt-auto flex items-end" aria-hidden="true">
                         <span className={`w-1.5 rounded-full ${scelto ? 'bg-white' : voto ? 'bg-[#9cc0ff]' : 'bg-slate-200'}`}
-                          style={{ height: voto ? Math.round(voto * 3.2) : 4 }} />
+                          style={{ height: voto ? `calc(${voto} * var(--passo-voto))` : 4 }} />
                       </span>
                     </button>
                   )

@@ -11,7 +11,7 @@ const SCACCHI = { backgroundColor: '#0f2a47', backgroundImage: 'conic-gradient(#
 function Pulsante({ testo, onClick, compatto }) {
   return (
     <button type="button" onClick={onClick}
-      className={`${compatto ? 'min-h-[44px] mt-3 px-4 text-sm' : 'w-full min-h-[48px] mt-3'} rounded-2xl bg-white border border-linea text-blue-600 font-bold flex items-center justify-center gap-2 transition active:scale-[0.98] [@media(hover:hover)]:hover:bg-schiuma`}>
+      className={`${compatto ? 'min-h-[44px] mt-3 px-4 text-sm' : 'w-full min-h-[48px] mt-2'} rounded-2xl bg-white border border-linea text-blue-600 font-bold flex items-center justify-center gap-2 transition active:scale-[0.98] [@media(hover:hover)]:hover:bg-schiuma`}>
       <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 3v12" /><path d="M7.5 7.5 12 3l4.5 4.5" /><path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12" />
       </svg>

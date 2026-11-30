@@ -67,7 +67,7 @@ function Onde() {
 function EroeAllenamento({ piano, oggi, giorno, squadra, vasca, registra, onVasca }) {
   const min = minutiPiano(piano.righe)
   return (
-    <section className="relative overflow-hidden rounded-[32px] bg-blue-600 text-white p-5 mb-1">
+    <section className="relative overflow-hidden rounded-[28px] bg-blue-600 text-white p-4 lg:p-5 mb-1">
       <Onde />
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
@@ -75,21 +75,21 @@ function EroeAllenamento({ piano, oggi, giorno, squadra, vasca, registra, onVasc
           {squadra && <span className="text-xs font-bold bg-white/15 rounded-full px-2.5 py-1">{squadra}</span>}
         </div>
         {piano.titolo && <p className="text-[15px] font-semibold text-blue-100 mt-2 first-letter:uppercase">{piano.titolo}</p>}
-        <div className="flex items-end gap-5 mt-3.5 mb-4">
-          <p className="font-display text-[64px] font-extrabold leading-[0.88] tracking-[-0.05em]">
+        <div className="flex items-end gap-5 mt-2 mb-2.5 lg:mt-3.5 lg:mb-4">
+          <p className="font-display text-5xl lg:text-[64px] font-extrabold leading-[0.88] tracking-[-0.05em]">
             {(metriPiano(piano.righe) / 1000).toFixed(1).replace('.', ',')}<span className="text-2xl ml-1">km</span>
           </p>
-          {min > 0 && <p className="font-display text-3xl font-bold pb-1">{min}<span className="text-base"> min</span></p>}
+          {min > 0 && <p className="font-display text-2xl lg:text-3xl font-bold pb-0.5 lg:pb-1">{min}<span className="text-base"> min</span></p>}
         </div>
         <Difficolta righe={piano.righe} suBlu />
         {(vasca || registra) && (
-          <div className="grid grid-cols-1 gap-2 mt-3">
-            {vasca && <button onClick={onVasca} className="h-14 rounded-[18px] bg-white text-blue-600 font-display text-lg font-extrabold flex items-center justify-center gap-2.5">
-              <svg viewBox="0 0 24 24" className="w-[22px] h-[22px]" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
+          <div className="grid grid-flow-col auto-cols-fr gap-2 mt-2.5 lg:mt-3">
+            {vasca && <button onClick={onVasca} className="h-12 lg:h-14 rounded-2xl bg-white text-blue-600 font-display text-base lg:text-lg font-extrabold flex items-center justify-center gap-2 whitespace-nowrap">
+              <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
               Inizia in vasca
             </button>}
-            {registra && <Link to={`/allenamenti?data=${giorno}`} className="h-14 rounded-[18px] bg-white/15 font-display text-lg font-extrabold flex items-center justify-center gap-2">
-              <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" /></svg>
+            {registra && <Link to={`/allenamenti?data=${giorno}`} className="h-12 lg:h-14 rounded-2xl bg-white/15 font-display text-base lg:text-lg font-extrabold flex items-center justify-center gap-2 whitespace-nowrap">
+              <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" /></svg>
               Scrivi i tempi
             </Link>}
           </div>
@@ -346,7 +346,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, avviso }) {
         {avviso && <p role="status" className="text-sm font-semibold text-green-700 bg-green-50 rounded-2xl px-4 py-3 mb-3">{avviso}</p>}
         <GareGiornoCoach squadraId={squadra.id} giorno={giorno} />
         {piano ? (
-          <section className="relative overflow-hidden rounded-[32px] bg-blue-600 text-white p-5 mb-3">
+          <section className="relative overflow-hidden rounded-[28px] bg-blue-600 text-white p-4 lg:p-5 mb-3">
             <Onde />
             <div className="relative">
               <div className="flex items-center justify-between gap-2">
@@ -354,14 +354,14 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, avviso }) {
                 <span className="text-xs font-bold bg-white/15 rounded-full px-2.5 py-1">{stato}</span>
               </div>
               {piano.titolo && <p className="text-[15px] font-semibold text-blue-100 mt-2 first-letter:uppercase">{piano.titolo}</p>}
-              <div className="flex items-end gap-5 mt-3.5 mb-4">
-                <p className="font-display text-[64px] font-extrabold leading-[0.88] tracking-[-0.05em]">
+              <div className="flex items-end gap-5 mt-2 mb-2.5 lg:mt-3.5 lg:mb-4">
+                <p className="font-display text-5xl lg:text-[64px] font-extrabold leading-[0.88] tracking-[-0.05em]">
                   {km(metriPiano(piano.righe || []))}<span className="text-2xl ml-1">km</span>
                 </p>
-                {min > 0 && <p className="font-display text-3xl font-bold pb-1">{min}<span className="text-base"> min</span></p>}
+                {min > 0 && <p className="font-display text-2xl lg:text-3xl font-bold pb-0.5 lg:pb-1">{min}<span className="text-base"> min</span></p>}
               </div>
               <Difficolta righe={piano.righe || []} suBlu />
-              <button onClick={onScrivi} className="cliccabile w-full h-14 mt-3 rounded-[18px] bg-white text-blue-600 font-display text-lg font-extrabold">
+              <button onClick={onScrivi} className="cliccabile w-full h-12 lg:h-14 mt-2.5 lg:mt-3 rounded-2xl bg-white text-blue-600 font-display text-lg font-extrabold">
                 {piano.pubblicato ? 'Modifica' : 'Continua e pubblica'}
               </button>
             </div>

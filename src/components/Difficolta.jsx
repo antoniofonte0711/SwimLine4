@@ -18,7 +18,7 @@ export default function Difficolta({ righe, suBlu = false }) {
   const tenue = suBlu ? 'text-blue-100' : 'text-slate-500'
   return (
     <button type="button" onClick={() => setAperto(!aperto)} aria-expanded={aperto}
-      className={`w-full text-left rounded-[20px] p-3.5 mb-2 ${suBlu ? 'bg-[rgba(4,26,77,0.32)] text-white' : 'bg-bordo text-abisso'}`}>
+      className={`w-full text-left rounded-[20px] ${suBlu ? 'px-3.5 py-2.5 lg:p-3.5 lg:mb-2' : 'p-3.5 mb-2'} ${suBlu ? 'bg-[rgba(4,26,77,0.32)] text-white' : 'bg-bordo text-abisso'}`}>
       <div className="flex items-baseline justify-between gap-2">
         <span className={`text-[13px] font-semibold ${tenue}`}>Difficoltà</span>
         <span className="font-display text-[22px] font-extrabold">
@@ -26,14 +26,14 @@ export default function Difficolta({ righe, suBlu = false }) {
           <span className={`font-sans text-[13px] font-semibold tracking-normal ${tenue}`}> /10 · {d.livello.nome}</span>
         </span>
       </div>
-      <div className="grid grid-cols-10 gap-1 mt-2.5" aria-hidden="true">
+      <div className="grid grid-cols-10 gap-1 mt-1.5" aria-hidden="true">
         {Array.from({ length: 10 }, (_, i) => (
           <span key={i} className={`h-2 rounded overflow-hidden ${suBlu ? 'bg-white/20' : 'bg-slate-200'}`}>
             <span className={`block h-full ${suBlu ? 'bg-white' : 'bg-abisso'}`} style={{ width: `${Math.min(1, Math.max(0, d.voto - i)) * 100}%` }} />
           </span>
         ))}
       </div>
-      <div className="flex gap-[3px] h-1.5 mt-3 rounded overflow-hidden" aria-hidden="true">
+      <div className="flex gap-[3px] h-1.5 mt-2 rounded overflow-hidden" aria-hidden="true">
         {d.gruppi.map((g) => <span key={g.id} style={{ width: `${g.quota * 100}%`, background: colore(g) }} />)}
       </div>
       {aperto ? (
@@ -49,7 +49,7 @@ export default function Difficolta({ righe, suBlu = false }) {
           <p className={`text-xs mt-2.5 ${tenue}`}>Calcolata dai metri di ogni lavoro e da quanto stanca (A2 il più leggero, C2 il più pesante; i lavori aggiunti dalla squadra come li ha impostati il coach).</p>
         </>
       ) : (
-        <p className={`text-xs mt-2 ${tenue}`}>Tocca per vedere dove va la fatica</p>
+        <p className={`text-xs mt-1.5 ${tenue}`}>Tocca per vedere dove va la fatica</p>
       )}
     </button>
   )
