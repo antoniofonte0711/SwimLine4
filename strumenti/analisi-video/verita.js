@@ -182,6 +182,18 @@ async function main() {
       for (let k = a0 * 2; k <= a1 * 2; k++) { const c = v.get(k); if (!c) { s += ' '; continue } let b = 0; for (let j = 1; j < c.length; j++) if (c[j] > c[b]) b = j; s += L[b] }
       console.log('  voti u ' + a0 + '..' + a1 + ': ' + s)
     }
+    // DETTAGLIO=1: cosa dice l'app ogni mezzo secondo (posizione dalla parete, istantanea, media, affidabilità)
+    if (process.env.DETTAGLIO) {
+      const { serie } = st, mpp = st.scala?.mpp
+      let ultimo = -Infinity
+      serie.t.forEach((t, i) => {
+        if (t - ultimo < 0.5) return
+        ultimo = t
+        const par = serie.m[i] === null ? null : st.testata ? serie.m[i] : st.posizione?.ancora && mpp ? metroInVasca(st.posizione, serie.m[i] / mpp) : null
+        console.log(`  ${t.toFixed(2).padStart(6)} s  metro ${f2(par)}  istantanea ${f2(serie.v[i])}  media ${f2(serie.media[i])}  ${serie.aff[i]}`)
+      })
+      if (serie.riepilogo) console.log(`  riepilogo app: ${f2(serie.riepilogo.distanza)} m in ${f2(serie.riepilogo.tempo)} s → ${f2(serie.riepilogo.media)} m/s${st.tratto ? `, dal metro ${f2(st.tratto.da)} al ${f2(st.tratto.a)}` : ''}`)
+    }
     for (const p of c.punti) console.log(`  passaggio ${p.t.toFixed(2).padStart(6)} s al metro ${String(p.m).padStart(4)}   l'app ti mette al metro ${f2(p.pareteApp)}`)
     for (const tr of c.tratti) {
       const fuori = tr.fermo ? '  (fermo: non contato)' : tr.vApp === null ? '  (l\'app non ha la posizione)' : Math.abs(tr.errore) > OBIETTIVO.tratto + tr.incertezza ? '  ← FUORI' : ''

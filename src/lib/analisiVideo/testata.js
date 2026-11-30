@@ -561,7 +561,10 @@ export function eRipresaDallaTestata(img, tap) {
   const { sx, dx } = g.corde
   if (!sx || !dx || !g.fuga) return { testata: false, g }
   const converge = sx.q > 0.05 && dx.q < -0.05 // sinistra sale verso destra, destra sale verso sinistra
-  const fugaSopra = g.fuga.y < tap.y - img.h * 0.15
+  // Punto di fuga sopra il nuotatore ma NON lontanissimo: dalla testata le corde convergono forte (video vero
+  // 19.01.34 e finti: fuga ~0,05 altezze sopra l'immagine). Nel video vero di lato 19.01.32 due righe quasi
+  // verticali e quasi parallele (fuga a ~3 altezze sopra) lo facevano scambiare per testata: niente misura.
+  const fugaSopra = g.fuga.y < tap.y - img.h * 0.15 && g.fuga.y > -img.h * 0.6
   const larghezza = xRetta(dx, tap.y) - xRetta(sx, tap.y)
   return { testata: converge && fugaSopra && larghezza > img.w * 0.15, g }
 }

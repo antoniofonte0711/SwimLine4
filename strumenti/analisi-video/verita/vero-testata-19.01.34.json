@@ -1,0 +1,14 @@
+{
+ "video": "C:/Users/maipa/Desktop/WhatsApp Video 2026-11-16 at 19.01.34.mp4",
+ "note": "VERO dalla testata, virata. Passaggi della TESTA sul cambio di colore dei 5 m (letti a occhio, ±2 fotogrammi); l'app misura il centro del corpo (~0,8 m dietro la testa).",
+ "tap": [220, 185],
+ "da": 0,
+ "vasca": 25,
+ "stile": "crawl",
+ "camera": "movimento",
+ "precisione": 0.067,
+ "passaggi": [
+  { "t": 0.58, "m": 5 },
+  { "t": 8.57, "m": 5 }
+ ]
+}
