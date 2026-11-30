@@ -65,6 +65,55 @@ function Manifestazione({ m, oggi, invio, onRispondi }) {
   )
 }
 
+// Dopo una risposta il calendario del coach (quadratini "FIN?") si ricarica
+const avvisaCambio = () => { try { window.dispatchEvent(new Event('gare-fin-cambiate')) } catch { /* niente */ } }
+
+// Oggi del coach: le gare FIN del giorno scelto, con Partecipiamo / No (richiesta di Antonio del 30/11)
+export function GareFinDelGiorno({ squadra, giorno }) {
+  const [lista, setLista] = useState([])
+  const [invio, setInvio] = useState('')
+  const [errore, setErrore] = useState('')
+  const oggi = dataLocale()
+
+  const carica = useCallback(async () => {
+    const { data: sq, error: e0 } = await supabase.from('squadre').select('regione').eq('id', squadra.id).maybeSingle()
+    if (e0) return setLista([]) // aggiornamento del database non ancora fatto: niente riquadro
+    const reg = sq?.regione ?? null
+    let q = supabase.from('eventi_fin').select('gruppo').eq('data', giorno)
+    q = reg ? q.or(`regione.is.null,regione.eq.${reg}`) : q.is('regione', null)
+    const { data: delGiorno } = await q
+    const gruppi = [...new Set((delGiorno || []).map((e) => e.gruppo))]
+    if (!gruppi.length) return setLista([])
+    // tutte le righe di quelle manifestazioni (per mostrare tutti i giorni e tutte le piscine)
+    const [{ data: ev }, { data: risp }] = await Promise.all([
+      supabase.from('eventi_fin').select('gruppo, nome, data, citta, impianto, vasca, regione, livello').in('gruppo', gruppi),
+      supabase.from('partecipazioni_fin').select('gruppo, partecipa, stato, nota').eq('squadra_id', squadra.id).in('gruppo', gruppi),
+    ])
+    setLista(manifestazioni(ev || [], risp || [], reg))
+  }, [squadra.id, giorno])
+  useEffect(() => { carica() }, [carica])
+
+  async function rispondi(m, partecipa) {
+    setInvio(m.gruppo)
+    setErrore('')
+    const { error } = await supabase.rpc('rispondi_gara_fin', { p_squadra: squadra.id, p_gruppo: m.gruppo, p_partecipa: partecipa })
+    setInvio('')
+    if (error) return setErrore(error.message)
+    await carica()
+    avvisaCambio()
+  }
+
+  if (!lista.length) return null
+  return (
+    <section className={CARD} aria-label="Gare FIN di questo giorno">
+      <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">{lista.length === 1 ? 'Gara FIN' : 'Gare FIN'} in questo giorno</p>
+      <p className="text-sm text-slate-500 mt-1">Partecipate? Se dite sì, quando escono i programmi metto io le gare dei tuoi atleti nella piscina giusta.</p>
+      {lista.map((m) => <Manifestazione key={m.gruppo} m={m} oggi={oggi} invio={invio === m.gruppo} onRispondi={rispondi} />)}
+      {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mt-2">{errore}</p>}
+    </section>
+  )
+}
+
 export default function GareInArrivo({ squadra, onCambiate }) {
   const [regione, setRegione] = useState(squadra.regione ?? null)
   const [lista, setLista] = useState(null)
@@ -99,6 +148,7 @@ export default function GareInArrivo({ squadra, onCambiate }) {
     setInvio('')
     if (error) return setProblema(error.message)
     await carica()
+    avvisaCambio()
     onCambiate?.()
   }
 

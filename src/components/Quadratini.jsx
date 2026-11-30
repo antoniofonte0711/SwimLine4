@@ -27,6 +27,13 @@ async function giorniFin(squadraId, da, a) {
 // Le etichette della squadra tra due date. Senza squadraId (chi non è il coach) non legge nulla.
 export function useEtichette(squadraId, da, a) {
   const [dati, setDati] = useState(VUOTO)
+  // quando il coach risponde a una gara FIN (Partecipiamo / No) i quadratini si rileggono
+  const [giro, setGiro] = useState(0)
+  useEffect(() => {
+    const su = () => setGiro((x) => x + 1)
+    window.addEventListener('gare-fin-cambiate', su)
+    return () => window.removeEventListener('gare-fin-cambiate', su)
+  }, [])
   useEffect(() => {
     if (!squadraId) return setDati(VUOTO)
     let attivo = true
@@ -45,7 +52,7 @@ export function useEtichette(squadraId, da, a) {
     }
     carica()
     return () => { attivo = false }
-  }, [squadraId, da, a])
+  }, [squadraId, da, a, giro])
   return dati
 }
 

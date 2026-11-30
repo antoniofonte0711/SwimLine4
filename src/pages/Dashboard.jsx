@@ -16,6 +16,7 @@ import { metriPiano, minutiPiano, useMiaSquadra, useSettimanaSquadra } from '../
 import RichiesteSquadra from '../components/RichiesteSquadra'
 import DomandeIngresso from '../components/DomandeIngresso'
 import VistaOrgoglio from '../components/VistaOrgoglio'
+import { GareFinDelGiorno } from '../components/GareInArrivo'
 import { useRegole } from '../lib/regole'
 import { RecapOggi, RecapOggiFiglio } from '../components/RecapAtleta'
 import GenitoriAtleta from '../components/GenitoriAtleta'
@@ -455,6 +456,7 @@ function HomeCoach() {
         : <>
             <DomandeIngresso squadra={squadra} />
             <ProposteFuoriPiano squadra={squadra} />
+            <GareFinDelGiorno squadra={squadra} giorno={giorno} />
             <OggiCoach key={giorno + avviso} squadra={squadra} giorno={giorno} settimana={settimana} avviso={avviso}
               onScrivi={() => { setAvviso(''); setScrivi(true); window.scrollTo(0, 0) }} />
           </>}
