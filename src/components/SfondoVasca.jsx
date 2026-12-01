@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AddobbiNatale from './AddobbiNatale'
 
 // Sfondo della schermata d'ingresso: una vasca vista dall'alto.
 // Acqua profonda, riflessi di luce che si muovono sul fondo (due strati fermi che scorrono piano: leggero anche sui telefoni),
@@ -44,6 +45,7 @@ export default function SfondoVasca() {
   const t = Math.min(40, corsia * 0.35)
 
   return (
+    <>
     <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full">
         <defs>
@@ -98,5 +100,8 @@ export default function SfondoVasca() {
       {/* velo scuro al centro: il testo resta leggibile */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(4,26,77,0.55)_0%,rgba(4,26,77,0.15)_55%,transparent_80%)]" />
     </div>
+    {/* a Natale gli addobbi: sopra l'acqua, sotto la scheda (che viene dopo nella pagina) */}
+    <AddobbiNatale davanti />
+    </>
   )
 }

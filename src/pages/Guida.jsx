@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import AddobbiNatale, { useNatale } from '../components/AddobbiNatale'
 import { RUOLI_GUIDA, guidaPer } from '../lib/guida'
 
 // Guida all'app: ogni tasto spiegato, sezione per sezione, per il proprio ruolo.
@@ -8,13 +9,15 @@ import { RUOLI_GUIDA, guidaPer } from '../lib/guida'
 export default function Guida() {
   const { profile, ruolo: ruoloApp } = useAuth()
   const navigate = useNavigate()
+  const natale = useNatale()
   const iniziale = RUOLI_GUIDA.some(([k]) => k === ruoloApp) ? ruoloApp : 'atleta'
   const [ruolo, setRuolo] = useState(iniziale)
   const sezioni = guidaPer(ruolo)
   const ruoli = profile?.role === 'admin' ? RUOLI_GUIDA : RUOLI_GUIDA.filter(([k]) => k !== 'admin')
 
   return (
-    <div className="min-h-screen bg-bordo px-4 py-6 pb-16">
+    <div className={`min-h-screen bg-bordo px-4 pb-16 isolate ${natale ? 'pt-[calc(env(safe-area-inset-top)+54px)] lg:pt-[72px]' : 'pt-6'}`}>
+      <AddobbiNatale />
       <div className="max-w-2xl mx-auto">
         <button type="button" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(profile ? '/dashboard' : '/'))}
           className="inline-flex items-center min-h-[44px] text-sm font-semibold text-blue-600 mb-1">← Indietro</button>

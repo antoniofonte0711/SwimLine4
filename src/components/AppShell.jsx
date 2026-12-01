@@ -93,7 +93,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
   return (
     // isolate: gli addobbi (z-index -1) stanno sopra il fondo pagina ma sotto tutti i contenuti
     <div className="min-h-screen bg-bordo lg:pl-[232px] isolate">
-      {natale && <AddobbiNatale />}
+      <AddobbiNatale barra />
       {staVedendoCome && (
         <div className="sticky top-0 z-50 bg-amber-400 text-black text-sm px-4 py-2 flex items-center justify-between gap-3 pt-[max(env(safe-area-inset-top),0.5rem)]">
           <span className="flex items-center gap-1.5">

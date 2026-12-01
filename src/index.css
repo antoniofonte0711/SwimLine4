@@ -126,14 +126,21 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
 }
 /* Addobbi di Natale (AddobbiNatale.jsx): dietro i contenuti, non prendono i tocchi */
 .addobbi { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-@media (min-width: 1024px) { .addobbi { left: 232px; } }
+/* sulle schermate d'ingresso (sfondo vasca) gli addobbi seguono l'ordine della pagina: sopra l'acqua, sotto la scheda */
+.addobbi-davanti { z-index: auto; }
+@media (min-width: 1024px) { .addobbi-barra { left: 232px; } }
 .addobbi-festone { position: absolute; top: env(safe-area-inset-top); left: 0; display: flex; }
 .addobbi-campata { flex: none; width: 120px; height: 45px; overflow: visible; }
 .addobbi-volo { position: absolute; left: 0; top: calc(env(safe-area-inset-top) + 50px); animation: addobbi-vola 20s linear infinite; }
 .addobbi-slitta { width: 160px; height: 56px; }
 .addobbi-fiocco { position: absolute; top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(96, 165, 250, 0.6); animation: addobbi-cade linear infinite; }
-.addobbi-fondo { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 4px calc(66px + env(safe-area-inset-bottom)); }
-.addobbi-neve { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: calc(34px + 66px + env(safe-area-inset-bottom)); }
+.addobbi-fondo { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 4px env(safe-area-inset-bottom); }
+.addobbi-neve { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: calc(34px + env(safe-area-inset-bottom)); }
+/* telefono, schermate con la barra in basso: il villaggio sta appoggiato sopra la barra */
+@media (max-width: 1023px) {
+  .addobbi-barra .addobbi-fondo { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .addobbi-barra .addobbi-neve { height: calc(100px + env(safe-area-inset-bottom)); }
+}
 .addobbi-villaggio, .addobbi-piscina, .addobbi-angolo { position: relative; flex: none; }
 .addobbi-villaggio { height: 70px; width: 146px; }
 .addobbi-piscina { display: none; }
@@ -149,8 +156,8 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
   .addobbi-campata { width: 160px; height: 60px; }
   .addobbi-volo { top: 64px; }
   .addobbi-slitta { width: 230px; height: 80px; }
-  .addobbi-fondo { padding: 0 8px 0; }
-  .addobbi-neve { height: 46px; }
+  .addobbi-fondo { padding: 0 8px env(safe-area-inset-bottom); }
+  .addobbi-neve { height: calc(46px + env(safe-area-inset-bottom)); }
   .addobbi-villaggio { height: 110px; width: 230px; }
   .addobbi-piscina { width: 280px; height: 50px; margin-bottom: 6px; }
   .addobbi-angolo { height: 150px; width: 170px; }

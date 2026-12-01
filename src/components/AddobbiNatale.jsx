@@ -218,7 +218,17 @@ function Angolo({ aperto }) {
   )
 }
 
-export default function AddobbiNatale() {
+// Si mette in ogni schermata; fuori dal periodo di Natale non disegna nulla.
+// barra: schermate dell'app con barra laterale (computer) e barra in basso (telefono)
+// davanti: schermate d'ingresso con lo sfondo vasca (va messo subito dopo lo sfondo, prima della scheda)
+// Senza "davanti" il contenitore della pagina deve avere la classe "isolate".
+export default function AddobbiNatale({ barra = false, davanti = false }) {
+  const natale = useNatale()
+  if (!natale) return null
+  return <Decorazioni barra={barra} davanti={davanti} />
+}
+
+function Decorazioni({ barra, davanti }) {
   const [aperto, setAperto] = useState(false)
   // posizione, misura e velocità dei fiocchi: decise una volta sola
   const fiocchi = useMemo(() => Array.from({ length: 36 }, () => ({
@@ -249,7 +259,7 @@ export default function AddobbiNatale() {
 
   return (
     <>
-      <div className="addobbi" aria-hidden="true">
+      <div className={`addobbi ${barra ? 'addobbi-barra' : ''} ${davanti ? 'addobbi-davanti' : ''}`} aria-hidden="true">
         <div className="addobbi-festone">
           {Array.from({ length: 16 }, (_, i) => <Campata key={i} i={i} />)}
         </div>

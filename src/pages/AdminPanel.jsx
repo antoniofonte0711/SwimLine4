@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import AddobbiNatale, { useNatale } from '../components/AddobbiNatale'
 import { useAuth } from '../context/AuthContext'
 import Icona from '../components/Icona'
 import GuidaPagina from '../components/GuidaPagina'
@@ -58,6 +59,7 @@ function Dashboard({ dati, vai }) {
 // Pannello di controllo (solo admin): squadre, persone, permessi, funzioni, notifiche, sicurezza
 export default function AdminPanel() {
   const { profile, user } = useAuth()
+  const natale = useNatale()
   const [parametri, setParametri] = useSearchParams()
   const sezione = parametri.get('sezione') || 'squadre'
   const squadraId = parametri.get('squadra')
@@ -81,8 +83,11 @@ export default function AdminPanel() {
   const sottoVoce = (attiva) => `w-full min-h-[46px] pl-12 pr-4 border-b border-slate-100 text-left text-[15px] font-semibold ${attiva ? 'bg-schiuma text-blue-600' : 'bg-slate-50/60 text-slate-600'}`
 
   return (
-    <div className="min-h-screen bg-bordo text-abisso">
-      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap pt-[max(env(safe-area-inset-top),0.75rem)]">
+    <div className="min-h-screen bg-bordo text-abisso isolate">
+      <AddobbiNatale />
+      {/* a Natale sopra la testata resta una striscia libera per il festone */}
+      {natale && <div aria-hidden="true" className="h-[calc(env(safe-area-inset-top)+50px)] lg:h-[62px]" />}
+      <header className={`bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap ${natale ? '' : 'pt-[max(env(safe-area-inset-top),0.75rem)]'}`}>
         {/* il nome riporta alla pagina iniziale del Pannello */}
         <button type="button" onClick={() => vai('squadre')} aria-label="SwimLine4 Pannello, pagina iniziale"
           className="flex items-center gap-3 font-display text-[22px] font-extrabold text-left">
