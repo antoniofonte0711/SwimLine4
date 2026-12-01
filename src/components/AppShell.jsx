@@ -12,6 +12,7 @@ import { useTipiLavoro } from '../lib/useTipiLavoro'
 import { useInvioAutomatico } from '../lib/codaOffline'
 import { supabase } from '../lib/supabaseClient'
 import { Marchio } from './Logo'
+import AddobbiNatale, { useNatale } from './AddobbiNatale'
 
 const VOCI = [
   ['home', '/dashboard', 'onde', 'Oggi'],
@@ -65,6 +66,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
   const [guidaAperta, setGuidaAperta] = useState(false)
   const chiudiGuida = useCallback(() => setGuidaAperta(false), [])
   const nonLette = useNonLette()
+  const natale = useNatale()
   const navigate = useNavigate()
   // "Indietro" torna alla pagina precedente dell'app; se si è entrati da un link diretto
   // (nessuna pagina precedente) va al percorso indicato
@@ -89,7 +91,9 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
   const dataTesto = centro.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div className="min-h-screen bg-bordo lg:pl-[232px]">
+    // isolate: gli addobbi (z-index -1) stanno sopra il fondo pagina ma sotto tutti i contenuti
+    <div className="min-h-screen bg-bordo lg:pl-[232px] isolate">
+      {natale && <AddobbiNatale />}
       {staVedendoCome && (
         <div className="sticky top-0 z-50 bg-amber-400 text-black text-sm px-4 py-2 flex items-center justify-between gap-3 pt-[max(env(safe-area-inset-top),0.5rem)]">
           <span className="flex items-center gap-1.5">
@@ -101,7 +105,8 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
         </div>
       )}
       {/* Intestazione uguale su tutte le pagine: logo, titolo, (data), campanella e avatar */}
-      <header className="px-4 lg:px-10 pt-[max(env(safe-area-inset-top),1rem)] lg:pt-8 pb-2">
+      {/* a Natale un po' più di spazio in alto: il festone non va sopra titolo e pulsanti */}
+      <header className={`px-4 lg:px-10 pb-2 ${natale ? 'pt-[calc(env(safe-area-inset-top)+50px)] lg:pt-[72px]' : 'pt-[max(env(safe-area-inset-top),1rem)] lg:pt-8'}`}>
         <div className="max-w-md md:max-w-2xl lg:max-w-[1120px] mx-auto flex items-start justify-between gap-3">
           <div className="min-w-0">
             {/* il nome dell'app riporta sempre alla pagina principale, come nelle altre app */}
@@ -119,6 +124,13 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
             <Link to="/notifiche" aria-label={nonLette ? `Notifiche, ${nonLette} nuove` : 'Notifiche'}
               className="cliccabile relative w-11 h-11 rounded-full bg-white border border-linea text-abisso flex items-center justify-center shadow-card">
               <Icona nome="campanella" />
+              {natale && (
+                <svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true" className="absolute -top-3 -left-2 -rotate-12">
+                  <path d="M2 15 L13 1 L20 13 Z" fill="#c8102e" />
+                  <rect x="0" y="13" width="21" height="5" rx="2.5" fill="#fff" stroke="#dde5ec" strokeWidth="0.5" />
+                  <circle cx="13" cy="2" r="2.5" fill="#fff" />
+                </svg>
+              )}
               {nonLette > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 rounded-full bg-corsia text-white text-[11px] font-extrabold flex items-center justify-center">
                   {nonLette > 9 ? '9+' : nonLette}
@@ -138,7 +150,8 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
       {guidaAperta && <GuidaPagina onChiudi={chiudiGuida} />}
 
       {/* in fondo spazio per la barra flottante (altezza + margine + zona sicura), che così non copre nulla */}
-      <main className="px-4 lg:px-10 pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-12">
+      {/* a Natale in fondo serve più spazio: arrivati giù si vede il villaggio sopra la barra */}
+      <main className={`px-4 lg:px-10 pt-2 ${natale ? 'pb-[calc(11rem+env(safe-area-inset-bottom))] lg:pb-44' : 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-12'}`}>
         <div className="max-w-md md:max-w-2xl lg:max-w-[1120px] mx-auto">
           {indietro && (
             <button type="button" onClick={tornaIndietro}

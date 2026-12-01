@@ -124,3 +124,45 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
     transition-duration: 0.01ms !important;
   }
 }
+/* Addobbi di Natale (AddobbiNatale.jsx): dietro i contenuti, non prendono i tocchi */
+.addobbi { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+@media (min-width: 1024px) { .addobbi { left: 232px; } }
+.addobbi-festone { position: absolute; top: env(safe-area-inset-top); left: 0; display: flex; }
+.addobbi-campata { flex: none; width: 120px; height: 45px; overflow: visible; }
+.addobbi-volo { position: absolute; left: 0; top: calc(env(safe-area-inset-top) + 50px); animation: addobbi-vola 20s linear infinite; }
+.addobbi-slitta { width: 160px; height: 56px; }
+.addobbi-fiocco { position: absolute; top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(96, 165, 250, 0.6); animation: addobbi-cade linear infinite; }
+.addobbi-fondo { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 4px calc(66px + env(safe-area-inset-bottom)); }
+.addobbi-neve { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: calc(34px + 66px + env(safe-area-inset-bottom)); }
+.addobbi-villaggio, .addobbi-piscina, .addobbi-angolo { position: relative; flex: none; }
+.addobbi-villaggio { height: 70px; width: 146px; }
+.addobbi-piscina { display: none; }
+.addobbi-angolo { height: 100px; width: 113px; }
+.addobbi-coperchio { transition: transform 0.5s; }
+.addobbi-brilla { animation: addobbi-brilla 1.8s ease-in-out infinite; }
+.addobbi-dondola { animation: addobbi-dondola 1.2s ease-in-out infinite alternate; }
+.addobbi-aprimi { display: none; }
+@media (min-width: 640px) {
+  .addobbi-piscina { display: block; width: 200px; height: 36px; margin-bottom: 4px; }
+}
+@media (min-width: 1024px) {
+  .addobbi-campata { width: 160px; height: 60px; }
+  .addobbi-volo { top: 64px; }
+  .addobbi-slitta { width: 230px; height: 80px; }
+  .addobbi-fondo { padding: 0 8px 0; }
+  .addobbi-neve { height: 46px; }
+  .addobbi-villaggio { height: 110px; width: 230px; }
+  .addobbi-piscina { width: 280px; height: 50px; margin-bottom: 6px; }
+  .addobbi-angolo { height: 150px; width: 170px; }
+  /* il regalo si apre solo dal computer: sul telefono il bottone coprirebbe i contenuti */
+  .addobbi-aprimi { display: block; position: fixed; right: 62px; bottom: 18px; z-index: 30; background: #fff; border-radius: 9999px; padding: 4px 12px; font-size: 13px; font-weight: 700; color: #0a1a2f; box-shadow: 0 1px 2px rgba(10, 26, 47, 0.12); }
+}
+@keyframes addobbi-cade { to { transform: translate(24px, 110vh); } }
+@keyframes addobbi-vola { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 20px)); } }
+@keyframes addobbi-brilla { 50% { opacity: 0.35; } }
+@keyframes addobbi-dondola { to { transform: translateY(-5px); } }
+/* meno animazioni: niente neve né slitta, palline ferme */
+@media (prefers-reduced-motion: reduce) {
+  .addobbi-fiocco, .addobbi-volo { display: none; }
+  .addobbi-brilla, .addobbi-dondola { animation: none !important; }
+}
