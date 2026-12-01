@@ -5,12 +5,12 @@ import { useEffect, useMemo, useState } from 'react'
 // in fondo villaggio innevato con piscina, pupazzo con cuffia e occhialini, albero e un regalo da aprire.
 // Sono solo decorazione: stanno DIETRO i contenuti e non prendono i tocchi (tranne il regalo).
 
-// Accesi da soli dall'8 dicembre al 6 gennaio (Befana) compresi.
+// Accesi da soli dal 4 dicembre al 6 gennaio (Befana) compresi.
 // Per provarli fuori stagione: ?natale=1 nell'indirizzo (resta ricordato sul telefono); ?natale=0 li toglie.
 export function periodoNatale(d = new Date()) {
   const m = d.getMonth() + 1
   const g = d.getDate()
-  return (m === 12 && g >= 8) || (m === 1 && g <= 6)
+  return (m === 12 && g >= 4) || (m === 1 && g <= 6)
 }
 
 export function useNatale() {
