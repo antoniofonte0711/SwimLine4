@@ -45,18 +45,24 @@ export function manifestazioni(eventi = [], risposte = [], regione = null, oggi 
       gruppo, nome: lista[0].nome.replace(/([\^°])(?=\p{L})/gu, '$1 '), inizio: date[0], fine: date[date.length - 1], quando: quando(date[0], date[date.length - 1]),
       sedi: [...sedi.values()].sort((a, b) => a.giorni[0].localeCompare(b.giorni[0]) || String(a.citta || a.impianto).localeCompare(String(b.citta || b.impianto), 'it')), nazionale: lista.some((e) => !e.regione),
       delComitato: lista.some((e) => e.livello === 'regionale' || e.livello === 'nazionale' || !e.regione),
-      risposta: r ? r.partecipa : null, stato: r?.stato || null, nota: r?.nota || null,
+      risposta: r ? r.partecipa : null, stato: r?.stato || null, nota: r?.nota || null, controllato: r?.controllato_il || null,
     }
   }).filter((m) => m.fine >= oggi).sort((a, b) => a.inizio.localeCompare(b.inizio) || a.nome.localeCompare(b.nome))
 }
 
 // Frase per il coach sullo stato di una manifestazione a cui ha detto "partecipiamo"
-export function frasePartecipazione(m, oggi) {
+export function frasePartecipazione(m, oggi, adesso = Date.now()) {
   if (m.risposta !== true) return null
   if (m.stato === 'caricata') return { tipo: 'ok', testo: `Gare caricate${m.nota ? ': ' + m.nota : ''}. Le trovi qui sotto e gli atleti le vedono già.` }
+  if (m.stato === 'errore') return { tipo: 'avviso', testo: `I programmi FIN sono usciti ma non riesco a leggerli tutti${m.nota ? ` (${m.nota})` : ''}. Controlla e aggiungi a mano quel che manca con "+ Nuova gara".` }
   if (m.stato === 'nessun_atleta') return { tipo: 'avviso', testo: 'Nei programmi FIN non ho trovato nessun tuo atleta. Se escono correzioni ricontrollo da solo.' }
   if (!m.delComitato) return { tipo: 'info', testo: 'È un trofeo di una società: gli iscritti non escono sui comunicati FIN. Le gare aggiungile tu con "+ Nuova gara".' }
   if (m.inizio < oggi) return { tipo: 'avviso', testo: 'La FIN non ha pubblicato i programmi in tempo: aggiungi le gare a mano.' }
+  // il controllo gira ogni ora nei 14 giorni prima: se tace da 6 ore è fermo
+  const vicina = (Date.parse(m.inizio) - Date.parse(oggi)) / 86400000 <= 14
+  if (vicina && m.controllato && adesso - Date.parse(m.controllato) > 6 * 3600000) {
+    return { tipo: 'avviso', testo: 'Il controllo automatico dei programmi FIN è fermo: guarda sul sito FIN se sono usciti.' }
+  }
   return { tipo: 'info', testo: 'Quando la FIN pubblica i programmi metto io le gare dei tuoi atleti, nella piscina giusta. Ti avviso.' }
 }
 

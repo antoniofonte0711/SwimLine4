@@ -2,7 +2,10 @@
 //   GET /api/fin?azione=comunicati                         -> comunicati della pagina Nuoto (linee guida + programmi)
 //   GET /api/fin?azione=programma&linee=URL&programma=URL&citta=Lodi
 //        -> { citta, impianto, riscaldamenti, gare: [{ distanza, stile, sesso, categoria, data, ora, iscritti }] }
-// Solo per utenti dell'app (token di Supabase) e solo verso i siti della FIN Lombardia.
+//   GET /api/fin?azione=documento&tipo=linee|programma&url=URL   -> { dati }
+//        per la funzione "calendario-fin" di Supabase, che non ha abbastanza calcolo per leggere i PDF
+// Solo per utenti dell'app (token di Supabase) o per il sistema (intestazione x-chiave = chiave interna del
+// database, controllata dal database stesso) e solo verso i siti della FIN Lombardia.
 /* global process */
 import { leggiComunicati, leggiLineeGuida, leggiProgramma, unisciOrari } from '../src/lib/fin/leggi.js'
 import { pezziDaPdf } from '../src/lib/fin/estrai.js'
@@ -37,12 +40,35 @@ async function utenteValido(req) {
   return r.ok
 }
 
+async function sistemaValido(req) {
+  if (req.locale) return true
+  const url = process.env.VITE_SUPABASE_URL
+  const anon = process.env.VITE_SUPABASE_ANON_KEY
+  const chiave = String(req.headers['x-chiave'] || '')
+  if (!url || !anon || chiave.length < 16 || chiave.length > 200) return false
+  const r = await fetch(`${url}/rest/v1/rpc/verifica_chiave_interna`, {
+    method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_chiave: chiave }),
+  })
+  return r.ok && (await r.json()) === true
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store')
   if (req.method !== 'GET') return res.status(405).json({ errore: 'Solo lettura' })
   try {
-    if (!(await utenteValido(req))) return res.status(401).json({ errore: 'Accedi all\'app per leggere le gare FIN.' })
     const azione = String(req.query.azione || '')
+    const ammesso = azione === 'documento' ? await sistemaValido(req) : await utenteValido(req)
+    if (!ammesso) return res.status(401).json({ errore: 'Accedi all\'app per leggere le gare FIN.' })
+    if (azione === 'documento') {
+      const url = indirizzoFin(req.query.url)
+      const tipo = String(req.query.tipo || '')
+      if (!url || !['linee', 'programma'].includes(tipo)) return res.status(400).json({ errore: 'Documento non valido.' })
+      const pezzi = await pezziDaPdf(await scarica(url))
+      const dati = tipo === 'linee' ? leggiLineeGuida(pezzi) : leggiProgramma(pezzi)
+      if (!(Array.isArray(dati) ? dati.length : Object.keys(dati).length)) return res.status(422).json({ errore: 'Nel documento non ho riconosciuto nessuna gara.' })
+      return res.status(200).json({ dati })
+    }
     if (azione === 'comunicati') {
       const comunicati = leggiComunicati(await scarica(PAGINA, 'testo'))
       return res.status(200).json({ comunicati })

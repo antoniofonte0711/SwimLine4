@@ -6,8 +6,11 @@
 // 2. programmi: per le manifestazioni a cui una squadra ha detto "partecipiamo" e che iniziano entro 14 giorni,
 //    cerca il comunicato FIN con i programmi; se c'è, legge i programmi di ogni città, trova gli atleti della
 //    squadra per nome e crea la gara FIN (già pubblicata) nella piscina giusta. Avvisa il coach.
+// I PDF non si leggono qui (il calcolo disponibile non basta): li legge il server del sito (api/fin.js) e qui
+// arrivano già pronti. Se un documento non si legge la partecipazione va in "errore" e partono gli avvisi
+// (si riprova a ogni giro): mai fallire in silenzio.
 import { PLANNING, chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, nomeDaComunicato, trovaComunicato } from './planning.js'
-import { leggiComunicati, leggiLineeGuida, leggiProgramma, unisciOrari } from './leggi.js'
+import { leggiComunicati, unisciOrari } from './leggi.js'
 import { cercaAtleti } from './abbina.js'
 
 export const COMUNICATI = 'https://www.federnuoto.lombardia.it/categoria_sportiva/nuoto/'
@@ -18,7 +21,7 @@ const GIORNI_PRIMA = 14
 const piuGiorni = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
 const chiaveGara = (g) => [g.atleta_id, g.data, Number(g.distanza), g.stile].join('|')
 
-// rete: { testo(url, cookie?) -> { testo, cookie }, byte(url) -> ArrayBuffer }, pdf: (byte) -> pezzi, db: vedi index.ts
+// rete: { testo(url, cookie?) -> { testo, cookie }, documento(url, 'linee'|'programma') -> dati letti }, db: vedi index.ts
 export async function aggiornaCalendario({ rete, db, oggi }) {
   const prima = await rete.testo(PLANNING + 'PLN-PlanningNew.php?settore=Nuoto&submit=reset')
   let righe = leggiPlanning(prima.testo)
@@ -56,7 +59,7 @@ export function riassunto(eventi) {
   return { nome: eventi[0].nome, inizio: date[0], fine: date[date.length - 1], eventi }
 }
 
-export async function caricaProgrammi({ rete, pdf, db, oggi, soloProva = false }) {
+export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adesso = Date.now() }) {
   const attese = await db.partecipazioniInAttesa()
   if (!attese.length) return { attese: 0, caricate: [] }
   const eventi = await db.eventiDeiGruppi([...new Set(attese.map((a) => a.gruppo))])
@@ -71,10 +74,10 @@ export async function caricaProgrammi({ rete, pdf, db, oggi, soloProva = false }
   if (!vicine.length) return { attese: attese.length, caricate: [] }
 
   const comunicati = leggiComunicati((await rete.testo(COMUNICATI)).testo)
-  const pezziCache = new Map()
-  const pezzi = (url) => {
-    if (!pezziCache.has(url)) pezziCache.set(url, rete.byte(url).then(pdf).catch(() => null))
-    return pezziCache.get(url)
+  const giaLetti = new Map() // lo stesso documento serve a più squadre: si legge una volta
+  const leggiDocumento = (url, tipo) => {
+    if (!giaLetti.has(url)) giaLetti.set(url, rete.documento(url, tipo).catch(() => null))
+    return giaLetti.get(url)
   }
   const esito = { attese: attese.length, caricate: [], inAttesa: [], senzaAtleti: [], errori: [] }
 
@@ -91,18 +94,36 @@ export async function caricaProgrammi({ rete, pdf, db, oggi, soloProva = false }
       if (a.stato === 'nessun_atleta' && a.programmi_visti === firma) continue // già guardati, niente di nuovo
 
       const atleti = await db.atletiSquadra(a.squadra_id)
-      const linee = com.documento?.url ? await pezzi(com.documento.url) : null
-      const calendario = leggiLineeGuida(linee || [])
+      const linee = com.documento?.url ? await leggiDocumento(com.documento.url, 'linee') : {}
+      const calendario = linee || {}
+      const rotti = linee ? [] : ['linee guida (date e orari)']
       const perCitta = []
       for (const p of com.sezioni.Programmi) {
-        const pz = await pezzi(p.url)
-        if (!pz) { esito.errori.push(`${man.nome} ${p.nome}: programma non leggibile`); continue }
+        if (!linee) break // senza date non si carica niente
+        const gare = await leggiDocumento(p.url, 'programma')
+        if (!gare) { rotti.push(p.nome); continue }
         const chiave = Object.keys(calendario).find((c) => c.toLowerCase() === p.nome.toLowerCase())
         const cal = chiave ? calendario[chiave] : null
-        const trovati = cercaAtleti(unisciOrari(leggiProgramma(pz), cal), atleti)
-        if (trovati.length) perCitta.push({ citta: chiave || p.nome, url: p.url, impianto: cal?.impianto || null, trovati })
+        const trovati = cercaAtleti(unisciOrari(gare, cal), atleti)
+        if (!trovati.length) continue
+        if (trovati.some((t) => t.societa.some((s) => s.gare.some((g) => !g.data)))) { rotti.push(`${p.nome} (senza date)`); continue }
+        perCitta.push({ citta: chiave || p.nome, url: p.url, impianto: cal?.impianto || null, trovati })
+      }
+      // qualcosa non si legge: lo stato resta "errore" (si riprova) e si avvisa una volta sola
+      const segnalaErrore = async (caricate) => {
+        const nota = `Non leggibile: ${rotti.join(', ')}${caricate ? `. Caricate: ${caricate}` : ''}`.slice(0, 500)
+        esito.errori.push(`${man.nome}: ${nota}`)
+        if (soloProva) return
+        const giaAvvisato = a.stato === 'errore'
+        await db.aggiornaPartecipazione(a, { stato: 'errore', nota, controllato_il: new Date(adesso).toISOString() })
+        if (giaAvvisato) return
+        const avviso = { titolo: 'Gare FIN: controlla a mano', testo: `${man.nome}: i programmi sono usciti ma non riesco a leggerli tutti. ${nota}`,
+          chiave: `gare_fin_errore:${a.squadra_id}:${a.gruppo}` }
+        await db.avvisaCoach(a.squadra_id, avviso)
+        await db.avvisaAdmin(avviso)
       }
       if (!perCitta.length) {
+        if (rotti.length) { await segnalaErrore(''); continue }
         esito.senzaAtleti.push(man.nome)
         if (!soloProva) await db.aggiornaPartecipazione(a, { stato: 'nessun_atleta', programmi_visti: firma, controllato_il: new Date().toISOString() })
         continue
@@ -130,6 +151,12 @@ export async function caricaProgrammi({ rete, pdf, db, oggi, soloProva = false }
         const atletiCitta = new Set(iscrizioni.map((r) => r.atleta_id)).size
         if (!soloProva) await db.creaManifestazione(manifestazione, iscrizioni)
         fatte.push({ citta: c.citta, atleti: atletiCitta, gare: iscrizioni.length, vasca: manifestazione.vasca })
+      }
+      if (rotti.length) {
+        const caricate = fatte.map((f) => `${f.citta}: ${f.atleti}`).join(' · ')
+        if (fatte.length) esito.caricate.push({ squadra_id: a.squadra_id, nome: man.nome, fatte })
+        await segnalaErrore(caricate)
+        continue
       }
       if (!fatte.length) { // tutte già presenti
         if (!soloProva) await db.aggiornaPartecipazione(a, { stato: 'caricata', nota: 'Le gare c\'erano già', controllato_il: new Date().toISOString() })

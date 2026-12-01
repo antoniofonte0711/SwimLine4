@@ -6,22 +6,18 @@
 // POST { interno }                  -> fa il lavoro
 // POST { interno, soloProva: true } -> legge tutto e dice cosa farebbe, senza scrivere niente
 // POST { interno, forza: true }     -> rilegge il calendario anche se l'ha già letto oggi
-// POST { interno, provaPdf: url }   -> legge un PDF FIN e dice quanti pezzi di testo trova (prova)
 // Pubblicata con verify_jwt = false: il database la chiama senza utente; controlla da sé la chiave interna.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import * as pdfjs from 'npm:pdfjs-dist@4.10.38/legacy/build/pdf.mjs'
-import * as pdfWorker from 'npm:pdfjs-dist@4.10.38/legacy/build/pdf.worker.mjs'
 import { aggiornaCalendario, caricaProgrammi } from './lavoro.js'
 
-// deno-lint-ignore no-explicit-any
-;(globalThis as any).pdfjsWorker = pdfWorker
 const UA = 'SwimLine (app di squadra)'
-const MAX_BYTE = 15 * 1024 * 1024
+const LETTORE = 'https://swim-line4.vercel.app/api/fin' // il server del sito legge i PDF
 const SITI = ['portale.federnuoto.lombardia.it', 'www.federnuoto.lombardia.it', 'federnuoto.lombardia.it', 'www.finlombardia.net', 'finlombardia.net']
 
 const risposta = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } })
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+let chiaveInterna = ''
 const oggi = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())
 
 // solo i siti della FIN Lombardia, solo https
@@ -36,30 +32,16 @@ const rete = {
     if (!r.ok) throw new Error(`La FIN ha risposto ${r.status}`)
     return { testo: await r.text(), cookie: r.headers.get('set-cookie')?.split(';')[0] || cookie }
   },
-  async byte(url: string) {
-    const r = await fetch(controlla(url), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) })
-    if (!r.ok) throw new Error(`La FIN ha risposto ${r.status}`)
-    const b = await r.arrayBuffer()
-    if (b.byteLength > MAX_BYTE) throw new Error('Documento troppo grande')
-    return b
+  // il documento FIN già letto, dal server del sito (si fa riconoscere con la chiave interna)
+  async documento(url: string, tipo: 'linee' | 'programma') {
+    const q = new URLSearchParams({ azione: 'documento', tipo, url: controlla(url) })
+    const r = await fetch(`${LETTORE}?${q}`, { headers: { 'x-chiave': chiaveInterna }, signal: AbortSignal.timeout(55000) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok || !j.dati) throw new Error(j.errore || `Lettura non riuscita (${r.status})`)
+    return j.dati
   },
 }
 
-async function pdf(byte: ArrayBuffer) {
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(byte), disableFontFace: true, isEvalSupported: false, useSystemFonts: false, verbosity: 0 }).promise
-  const pezzi = []
-  for (let n = 1; n <= doc.numPages; n++) {
-    const pagina = await doc.getPage(n)
-    const { items } = await pagina.getTextContent()
-    // deno-lint-ignore no-explicit-any
-    for (const it of items as any[]) {
-      if (it.str && it.str.trim()) pezzi.push({ str: it.str, x: Math.round(it.transform[4] * 10) / 10, y: Math.round(it.transform[5] * 10) / 10, pagina: n })
-    }
-    pagina.cleanup()
-  }
-  await doc.destroy()
-  return pezzi
-}
 
 const errore = (e: { message?: string } | null) => { if (e) throw new Error(e.message) }
 const db = {
@@ -109,6 +91,12 @@ const db = {
     errore((await admin.rpc('crea_gare_fin', { p_manifestazione: man.id })).error)
     return man.id
   },
+  async avvisaAdmin(n: { titolo: string, testo: string, chiave: string }) {
+    const { data } = await admin.from('profiles').select('id').eq('role', 'admin').is('eliminato_il', null)
+    for (const a of data || []) {
+      await admin.rpc('crea_notifica', { p_dest: a.id, p_tipo: 'gare_fin', p_titolo: n.titolo, p_testo: n.testo, p_link: '/gare', p_chiave: n.chiave })
+    }
+  },
   // deno-lint-ignore no-explicit-any
   async aggiornaPartecipazione(a: any, cambi: any) {
     errore((await admin.from('partecipazioni_fin').update(cambi).eq('squadra_id', a.squadra_id).eq('gruppo', a.gruppo)).error)
@@ -133,16 +121,9 @@ Deno.serve(async (req) => {
   const corpo = await req.json().catch(() => ({}))
   const { data: s } = await admin.from('segreti').select('valore').eq('chiave', 'chiave_interna').maybeSingle()
   if (!s?.valore || s.valore !== corpo.interno) return risposta({ errore: 'Non autorizzato' }, 403)
+  chiaveInterna = s.valore
   const soloProva = !!corpo.soloProva
   const esito: Record<string, unknown> = {}
-  // prova della lettura di un PDF FIN sul server (non scrive niente): { interno, provaPdf: url }
-  if (corpo.provaPdf) {
-    try {
-      const pezzi = await pdf(await rete.byte(String(corpo.provaPdf)))
-      return risposta({ pezzi: pezzi.length })
-    } catch (e) { return risposta({ errore: (e as Error).message }, 500) }
-  }
-
   // 1. calendario: se non letto nelle ultime 20 ore (o se restano dettagli da leggere)
   const { data: c } = await admin.from('controlli_fin').select('ultimo, esito').eq('chiave', 'planning').maybeSingle()
   const vecchio = !c?.ultimo || Date.now() - Date.parse(c.ultimo) > 20 * 3600000 || /"mancanoDettagli":true/.test(c?.esito || '')
@@ -158,7 +139,7 @@ Deno.serve(async (req) => {
   }
   // 2. programmi delle gare a cui le squadre partecipano
   try {
-    esito.programmi = await caricaProgrammi({ rete, pdf, db, oggi: oggi(), soloProva })
+    esito.programmi = await caricaProgrammi({ rete, db, oggi: oggi(), soloProva })
     if (!soloProva) await segna('programmi', esito.programmi)
   } catch (e) {
     esito.programmi = { errore: (e as Error).message }

@@ -87,7 +87,7 @@ export function GareFinDelGiorno({ squadra, giorno }) {
     // tutte le righe di quelle manifestazioni (per mostrare tutti i giorni e tutte le piscine)
     const [{ data: ev }, { data: risp }] = await Promise.all([
       supabase.from('eventi_fin').select('gruppo, nome, data, citta, impianto, vasca, regione, livello').in('gruppo', gruppi),
-      supabase.from('partecipazioni_fin').select('gruppo, partecipa, stato, nota').eq('squadra_id', squadra.id).in('gruppo', gruppi),
+      supabase.from('partecipazioni_fin').select('gruppo, partecipa, stato, nota, controllato_il').eq('squadra_id', squadra.id).in('gruppo', gruppi),
     ])
     setLista(manifestazioni(ev || [], risp || [], reg))
   }, [squadra.id, giorno])
@@ -133,7 +133,7 @@ export default function GareInArrivo({ squadra, onCambiate }) {
     q = reg ? q.or(`regione.is.null,regione.eq.${reg}`) : q.is('regione', null)
     const [{ data: ev, error }, { data: risp }, { data: c }] = await Promise.all([
       q,
-      supabase.from('partecipazioni_fin').select('gruppo, partecipa, stato, nota').eq('squadra_id', squadra.id),
+      supabase.from('partecipazioni_fin').select('gruppo, partecipa, stato, nota, controllato_il').eq('squadra_id', squadra.id),
       supabase.from('controlli_fin').select('ultimo').eq('chiave', 'planning').maybeSingle(),
     ])
     if (error) { setProblema(/eventi_fin/.test(error.message) ? 'Manca un aggiornamento del database: esegui 58_calendario_gare_fin.sql su Supabase.' : error.message); return setLista([]) }

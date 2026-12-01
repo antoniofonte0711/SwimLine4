@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, trovaComunicato } from '../../../supabase/functions/calendario-fin/planning'
 import { aggiornaCalendario, caricaProgrammi } from '../../../supabase/functions/calendario-fin/lavoro'
+import { leggiLineeGuida, leggiProgramma } from './leggi'
 import { frasePartecipazione, giorniGara, manifestazioni, quando } from './calendario'
 
 // righe come quelle della pagina vera (dati inventati)
@@ -77,8 +78,9 @@ describe('stessa manifestazione', () => {
 
 // ---------- lavoro del server con rete e database finti ----------
 function finti({ partecipazioni = [], gare = [], atleti = [] } = {}) {
-  const st = { eventi: [], partecipazioni, manifestazioni: [], iscrizioni: [], avvisi: [], gare }
+  const st = { eventi: [], partecipazioni, manifestazioni: [], iscrizioni: [], avvisi: [], avvisiAdmin: [], gare }
   const db = {
+    avvisaAdmin: async (n) => st.avvisiAdmin.push(n),
     eventiSalvati: async () => st.eventi.map((e) => ({ fonte: e.fonte, dettaglio_letto: !!e.dettaglio_letto })),
     salvaEventi: async (base, completi) => [...base, ...completi].forEach((e) => {
       const i = st.eventi.findIndex((x) => x.fonte === e.fonte)
@@ -118,9 +120,8 @@ const rete = {
     if (url.includes('federnuoto.lombardia.it/categoria_sportiva')) return { testo: COMUNICATI_HTML }
     throw new Error('indirizzo inatteso ' + url)
   },
-  byte: async (url) => url.split('/').pop(),
+  documento: async (url, tipo) => (tipo === 'linee' ? leggiLineeGuida : leggiProgramma)(PDF[url.split('/').pop()]),
 }
-const pdf = async (nome) => PDF[nome]
 
 describe('lavoro del server', () => {
   it('salva il calendario con vasca e città e non rilegge i dettagli già letti', async () => {
@@ -136,19 +137,46 @@ describe('lavoro del server', () => {
     const atleti = [{ id: 'a1', nome: 'Mario', cognome: 'Rossi', sesso: 'M' }, { id: 'a2', nome: 'Anna', cognome: 'Verdi', sesso: 'F' }]
     const { st, db } = finti({ atleti, partecipazioni: [{ squadra_id: 's1', gruppo: '2coppatest|2026-12-05', partecipa: true, stato: null }] })
     await aggiornaCalendario({ rete, db, oggi: '2026-11-30' })
-    const e = await caricaProgrammi({ rete, pdf, db, oggi: '2026-11-30' })
+    const e = await caricaProgrammi({ rete, db, oggi: '2026-11-30' })
     expect(e.caricate).toHaveLength(1)
     expect(st.manifestazioni).toEqual([expect.objectContaining({ squadra_id: 's1', nome: '2^ Prova Coppa Test', citta: 'Lodi', vasca: 25, gruppo: '2coppatest|2026-12-05' })])
     expect(st.iscrizioni).toEqual([expect.objectContaining({ atleta_id: 'a1', distanza: 100, stile: 'Stile libero', data: '2026-12-05', orario: '15:30', tempo_iscrizione: '58"10', stato: 'confermata' })])
     expect(st.partecipazioni[0]).toMatchObject({ stato: 'caricata', nota: 'Lodi: 1 atleta' })
     expect(st.avvisi).toHaveLength(1)
   })
+  it('un programma che non si legge: carica gli altri, segna errore, avvisa una volta sola e poi recupera', async () => {
+    const atleti = [{ id: 'a1', nome: 'Mario', cognome: 'Rossi', sesso: 'M' }]
+    const { st, db } = finti({ atleti, partecipazioni: [{ squadra_id: 's1', gruppo: '2coppatest|2026-12-05', partecipa: true }] })
+    await aggiornaCalendario({ rete, db, oggi: '2026-11-30' })
+    const rotta = { ...rete, documento: async (url, tipo) => { if (url.endsWith('monza.pdf')) throw new Error('rotto'); return rete.documento(url, tipo) } }
+    for (let i = 0; i < 3; i++) {
+      await caricaProgrammi({ rete: rotta, db, oggi: '2026-11-30' })
+      st.gare = st.iscrizioni // il database vero ricorda le gare già messe
+    }
+    expect(st.partecipazioni[0].stato).toBe('errore')
+    expect(st.partecipazioni[0].nota).toMatch(/Monza/)
+    expect(st.manifestazioni).toHaveLength(1)
+    expect(st.avvisiAdmin).toHaveLength(1)
+    expect(st.avvisi.filter((a) => /controlla a mano/.test(a.titolo))).toHaveLength(1)
+    await caricaProgrammi({ rete, db, oggi: '2026-11-30' })
+    expect(st.partecipazioni[0].stato).toBe('caricata')
+    expect(st.manifestazioni).toHaveLength(1)
+  })
+  it('linee guida non leggibili: non carica gare senza data e lo dice', async () => {
+    const atleti = [{ id: 'a1', nome: 'Mario', cognome: 'Rossi', sesso: 'M' }]
+    const { st, db } = finti({ atleti, partecipazioni: [{ squadra_id: 's1', gruppo: '2coppatest|2026-12-05', partecipa: true }] })
+    await aggiornaCalendario({ rete, db, oggi: '2026-11-30' })
+    await caricaProgrammi({ rete: { ...rete, documento: async () => { throw new Error('giù') } }, db, oggi: '2026-11-30' })
+    expect(st.manifestazioni).toHaveLength(0)
+    expect(st.partecipazioni[0]).toMatchObject({ stato: 'errore' })
+    expect(st.avvisiAdmin).toHaveLength(1)
+  })
   it('gara già presente: non la rimette', async () => {
     const atleti = [{ id: 'a1', nome: 'Mario', cognome: 'Rossi', sesso: 'M' }]
     const { st, db } = finti({ atleti, gare: [{ atleta_id: 'a1', data: '2026-12-05', distanza: 100, stile: 'Stile libero' }],
       partecipazioni: [{ squadra_id: 's1', gruppo: '2coppatest|2026-12-05', partecipa: true }] })
     await aggiornaCalendario({ rete, db, oggi: '2026-11-30' })
-    await caricaProgrammi({ rete, pdf, db, oggi: '2026-11-30' })
+    await caricaProgrammi({ rete, db, oggi: '2026-11-30' })
     expect(st.manifestazioni).toHaveLength(0)
     expect(st.partecipazioni[0].stato).toBe('caricata')
   })
@@ -156,16 +184,16 @@ describe('lavoro del server', () => {
     const atleti = [{ id: 'a9', nome: 'Nessuno', cognome: 'Mai', sesso: 'M' }]
     const { st, db } = finti({ atleti, partecipazioni: [{ squadra_id: 's1', gruppo: '2coppatest|2026-12-05', partecipa: true }] })
     await aggiornaCalendario({ rete, db, oggi: '2026-11-30' })
-    await caricaProgrammi({ rete, pdf, db, oggi: '2026-11-30' })
+    await caricaProgrammi({ rete, db, oggi: '2026-11-30' })
     expect(st.partecipazioni[0].stato).toBe('nessun_atleta')
     let letti = 0
-    await caricaProgrammi({ rete, pdf: async (n) => { letti++; return PDF[n] }, db, oggi: '2026-11-30' })
+    await caricaProgrammi({ rete: { ...rete, documento: async (u, t) => { letti++; return rete.documento(u, t) } }, db, oggi: '2026-11-30' })
     expect(letti).toBe(0)
   })
   it('gara lontana (oltre 14 giorni) o con risposta "no": non legge niente', async () => {
     const { st, db } = finti({ partecipazioni: [{ squadra_id: 's1', gruppo: '2coppatest|2026-12-05', partecipa: true }] })
     await aggiornaCalendario({ rete, db, oggi: '2026-11-01' })
-    const e = await caricaProgrammi({ rete: { ...rete, testo: async (u) => { if (u.includes('categoria_sportiva')) throw new Error('non doveva'); return rete.testo(u) } }, pdf, db, oggi: '2026-11-01' })
+    const e = await caricaProgrammi({ rete: { ...rete, testo: async (u) => { if (u.includes('categoria_sportiva')) throw new Error('non doveva'); return rete.testo(u) } }, db, oggi: '2026-11-01' })
     expect(e.caricate).toEqual([])
     expect(st.manifestazioni).toHaveLength(0)
   })
@@ -173,7 +201,7 @@ describe('lavoro del server', () => {
     const atleti = [{ id: 'a1', nome: 'Mario', cognome: 'Rossi', sesso: 'M' }]
     const { st, db } = finti({ atleti, partecipazioni: [{ squadra_id: 's1', gruppo: '2coppatest|2026-12-05', partecipa: true }] })
     await aggiornaCalendario({ rete, db, oggi: '2026-11-30' })
-    const e = await caricaProgrammi({ rete, pdf, db, oggi: '2026-11-30', soloProva: true })
+    const e = await caricaProgrammi({ rete, db, oggi: '2026-11-30', soloProva: true })
     expect(e.caricate).toHaveLength(1)
     expect(st.manifestazioni).toHaveLength(0)
     expect(st.partecipazioni[0].stato).toBeUndefined()
@@ -220,5 +248,9 @@ describe('calendario nell\'app', () => {
     expect(frasePartecipazione({ ...m, stato: 'caricata', nota: 'Lodi: 9 atleti' }, '2026-11-30').testo).toMatch(/Lodi: 9 atleti/)
     expect(frasePartecipazione({ ...m, delComitato: false }, '2026-11-30').testo).toMatch(/trofeo/)
     expect(frasePartecipazione({ ...m, risposta: false }, '2026-11-30')).toBeNull()
+    expect(frasePartecipazione({ ...m, stato: 'errore' }, '2026-11-30').testo).toMatch(/non riesco a leggerli/)
+    const adesso = Date.parse('2026-11-30T12:00:00Z')
+    expect(frasePartecipazione({ ...m, controllato: '2026-11-30T04:00:00Z' }, '2026-11-30', adesso).testo).toMatch(/è fermo/)
+    expect(frasePartecipazione({ ...m, controllato: '2026-11-30T11:00:00Z' }, '2026-11-30', adesso).testo).toMatch(/Quando la FIN/)
   })
 })
