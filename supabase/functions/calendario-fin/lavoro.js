@@ -117,7 +117,8 @@ export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adess
         const giaAvvisato = a.stato === 'errore'
         await db.aggiornaPartecipazione(a, { stato: 'errore', nota, controllato_il: new Date(adesso).toISOString() })
         if (giaAvvisato) return
-        const avviso = { titolo: 'Gare FIN: controlla a mano', testo: `${man.nome}: i programmi sono usciti ma non riesco a leggerli tutti. ${nota}`,
+        const avviso = { titolo: 'Gare FIN: scrivi al supporto',
+          testo: `${man.nome}: i programmi sono usciti ma non riesco a leggerli tutti. ${nota}. Se hai fretta controlla manualmente, ma scrivi al supporto (pulsante in Gare).`,
           chiave: `gare_fin_errore:${a.squadra_id}:${a.gruppo}` }
         await db.avvisaCoach(a.squadra_id, avviso)
         await db.avvisaAdmin(avviso)

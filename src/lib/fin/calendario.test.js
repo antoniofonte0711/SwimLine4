@@ -157,7 +157,7 @@ describe('lavoro del server', () => {
     expect(st.partecipazioni[0].nota).toMatch(/Monza/)
     expect(st.manifestazioni).toHaveLength(1)
     expect(st.avvisiAdmin).toHaveLength(1)
-    expect(st.avvisi.filter((a) => /controlla a mano/.test(a.titolo))).toHaveLength(1)
+    expect(st.avvisi.filter((a) => /scrivi al supporto/.test(a.titolo))).toHaveLength(1)
     await caricaProgrammi({ rete, db, oggi: '2026-11-30' })
     expect(st.partecipazioni[0].stato).toBe('caricata')
     expect(st.manifestazioni).toHaveLength(1)
@@ -252,5 +252,9 @@ describe('calendario nell\'app', () => {
     const adesso = Date.parse('2026-11-30T12:00:00Z')
     expect(frasePartecipazione({ ...m, controllato: '2026-11-30T04:00:00Z' }, '2026-11-30', adesso).testo).toMatch(/è fermo/)
     expect(frasePartecipazione({ ...m, controllato: '2026-11-30T11:00:00Z' }, '2026-11-30', adesso).testo).toMatch(/Quando la FIN/)
+    // a 3 giorni dalla gara senza programmi: avviso con il supporto; a 4 ancora no
+    expect(frasePartecipazione(m, '2026-12-02')).toMatchObject({ tipo: 'avviso', supporto: true })
+    expect(frasePartecipazione(m, '2026-12-02').testo).toMatch(/controlla manualmente.*scrivi al supporto/)
+    expect(frasePartecipazione(m, '2026-12-01').supporto).toBeUndefined()
   })
 })

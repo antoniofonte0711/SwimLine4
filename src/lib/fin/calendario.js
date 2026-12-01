@@ -50,19 +50,24 @@ export function manifestazioni(eventi = [], risposte = [], regione = null, oggi 
   }).filter((m) => m.fine >= oggi).sort((a, b) => a.inizio.localeCompare(b.inizio) || a.nome.localeCompare(b.nome))
 }
 
+const GIORNI_ALLARME = 3 // come nel database (migrazione 64)
+export const SE_NON_VA = 'Se hai fretta controlla manualmente sul sito della FIN, ma scrivi al supporto: così gli amministratori risolvono il problema.'
+
 // Frase per il coach sullo stato di una manifestazione a cui ha detto "partecipiamo"
 export function frasePartecipazione(m, oggi, adesso = Date.now()) {
   if (m.risposta !== true) return null
   if (m.stato === 'caricata') return { tipo: 'ok', testo: `Gare caricate${m.nota ? ': ' + m.nota : ''}. Le trovi qui sotto e gli atleti le vedono già.` }
-  if (m.stato === 'errore') return { tipo: 'avviso', testo: `I programmi FIN sono usciti ma non riesco a leggerli tutti${m.nota ? ` (${m.nota})` : ''}. Controlla e aggiungi a mano quel che manca con "+ Nuova gara".` }
-  if (m.stato === 'nessun_atleta') return { tipo: 'avviso', testo: 'Nei programmi FIN non ho trovato nessun tuo atleta. Se escono correzioni ricontrollo da solo.' }
+  // quando qualcosa non va la schermata mostra anche "Scrivi al supporto"
+  const problema = (testo) => ({ tipo: 'avviso', testo: `${testo} ${SE_NON_VA}`, supporto: true })
+  if (m.stato === 'errore') return problema(`I programmi FIN sono usciti ma non riesco a leggerli tutti${m.nota ? ` (${m.nota})` : ''}.`)
+  if (m.stato === 'nessun_atleta') return { tipo: 'avviso', testo: 'Nei programmi FIN non ho trovato nessun tuo atleta. Se escono correzioni ricontrollo da solo.', supporto: true }
   if (!m.delComitato) return { tipo: 'info', testo: 'È un trofeo di una società: gli iscritti non escono sui comunicati FIN. Le gare aggiungile tu con "+ Nuova gara".' }
-  if (m.inizio < oggi) return { tipo: 'avviso', testo: 'La FIN non ha pubblicato i programmi in tempo: aggiungi le gare a mano.' }
+  if (m.inizio < oggi) return problema('Le gare non sono entrate nell\'app.')
+  const mancano = (Date.parse(m.inizio) - Date.parse(oggi)) / 86400000
   // il controllo gira ogni ora nei 14 giorni prima: se tace da 6 ore è fermo
-  const vicina = (Date.parse(m.inizio) - Date.parse(oggi)) / 86400000 <= 14
-  if (vicina && m.controllato && adesso - Date.parse(m.controllato) > 6 * 3600000) {
-    return { tipo: 'avviso', testo: 'Il controllo automatico dei programmi FIN è fermo: guarda sul sito FIN se sono usciti.' }
-  }
+  if (mancano <= 14 && m.controllato && adesso - Date.parse(m.controllato) > 6 * 3600000) return problema('Il controllo automatico dei programmi FIN è fermo.')
+  // a 3 giorni dalla gara senza niente: o la FIN è in ritardo o non riconosco il suo comunicato
+  if (mancano <= GIORNI_ALLARME) return problema('La gara è vicina e i programmi non sono ancora nell\'app.')
   return { tipo: 'info', testo: 'Quando la FIN pubblica i programmi metto io le gare dei tuoi atleti, nella piscina giusta. Ti avviso.' }
 }
 

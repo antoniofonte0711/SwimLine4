@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { dataLocale } from '../lib/lavori'
-import { REGIONI, REGIONI_AUTOMATICHE, frasePartecipazione, manifestazioni } from '../lib/fin/calendario'
+import ScriviSupporto from './ScriviSupporto'
+import { REGIONI, REGIONI_AUTOMATICHE, SE_NON_VA, frasePartecipazione, manifestazioni } from '../lib/fin/calendario'
 
 // Coach, Gare › Gare FIN: le prossime gare del calendario FIN della regione della squadra.
 // Il coach risponde "Partecipiamo" o "No"; quando escono i programmi il sistema mette da solo le gare
@@ -61,6 +62,7 @@ function Manifestazione({ m, oggi, invio, onRispondi }) {
         </div>
       )}
       {frase && <p className={`text-xs rounded-lg px-2.5 py-1.5 mt-2 ${COLORI[frase.tipo]}`}>{frase.testo}</p>}
+      {frase?.supporto && <ScriviSupporto messaggio={`Gare FIN, ${m.nome} (${m.quando}): ${frase.testo.replace(` ${SE_NON_VA}`, '')} Potete controllare?`} />}
     </div>
   )
 }

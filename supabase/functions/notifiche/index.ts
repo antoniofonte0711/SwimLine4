@@ -33,9 +33,9 @@ async function chiavi() {
 // Notifiche che arrivano senza suono né vibrazione (es. il coach decide con calma)
 const SILENZIOSE: string[] = []
 // Sul telefono arrivano solo queste: nuovi primati, assenze, avvisi del coach, gare FIN caricate (o da controllare)
-// e quel che serve per entrare/accedere.
+// i messaggi al supporto (arrivano all'admin) e quel che serve per entrare/accedere.
 // Tutte le altre (allenamenti, gare, cuori…) restano solo nella campanella dell'app.
-const PUSH = ['record', 'assenza', 'avviso', 'domanda_squadra', 'squadra', 'richiesta_genitore', 'risposta_genitore', 'email', 'gare_fin']
+const PUSH = ['record', 'assenza', 'avviso', 'domanda_squadra', 'squadra', 'richiesta_genitore', 'risposta_genitore', 'email', 'gare_fin', 'segnalazione']
 // Chi ha chiesto silenzio (Profilo › Notifiche) le trova solo nella campanella fino a quella data
 const inSilenzio = (fino?: string | null) => !!fino && new Date(fino).getTime() > Date.now()
 
