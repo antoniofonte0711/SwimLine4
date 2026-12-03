@@ -4,6 +4,7 @@ import { CalendarioFoglio } from './SelettoreData'
 import Quadratini, { useEtichette } from './Quadratini'
 import Icona from './Icona'
 import GuidaPagina from './GuidaPagina'
+import Calcolatrice, { IconaCalcolatrice } from './Calcolatrice'
 import { useNonLette } from '../lib/notificheApp'
 import { useAuth } from '../context/AuthContext'
 import { dataLocale } from '../lib/lavori'
@@ -65,6 +66,8 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
   const [calAperto, setCalAperto] = useState(false)
   const [guidaAperta, setGuidaAperta] = useState(false)
   const chiudiGuida = useCallback(() => setGuidaAperta(false), [])
+  const [calcAperta, setCalcAperta] = useState(false)
+  const chiudiCalc = useCallback(() => setCalcAperta(false), [])
   const nonLette = useNonLette()
   const natale = useNatale()
   const navigate = useNavigate()
@@ -117,6 +120,11 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {/* "?": la guida dei tasti di questa pagina */}
+            {/* calcolatrice dei tempi, sempre a portata di mano */}
+            <button type="button" onClick={() => setCalcAperta(true)} aria-label="Calcolatrice dei tempi"
+              className="cliccabile w-11 h-11 rounded-full bg-white border border-linea text-blue-600 flex items-center justify-center shadow-card">
+              <IconaCalcolatrice />
+            </button>
             <button type="button" onClick={() => setGuidaAperta(true)} aria-label="Come si usa questa pagina"
               className="cliccabile w-11 h-11 rounded-full bg-white border border-linea text-blue-600 font-display text-xl font-extrabold flex items-center justify-center shadow-card">
               ?
@@ -148,6 +156,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
 
       {calAperto && <CalendarioFoglio valore={giorno} squadraEtichette={squadraEtichette} onScegli={onGiorno} onChiudi={() => setCalAperto(false)} />}
       {guidaAperta && <GuidaPagina onChiudi={chiudiGuida} />}
+      {calcAperta && <Calcolatrice onChiudi={chiudiCalc} />}
 
       {/* in fondo spazio per la barra flottante (altezza + margine + zona sicura), che così non copre nulla */}
       {/* a Natale in fondo serve più spazio: arrivati giù si vede il villaggio sopra la barra */}

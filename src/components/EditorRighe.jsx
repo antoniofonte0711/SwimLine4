@@ -3,6 +3,7 @@ import { Reorder, AnimatePresence } from 'framer-motion'
 import { FoglioLavoro, RigaLavoro, nuovaRiga } from './EditorAllenamento'
 import { distanzaDaTipo } from '../lib/lavori'
 import { useTipiLavoro } from '../lib/useTipiLavoro'
+import { infoLavoro } from '../lib/tipiLavoro'
 import { metriPiano } from '../lib/pianoSquadra'
 
 // Righe con l'_id che serve all'editor (si toglie al salvataggio con senzaId)
@@ -11,8 +12,11 @@ export const senzaIdRighe = (righe = []) => righe.map(({ _id, ...r }) => r)
 
 // Lista di lavori scritta come fa il coach (stesso pannello: ripetizioni, distanza, tipo, stile, ripartenza, note),
 // senza serie a giri. Serve all'atleta per i riscaldamenti gara. righe: righe con _id (vedi conIdRighe); setRighe: il setState del genitore (aggiornamenti a funzione).
-export default function EditorRighe({ righe, setRighe, primaRiga = { tipo_lavoro: 'Riscaldamento', ripetizioni: 1, distanza: 200 } }) {
+// tipiPersonali: tipi scritti a mano in altri riscaldamenti (es. "Metà e metà forte"), da riproporre tra le scelte
+export default function EditorRighe({ righe, setRighe, tipiPersonali = [], primaRiga = { tipo_lavoro: 'Riscaldamento', ripetizioni: 1, distanza: 200 } }) {
   useTipiLavoro()
+  // anche quelli scritti in questo riscaldamento, prima di salvarlo
+  const personali = [...new Set([...tipiPersonali, ...righe.map((r) => r.tipo_lavoro).filter((t) => t && !infoLavoro(t))])]
   const [aperto, setAperto] = useState(null)
   const chiavi = righe.map((r) => r._id)
   const cambia = (i, campo, v) => setRighe((rr) => rr.map((r, k) => (k === i ? { ...r, [campo]: v } : r)))
@@ -63,7 +67,7 @@ export default function EditorRighe({ righe, setRighe, primaRiga = { tipo_lavoro
       )}
       <AnimatePresence>
         {i >= 0 && (
-          <FoglioLavoro key={aperto} r={righe[i]} i={i} n={i + 1} inSerie={false} semplice squadraId={null}
+          <FoglioLavoro key={aperto} r={righe[i]} i={i} n={i + 1} inSerie={false} semplice squadraId={null} tipiPersonali={personali}
             cambia={cambia} cambiaTipo={cambiaTipo}
             onSu={() => sposta(i, -1)} onGiu={() => sposta(i, 1)} primo={i === 0} ultimo={i === righe.length - 1}
             onTogli={() => { togli(i); setAperto(null) }} onChiudi={() => setAperto(null)} />

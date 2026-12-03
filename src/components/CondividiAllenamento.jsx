@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { caricaTutto } from '../lib/caricaTutto'
 import { NUMERI, blocchi, caricaFoto, caricaLogo, canvasInBlob, datiReport, numeriDisponibili } from '../lib/report'
+import { tempoInSecondi } from '../lib/tempo'
 import { NUMERI_GARA, STILI, caricaCaratteri, contenutoAllenamento, contenutoGara, disegnaGrafica, numeriGara } from '../lib/grafiche'
 
 const MODI = [['sfondo', 'Con lo sfondo'], ['foto', 'Sulla tua foto']]
@@ -52,7 +53,8 @@ export function CondividiGara({ g }) {
   if (!g?.tempo) return null
   const prepara = async () => {
     const disponibili = numeriGara(g)
-    return { numeri: NUMERI_GARA.filter(([k]) => disponibili.includes(k)), iniziali: disponibili, almenoUno: false, crea: (scelti) => contenutoGara(g, scelti) }
+    const record = await eRecordPersonale(g)
+    return { numeri: NUMERI_GARA.filter(([k]) => disponibili.includes(k)), iniziali: disponibili, almenoUno: false, crea: (scelti) => contenutoGara(g, scelti, { record }) }
   }
   return (
     <>
@@ -60,6 +62,19 @@ export function CondividiGara({ g }) {
       {aperto && <Finestra titolo="Condividi la gara" nomeFile={`swimline4-gara-${g.data_gara}-${g.distanza}`} prepara={prepara} onChiudi={() => setAperto(false)} />}
     </>
   )
+}
+
+// Record personale: più veloce di tutte le volte che l'atleta ha fatto quella gara fino a quel giorno
+// (stessa distanza, stile e vasca), e non la prima volta. Se non si riesce a controllare, niente bollino.
+async function eRecordPersonale(g) {
+  const sec = tempoInSecondi(g.tempo)
+  if (!g.atleta_id || sec == null) return false
+  let q = supabase.from('gare').select('id, tempo, data_gara').eq('atleta_id', g.atleta_id).eq('distanza', g.distanza).eq('stile', g.stile).eq('da_confermare', false).not('tempo', 'is', null)
+  if (g.vasca) q = q.eq('vasca', g.vasca)
+  const { data, error } = await q.limit(500)
+  if (error || !data) return false
+  const altri = data.filter((x) => x.id !== g.id && (!g.data_gara || x.data_gara <= g.data_gara)).map((x) => tempoInSecondi(x.tempo)).filter((x) => x != null)
+  return altri.length > 0 && altri.every((x) => x > sec)
 }
 
 function Finestra({ titolo, nomeFile, prepara, onChiudi }) {
@@ -161,7 +176,7 @@ function Finestra({ titolo, nomeFile, prepara, onChiudi }) {
           <button type="button" onClick={onChiudi} aria-label="Chiudi" className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 text-xl font-bold">×</button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 mb-3" role="group" aria-label="Grafica">
+        <div className="grid grid-cols-4 gap-2 mb-3" role="group" aria-label="Grafica">
           {STILI.map(([k, n]) => (
             <button key={k} type="button" aria-pressed={stile === k} onClick={() => setStile(k)} className="flex flex-col items-center gap-1">
               <span className={`w-full aspect-[9/16] rounded-xl overflow-hidden border-2 bg-slate-100 ${stile === k ? 'border-blue-600' : 'border-transparent'}`}>

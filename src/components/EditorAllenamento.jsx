@@ -225,9 +225,20 @@ function VascheDaCronometrare({ r, rip, onCambia }) {
 }
 
 // Il pannello che sale dal basso per compilare un lavoro: pulsanti grandi al posto delle tendine
-export function FoglioLavoro({ r, i, n, inSerie, semplice = false, squadraId, cambia, cambiaTipo, onSu, onGiu, primo, ultimo, onTogli, onChiudi }) {
+// tipiPersonali: senza squadra (riscaldamenti dell'atleta) i tipi scritti a mano, es. "Metà e metà forte"
+export function FoglioLavoro({ r, i, n, inSerie, semplice = false, squadraId, tipiPersonali = [], cambia, cambiaTipo, onSu, onGiu, primo, ultimo, onTogli, onChiudi }) {
   const [altro, setAltro] = useState(!!(r.note || r.minuti || Array.isArray(r.ripartenze)))
   const [nuovoTipo, setNuovoTipo] = useState(false)
+  const [tipoScritto, setTipoScritto] = useState('')
+  const tipi = lavoriDaScegliere({ coach: true, tieni: r.tipo_lavoro })
+  tipiPersonali.forEach((t) => { if (!tipi.some((x) => x.toLowerCase() === t.toLowerCase())) tipi.push(t) })
+  // Tipo scritto a mano (senza squadra): vale per questo lavoro e si ritrova nei prossimi riscaldamenti
+  function confermaTipoScritto() {
+    const v = tipoScritto.trim().replace(/\s+/g, ' ').slice(0, 30)
+    if (v) cambiaTipo(i, tipi.find((x) => x.toLowerCase() === v.toLowerCase()) || v.charAt(0).toUpperCase() + v.slice(1))
+    setTipoScritto('')
+    setNuovoTipo(false)
+  }
   const rip = Math.min(50, Math.max(1, Number(r.ripetizioni) || 1))
   const personali = Array.isArray(r.ripartenze)
   const variante = Array.isArray(r.stili) || Array.isArray(r.note_rip)
@@ -289,13 +300,27 @@ export function FoglioLavoro({ r, i, n, inSerie, semplice = false, squadraId, ca
         <div className="mb-4">
           <p className="text-xs font-bold tracking-widest text-slate-500 uppercase mb-2">Tipo</p>
           <div className="flex flex-wrap gap-2">
-            {lavoriDaScegliere({ coach: true, tieni: r.tipo_lavoro }).map((t) => (
+            {tipi.map((t) => (
               <Pillola key={t} attiva={t === r.tipo_lavoro} onClick={() => cambiaTipo(i, t)}>{t}</Pillola>
             ))}
-            {!nuovoTipo && squadraId && <Pillola onClick={() => setNuovoTipo(true)} etichetta="Aggiungi un tipo di lavoro">+</Pillola>}
+            {!nuovoTipo && <Pillola onClick={() => setNuovoTipo(true)} etichetta="Aggiungi un tipo di lavoro">+</Pillola>}
           </div>
-          {nuovoTipo && (
+          {nuovoTipo && squadraId && (
             <FormLavoro esistenti={[]} conSquadra onSalva={salvaTipo} onAnnulla={() => setNuovoTipo(false)} />
+          )}
+          {nuovoTipo && !squadraId && (
+            <div className="mt-2">
+              <div className="flex gap-2">
+                <input autoFocus value={tipoScritto} maxLength={30} aria-label="Nuovo tipo di lavoro"
+                  onChange={(e) => setTipoScritto(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confermaTipoScritto() } }}
+                  placeholder="Es. Metà e metà forte" className={CAMPO} />
+                <button type="button" onClick={confermaTipoScritto} disabled={!tipoScritto.trim()}
+                  className="shrink-0 px-4 min-h-[46px] font-bold text-white bg-blue-600 rounded-2xl disabled:opacity-40">OK</button>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">Resta tra i tuoi tipi: lo ritrovi nei prossimi riscaldamenti.</p>
+              <button type="button" onClick={() => { setNuovoTipo(false); setTipoScritto('') }} className="min-h-[44px] text-sm font-bold text-slate-600">Annulla</button>
+            </div>
           )}
         </div>
 

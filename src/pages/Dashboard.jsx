@@ -23,6 +23,7 @@ import { useRegole } from '../lib/regole'
 import { RecapOggi, RecapOggiFiglio } from '../components/RecapAtleta'
 import GenitoriAtleta from '../components/GenitoriAtleta'
 import Icona from '../components/Icona'
+import SpostaAllenamento from '../components/SpostaAllenamento'
 import CondividiAllenamento from '../components/CondividiAllenamento'
 import { ProponiFuoriPiano, ProposteFuoriPiano } from '../components/FuoriPiano'
 import { RiscaldamentoOggi } from '../components/RiscaldamentiGara'
@@ -272,7 +273,7 @@ const nomeBreve = (a) => `${a.nome}${a.cognome ? ' ' + a.cognome.charAt(0) + '.'
 const giornoBreve = (d) => new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
 
 // La giornata del coach: com'è messo l'allenamento, presenze e atleti. L'editor si apre solo quando serve.
-function OggiCoach({ squadra, giorno, settimana, onScrivi, avviso }) {
+function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso }) {
   const [piano, setPiano] = useState(undefined)
   const [atleti, setAtleti] = useState([])
   const [segnati, setSegnati] = useState(0)
@@ -407,6 +408,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, avviso }) {
             </h2>
             <PianoCard piano={piano} senzaTesta />
             {piano.pubblicato && <CondividiAllenamento piano={piano} giorno={giorno} testo="Condividi l'allenamento della squadra" />}
+            <SpostaAllenamento piano={piano} squadra={squadra} onSpostato={onSpostato} />
           </>
         )}
       </div>
@@ -456,7 +458,8 @@ function HomeCoach() {
             <ProposteFuoriPiano squadra={squadra} />
             <GareFinDelGiorno squadra={squadra} giorno={giorno} />
             <OggiCoach key={giorno + avviso} squadra={squadra} giorno={giorno} settimana={settimana} avviso={avviso}
-              onScrivi={() => { setAvviso(''); setScrivi(true); window.scrollTo(0, 0) }} />
+              onScrivi={() => { setAvviso(''); setScrivi(true); window.scrollTo(0, 0) }}
+              onSpostato={(g, msg) => { setGiorno(g); setAvviso(msg); window.scrollTo(0, 0) }} />
           </>}
     </AppShell>
   )

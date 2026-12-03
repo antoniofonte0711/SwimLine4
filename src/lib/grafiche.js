@@ -4,6 +4,7 @@
 //   vasca   = fondo della vasca, la riga nera della corsia fatta a pezzi colorati
 //   lavagna = la lavagna del coach a bordo vasca, scritta a pennarello
 //   acqua   = vista da sott'acqua, il numero ondeggia e gli altri salgono come bolle
+//   tabellone = il riquadro della TV alle gare grandi: pannello blu, tempo nella pillola, bollino RP se è record personale
 // Ognuna in due modi: con il suo sfondo, oppure sopra una foto dell'atleta (o adesivo trasparente da incollare).
 import { secondiInTempo, tempoInSecondi } from './tempo'
 import { passoGara } from './fin/app'
@@ -12,6 +13,7 @@ export const STILI = [
   ['vasca', 'Fondo vasca'],
   ['lavagna', 'Lavagna'],
   ['acqua', "Sott'acqua"],
+  ['tabellone', 'Tabellone'],
 ]
 
 const W = 1080
@@ -52,6 +54,7 @@ export function contenutoAllenamento(dati, lista, righePiano = []) {
   const ordine = ['Miglior tempo', 'Difficoltà', 'Record battuti']
   const altri = lista.filter((b) => b !== grande).sort((x, y) => ordine.indexOf(x.etichetta) - ordine.indexOf(y.etichetta)).map((b) => ({ valore: b.valore, unita: b.unita === 'km' ? '' : b.unita, etichetta: b.etichetta, dettaglio: b.sotto || '' }))
   return {
+    tipo: 'allenamento',
     giorno: dati.giorno,
     testa: dataLunga(dati.giorno),
     grande: grande ? { valore: grande.valore, sotto: grande.unita === 'km' ? 'chilometri' : grande.etichetta.toLowerCase(), cerchio: grande.unita === 'km' ? 'km fatti' : grande.etichetta.toLowerCase() } : { valore: '', sotto: '', cerchio: '' },
@@ -73,7 +76,8 @@ export function numeriGara(g) {
 }
 
 // Gara: il tempo grande, i posti e la differenza dall'iscrizione, i passaggi ogni 50
-export function contenutoGara(g, scelti = numeriGara(g)) {
+// record: true se è il miglior tempo dell'atleta in quella gara (lo calcola chi apre la finestra)
+export function contenutoGara(g, scelti = numeriGara(g), { record = false } = {}) {
   const p = g.piazzamento || {}
   const d = Number(g.distanza) || 0
   const altri = []
@@ -102,6 +106,8 @@ export function contenutoGara(g, scelti = numeriGara(g)) {
   const veloce = conTratti ? Math.min(...tratti.map((t) => t.sec / t.metri)) : null
   const nomeStile = `${d} m ${String(g.stile || '').toLowerCase()}`
   return {
+    tipo: 'gara',
+    record,
     giorno: g.data_gara,
     testa: g.nome_gara || dataLunga(g.data_gara),
     grande: { valore: g.tempo || '', sotto: nomeStile, cerchio: nomeStile },
@@ -471,6 +477,199 @@ function acqua(ctx, ct, logo, sfondo) {
   senzaOmbra(ctx)
 }
 
+// ---------- D. Tabellone della TV ----------
+// Come i riquadri delle dirette delle gare grandi: arena scura con le luci, vasca in prospettiva,
+// un'etichetta dorata in alto, il pannello blu con la gara e il tempo nella pillola, sotto i numeri e i passaggi.
+const ORO = '#ffc83d'
+const AZZURRO_BORDO = '#6fd6ff'
+function arena(ctx) {
+  const g = ctx.createLinearGradient(0, 0, 0, H)
+  g.addColorStop(0, '#040d24'); g.addColorStop(0.55, '#0a2a66'); g.addColorStop(1, '#052042')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, W, H)
+  // luci delle tribune
+  const r = casuale(11)
+  for (let i = 0; i < 26; i++) {
+    const x = r() * W
+    const y = 40 + r() * 260
+    const raggio = 30 + r() * 90
+    const l = ctx.createRadialGradient(x, y, 0, x, y, raggio)
+    l.addColorStop(0, 'rgba(200,225,255,0.30)'); l.addColorStop(1, 'rgba(200,225,255,0)')
+    ctx.fillStyle = l
+    ctx.fillRect(x - raggio, y - raggio, raggio * 2, raggio * 2)
+  }
+  // la vasca vista dall'alto della tribuna: un trapezio con le corsie che vanno verso il fondo
+  const alto = 1180
+  const sx = 250, dx = W - 250
+  ctx.beginPath(); ctx.moveTo(sx, alto); ctx.lineTo(dx, alto); ctx.lineTo(W + 260, H); ctx.lineTo(-260, H); ctx.closePath()
+  const acquaG = ctx.createLinearGradient(0, alto, 0, H)
+  acquaG.addColorStop(0, '#1b8fc4'); acquaG.addColorStop(1, '#2cc3e6')
+  ctx.fillStyle = acquaG
+  ctx.fill()
+  // bordo vasca
+  ctx.fillStyle = '#e9eef5'
+  ctx.fillRect(sx - 14, alto - 14, dx - sx + 28, 16)
+  // galleggianti delle corsie: rosso, blu, giallo al centro
+  const corsie = 8
+  const colori = ['#d8343a', '#2457d6', '#2457d6', '#f2c230', '#f2c230', '#f2c230', '#2457d6', '#2457d6', '#d8343a']
+  for (let k = 0; k <= corsie; k++) {
+    const xa = sx + ((dx - sx) * k) / corsie
+    const xb = -260 + ((W + 520) * k) / corsie
+    ctx.strokeStyle = colori[k]
+    ctx.lineWidth = 7
+    ctx.setLineDash([16, 10])
+    ctx.beginPath(); ctx.moveTo(xa, alto); ctx.lineTo(xb, H); ctx.stroke()
+  }
+  ctx.setLineDash([])
+  // riflessi sull'acqua
+  for (let i = 0; i < 40; i++) {
+    const y = alto + 40 + r() * (H - alto)
+    const x = r() * W
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'
+    ctx.fillRect(x, y, 30 + r() * 80, 4)
+  }
+  // velo scuro sopra, così i pannelli risaltano
+  const v = ctx.createLinearGradient(0, alto, 0, H)
+  v.addColorStop(0, 'rgba(4,13,36,0.55)'); v.addColorStop(1, 'rgba(4,13,36,0.15)')
+  ctx.fillStyle = v
+  ctx.fillRect(0, alto - 14, W, H - alto + 14)
+}
+// pannello blu con il doppio bordo luminoso
+function pannello(ctx, x, y, w, h, raggio) {
+  ctx.save()
+  ctx.shadowColor = 'rgba(111,214,255,0.55)'; ctx.shadowBlur = 40
+  rett(ctx, x, y, w, h, raggio)
+  const g = ctx.createLinearGradient(x, y, x + w * 0.3, y + h)
+  g.addColorStop(0, '#2667e0'); g.addColorStop(1, '#0b3593')
+  ctx.fillStyle = g
+  ctx.fill()
+  ctx.restore()
+  ctx.lineWidth = 6; ctx.strokeStyle = AZZURRO_BORDO
+  rett(ctx, x, y, w, h, raggio); ctx.stroke()
+  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,200,61,0.75)'
+  rett(ctx, x + 12, y + 12, w - 24, h - 24, raggio - 10); ctx.stroke()
+}
+function tabellone(ctx, ct, logo, sfondo) {
+  if (sfondo) arena(ctx)
+  const gara = ct.tipo === 'gara'
+  ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = 'center'
+
+  // etichetta dorata in alto
+  const etichetta = ct.record ? 'NUOVO RECORD PERSONALE' : gara ? 'TEMPO FINALE' : 'ALLENAMENTO DEL GIORNO'
+  ctx.font = `900 64px ${CONDENSATO}`
+  const we = Math.min(W - 160, ctx.measureText(etichetta).width + 110)
+  ctx.save()
+  ctx.shadowColor = 'rgba(255,200,61,0.5)'; ctx.shadowBlur = 30
+  rett(ctx, (W - we) / 2, 300, we, 104, 52)
+  ctx.fillStyle = '#0b2a78'; ctx.fill()
+  ctx.restore()
+  ctx.lineWidth = 5; ctx.strokeStyle = ORO
+  rett(ctx, (W - we) / 2, 300, we, 104, 52); ctx.stroke()
+  ctx.fillStyle = ORO
+  adatta(ctx, etichetta, we - 70, 900, 64, CONDENSATO)
+  ctx.fillText(etichetta, W / 2, 374)
+
+  // pannello principale
+  const px = 70, py = 450, pw = W - 140, ph = 600
+  pannello(ctx, px, py, pw, ph, 40)
+  // marchio in alto a sinistra, piccolo come quello della federazione nei riquadri TV
+  firma(ctx, logo, px + 50, py + 44, 34, TONDO)
+  // la gara (o il giorno)
+  const evento = (gara ? ct.grande.sotto : ct.testa).toUpperCase()
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'center'
+  ombra(ctx, false)
+  adatta(ctx, evento, pw - 110, 900, 150, CONDENSATO)
+  ctx.fillText(evento, W / 2, py + 260)
+  senzaOmbra(ctx)
+  const sotto = gara ? ct.testa : ''
+  if (sotto) {
+    ctx.fillStyle = '#bcd6ff'
+    adatta(ctx, sotto, pw - 140, 700, 46, CORPO)
+    ctx.fillText(sotto, W / 2, py + 330)
+  }
+  // il tempo nella pillola, con il bollino se è record
+  const valore = gara ? ct.grande.valore : `${ct.grande.valore}${ct.grande.sotto === 'chilometri' ? ' KM' : ''}`
+  const bollino = ct.record ? 'RP' : ''
+  const tx = px + 90, ty = py + 380, tw = pw - 180, th = 160
+  rett(ctx, tx, ty, tw, th, th / 2)
+  ctx.fillStyle = '#0a2668'; ctx.fill()
+  ctx.lineWidth = 4; ctx.strokeStyle = '#4d8cff'
+  rett(ctx, tx, ty, tw, th, th / 2); ctx.stroke()
+  ctx.fillStyle = '#fff'
+  const spazioBollino = bollino ? 150 : 0
+  const wv = adatta(ctx, valore, tw - 80 - spazioBollino, 900, 136, CONDENSATO)
+  const cx = W / 2 - spazioBollino / 2
+  ctx.fillText(valore, cx, ty + th / 2 + 48)
+  if (bollino) {
+    const bx = cx + wv / 2 + 30
+    rett(ctx, bx, ty + 38, 112, 84, 18)
+    ctx.fillStyle = '#1fd17a'; ctx.fill()
+    ctx.fillStyle = '#05301a'
+    ctx.font = `900 66px ${CONDENSATO}`
+    ctx.fillText(bollino, bx + 56, ty + 104)
+  }
+
+  // i numeri (classifica, batteria, iscrizione / difficoltà, miglior tempo) in pillole sotto il pannello
+  let y = py + ph + 50
+  const altri = ct.altri.slice(0, 3)
+  if (altri.length) {
+    const gap = 24
+    const w = (pw - gap * (altri.length - 1)) / altri.length
+    altri.forEach((a, i) => {
+      const x = px + i * (w + gap)
+      rett(ctx, x, y, w, 170, 28)
+      ctx.fillStyle = 'rgba(6,22,60,0.88)'; ctx.fill()
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(111,214,255,0.7)'
+      rett(ctx, x, y, w, 170, 28); ctx.stroke()
+      ctx.fillStyle = ORO
+      adatta(ctx, a.etichetta.toUpperCase(), w - 40, 800, 34, CONDENSATO)
+      ctx.fillText(a.etichetta.toUpperCase(), x + w / 2, y + 50)
+      ctx.fillStyle = '#fff'
+      const v = `${a.valore}${a.unita ? ' ' + a.unita : ''}`
+      adatta(ctx, v, w - 40, 900, 80, CONDENSATO)
+      ctx.fillText(v, x + w / 2, y + 128)
+      if (a.dettaglio) {
+        ctx.fillStyle = '#9fc2ff'
+        adatta(ctx, a.dettaglio, w - 40, 600, 26, CORPO)
+        ctx.fillText(a.dettaglio, x + w / 2, y + 160)
+      }
+    })
+    y += 170 + 40
+  }
+
+  // passaggi (gara) o lavori (allenamento): una tabella come quella dei risultati in TV
+  const tutte = ct.righe || []
+  const posto = Math.max(0, Math.floor((1700 - y - 30) / 70))
+  let righe = tutte
+  if (tutte.length > posto && posto > 0) {
+    // troppe: se ne mostrano alcune distribuite, l'ultima sempre
+    righe = Array.from({ length: posto }, (_, k) => tutte[Math.round(((tutte.length - 1) * k) / Math.max(1, posto - 1))])
+    righe = righe.filter((r, k) => righe.indexOf(r) === k)
+  }
+  if (righe.length && posto > 0) {
+    const h = righe.length * 70 + 30
+    rett(ctx, px, y, pw, h, 28)
+    ctx.fillStyle = 'rgba(6,22,60,0.88)'; ctx.fill()
+    righe.forEach((r, i) => {
+      const ry = y + 15 + i * 70
+      if (i % 2) { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(px + 14, ry, pw - 28, 70) }
+      ctx.fillStyle = r.colore
+      rett(ctx, px + 34, ry + 18, 14, 34, 7); ctx.fill()
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#fff'
+      adatta(ctx, r.testo, pw * 0.58, 800, 46, CONDENSATO)
+      ctx.fillText(r.testo, px + 72, ry + 52)
+      ctx.textAlign = 'right'
+      ctx.fillStyle = '#bcd6ff'
+      adatta(ctx, r.nota, pw * 0.3, 700, 40, CONDENSATO)
+      ctx.fillText(r.nota, px + pw - 34, ry + 52)
+    })
+    ctx.textAlign = 'center'
+  }
+}
+
 // ---------- foto e adesivo ----------
 function fotoSotto(ctx, foto) {
   const k = Math.max(W / foto.width, H / foto.height)
@@ -518,6 +717,7 @@ export function disegnaGrafica(ct, { stile = 'vasca', modo = 'sfondo', logo = nu
       ctx.restore()
     }
   } else if (stile === 'acqua') acqua(ctx, ct, logo, sfondo)
+  else if (stile === 'tabellone') tabellone(ctx, ct, logo, sfondo)
   else vasca(ctx, ct, logo, sfondo)
   return !sfondo && !foto ? ritaglia(c) : c
 }

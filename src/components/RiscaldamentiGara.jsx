@@ -6,6 +6,7 @@ import { addGiorni, metriPiano } from '../lib/pianoSquadra'
 import { TUTTE, garaDi, perGara, riscaldamentiDelGiorno, stessoRiscaldamento } from '../lib/riscaldamenti'
 import PianoCard from './PianoCard'
 import EditorRighe, { conIdRighe, senzaIdRighe } from './EditorRighe'
+import { infoLavoro } from '../lib/tipiLavoro'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const DISTANZE = [50, 100, 200, 400, 800, 1500]
@@ -98,6 +99,8 @@ export default function RiscaldamentiGara({ atletaId, prossime = [], soloLettura
   const [invio, setInvio] = useState(false)
 
   const gruppi = perGara(lista)
+  // i tipi di lavoro scritti a mano nei riscaldamenti già salvati (es. "Metà e metà forte"): tornano tra le scelte
+  const tipiPersonali = [...new Set(lista.flatMap((v) => (v.righe || []).map((r) => r.tipo_lavoro)).filter((t) => t && !infoLavoro(t)))]
   const gruppo = gruppi.find((g) => g.gara === aperta)
   const oggi = dataLocale()
 
@@ -154,7 +157,7 @@ export default function RiscaldamentiGara({ atletaId, prossime = [], soloLettura
         <div className="flex items-center justify-between gap-3 mb-3 px-1">
           <p className="font-display text-xl font-extrabold text-abisso">Riscaldamento · {aperta}</p>
         </div>
-        <EditorRighe righe={righe} setRighe={setRighe} />
+        <EditorRighe righe={righe} setRighe={setRighe} tipiPersonali={tipiPersonali} />
         <label htmlFor="risc-note" className="block text-xs text-slate-500 mb-1 mt-2">Note (facoltative)</label>
         <textarea id="risc-note" rows={2} maxLength={1000} value={bozza.note} onChange={(e) => setBozza({ ...bozza, note: e.target.value })}
           placeholder="Es. partenze dal blocco, 2 tuffi, ultima vasca a ritmo gara" className={CAMPO + ' mb-3 resize-none'} />
