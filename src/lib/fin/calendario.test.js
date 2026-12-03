@@ -1,7 +1,7 @@
 // Calendario FIN: lettura del Planning, gruppi, comunicati, lavoro del server (con rete e database finti) e regole dell'app.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, trovaComunicato } from '../../../supabase/functions/calendario-fin/planning'
+import { chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, nomeDaComunicato, senzaData, titoloIntero, trovaComunicato } from '../../../supabase/functions/calendario-fin/planning'
 import { aggiornaCalendario, caricaProgrammi } from '../../../supabase/functions/calendario-fin/lavoro'
 import { leggiLineeGuida, leggiProgramma } from './leggi'
 import { frasePartecipazione, giorniGara, manifestazioni, quando } from './calendario'
@@ -122,6 +122,29 @@ const rete = {
   },
   documento: async (url, tipo) => (tipo === 'linee' ? leggiLineeGuida : leggiProgramma)(PDF[url.split('/').pop()]),
 }
+
+describe('tempi sopra i 10 minuti mescolati al nome della società', () => {
+  it('non perde le prime cifre', () => {
+    // posizioni come nel PDF vero (nomi inventati): società lunga e tempo "21.43.40" sovrapposti
+    const celle = [[51, '57.'], [74, 'PROVA MARIO'], [273, '2013'], [306, 'Società Lunga Sportiva'], [483, 'Diletta'], [506, '2n'], [511.5, '1'], [516.2, 't'], [516.7, '.'], [519, 'i4'], [521, 's'], [525.1, '3'], [526, 't'], [528.7, 'i'], [530.4, '.'], [530.9, 'c'], [533.3, '4'], [535.9, 'a'], [538.6, '0']]
+    const pezzi = [...riga(800, [40, '1500 m Stile Libero Maschi Assoluti']), ...riga(780, ...celle)]
+    expect(leggiProgramma(pezzi)[0].iscritti[0]).toMatchObject({ nome: 'PROVA MARIO', tempo: `21'43"40`, societa: 'Società Lunga Sportiva Dilettantistica' })
+  })
+})
+
+describe('titoli tagliati e con la data', () => {
+  const com = (titolo, nome) => ({ titolo, data: '2026-12-01', sezioni: { Programmi: [{ nome: 'Lodi', url: 'x' }] }, documento: { nome, url: 'y' } })
+  const lunghe = com('27-79 Linee Guida Distanze Lunghe Categoria 8 Dice', '27-79 Linee Guida Distanze Lunghe Categoria 8 Dicembre 2026')
+  const esordienti = com('27-62 Linee Guida 1^ Manifestazione Provinciale Es', '27-62 Linee Guida 1^ Manifestazione Provinciale Esordienti')
+  it('riconosce il comunicato vero delle Distanze Lunghe e dà un nome pulito', () => {
+    expect(trovaComunicato([lunghe], 'Distanze Lunghe Categoria', '2026-12-08')).toBe(lunghe)
+    expect(nomeDaComunicato(titoloIntero(lunghe))).toBe('Distanze Lunghe Categoria')
+    expect(trovaComunicato([lunghe], 'Distanze Lunghe Esordienti A', '2026-12-08')).toBeNull()
+    expect(trovaComunicato([esordienti], '1^Man. Prov. Esordienti B', '2026-12-05')).toBe(esordienti)
+    expect(senzaData('1^ Prova Coppa Test')).toBe('1^ Prova Coppa Test')
+    expect(senzaData('Coppa Test 5-6/12')).toBe('Coppa Test')
+  })
+})
 
 describe('lavoro del server', () => {
   it('salva il calendario con vasca e città e non rilegge i dettagli già letti', async () => {

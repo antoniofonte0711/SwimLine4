@@ -9,7 +9,7 @@
 // I PDF non si leggono qui (il calcolo disponibile non basta): li legge il server del sito (api/fin.js) e qui
 // arrivano già pronti. Se un documento non si legge la partecipazione va in "errore" e partono gli avvisi
 // (si riprova a ogni giro): mai fallire in silenzio.
-import { PLANNING, chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, nomeDaComunicato, trovaComunicato } from './planning.js'
+import { PLANNING, chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, nomeDaComunicato, titoloIntero, trovaComunicato } from './planning.js'
 import { leggiComunicati, unisciOrari } from './leggi.js'
 import { cercaAtleti } from './abbina.js'
 
@@ -146,7 +146,7 @@ export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adess
         // la vasca la dice il planning (stessa città); se non si sa, 25
         const ev = man.eventi.find((e) => e.citta && e.citta.toLowerCase() === c.citta.toLowerCase())
         const manifestazione = {
-          squadra_id: a.squadra_id, nome: nomeDaComunicato(com.titolo), citta: c.citta, impianto: c.impianto || ev?.impianto || null,
+          squadra_id: a.squadra_id, nome: nomeDaComunicato(titoloIntero(com)), citta: c.citta, impianto: c.impianto || ev?.impianto || null,
           vasca: ev?.vasca || 25, documento_url: com.documento?.url || null, programma_url: c.url, gruppo: a.gruppo,
         }
         const atletiCitta = new Set(iscrizioni.map((r) => r.atleta_id)).size
@@ -168,7 +168,7 @@ export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adess
       if (!soloProva) {
         await db.aggiornaPartecipazione(a, { stato: 'caricata', nota, programmi_visti: firma, controllato_il: new Date().toISOString() })
         await db.avvisaCoach(a.squadra_id, {
-          titolo: 'Gare FIN caricate', testo: `${nomeDaComunicato(com.titolo)} — ${nota}. Controlla chi c'è in Gare › Gare FIN.`,
+          titolo: 'Gare FIN caricate', testo: `${nomeDaComunicato(titoloIntero(com))} — ${nota}. Controlla chi c'è in Gare › Gare FIN.`,
           chiave: `gare_fin:${a.squadra_id}:${a.gruppo}`,
         })
       }

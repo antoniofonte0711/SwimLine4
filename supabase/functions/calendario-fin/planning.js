@@ -60,8 +60,19 @@ export const delComitato = (organizzatore) => /\bFIN\b|comitato/i.test(organizza
 const PAROLE_VUOTE = /\b(linee guida|prova|di|del|della|dei|delle|e|la|il)\b/g
 // abbreviazioni usate nel planning ("1^Man. Prov. Esordienti B", "Camp.Reg. Fondo")
 const ABBREVIAZIONI = { man: 'manifestazione', prov: 'provinciale', camp: 'campionato', campionati: 'campionato', reg: 'regionale', regionali: 'regionale', es: 'esordienti', cat: 'categoria' }
+// la data in fondo al titolo di un comunicato ("... 8 Dicembre 2026", "... 5-6/12") non fa parte del nome
+const DATA_IN_FONDO = /\s+\d{1,2}(\s*[-–e]\s*\d{1,2})?(\s*\/\s*\d{1,2}(\s*\/\s*\d{2,4})?|\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(\s+\d{4})?)\s*$/i
+export const senzaData = (s = '') => String(s).replace(DATA_IN_FONDO, '').trim()
+
+// La pagina FIN taglia i titoli lunghi ("... Categoria 8 Dice"): il titolo intero è nel nome del documento allegato
+export function titoloIntero(c) {
+  const t = c?.titolo || ''
+  const d = c?.documento?.nome || ''
+  return d.length > t.length && d.toLowerCase().startsWith(t.toLowerCase()) ? d : t
+}
+
 export function chiaveNome(nome = '') {
-  return String(nome).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  return senzaData(nome).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/^\s*\d+\s*-\s*\d+\s+/, '') // numero di protocollo del comunicato ("27-70 ")
     .replace(/[^a-z0-9]+/g, ' ').replace(/\b[a-z]+\b/g, (p) => ABBREVIAZIONI[p] || p)
     .replace(PAROLE_VUOTE, ' ').replace(/\s+/g, '')
@@ -87,7 +98,7 @@ export function conGruppo(righe = []) {
 export function trovaComunicato(comunicati = [], nome, inizio) {
   const k = chiaveNome(nome)
   const simile = (c) => {
-    const kc = chiaveNome(c.titolo)
+    const kc = chiaveNome(titoloIntero(c))
     return kc && (kc === k || ((k.startsWith(kc) || kc.startsWith(k)) && Math.abs(k.length - kc.length) <= 2))
   }
   return comunicati
@@ -96,4 +107,4 @@ export function trovaComunicato(comunicati = [], nome, inizio) {
 }
 
 // Nome da mostrare per una manifestazione dal titolo del comunicato ("27-70 Linee Guida 1^ Prova X" -> "1^ Prova X")
-export const nomeDaComunicato = (titolo = '') => titolo.replace(/^\d+-\d+\s+(Linee Guida\s+)?/i, '').trim() || titolo
+export const nomeDaComunicato = (titolo = '') => senzaData(titolo.replace(/^\d+-\d+\s+(Linee Guida\s+)?/i, '')) || titolo
