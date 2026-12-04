@@ -69,7 +69,8 @@ export function leggiLineeGuida(pezzi = []) {
     const intestazione = t.match(/^([A-Za-zÀ-ú' ]+?) [–-] (.+)$/)
     if (intestazione && !/^\d/.test(t) && !/Federazione|Comitato|Via |Linee Guida/i.test(t)) {
       attuale = intestazione[1].trim()
-      citta[attuale] = { impianto: intestazione[2].trim(), gare: [], riscaldamenti: [] }
+      // la stessa città può avere due intestazioni (es. Esordienti A e B): si sommano
+      citta[attuale] = citta[attuale] || { impianto: intestazione[2].trim(), gare: [], riscaldamenti: [] }
       continue
     }
     const m = t.match(RIGA_CAL)

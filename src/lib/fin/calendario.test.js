@@ -1,6 +1,8 @@
 // Calendario FIN: lettura del Planning, gruppi, comunicati, lavoro del server (con rete e database finti) e regole dell'app.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { cercaComunicato, somiglianza } from '../../../supabase/functions/calendario-fin/programmi'
+import { confronta, ricontrolla } from '../../../supabase/functions/calendario-fin/ricontrollo'
 import { chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, nomeDaComunicato, senzaData, titoloIntero, trovaComunicato } from '../../../supabase/functions/calendario-fin/planning'
 import { aggiornaCalendario, caricaProgrammi } from '../../../supabase/functions/calendario-fin/lavoro'
 import { leggiLineeGuida, leggiProgramma } from './leggi'
@@ -129,6 +131,70 @@ describe('tempi sopra i 10 minuti mescolati al nome della società', () => {
     const celle = [[51, '57.'], [74, 'PROVA MARIO'], [273, '2013'], [306, 'Società Lunga Sportiva'], [483, 'Diletta'], [506, '2n'], [511.5, '1'], [516.2, 't'], [516.7, '.'], [519, 'i4'], [521, 's'], [525.1, '3'], [526, 't'], [528.7, 'i'], [530.4, '.'], [530.9, 'c'], [533.3, '4'], [535.9, 'a'], [538.6, '0']]
     const pezzi = [...riga(800, [40, '1500 m Stile Libero Maschi Assoluti']), ...riga(780, ...celle)]
     expect(leggiProgramma(pezzi)[0].iscritti[0]).toMatchObject({ nome: 'PROVA MARIO', tempo: `21'43"40`, societa: 'Società Lunga Sportiva Dilettantistica' })
+  })
+})
+
+describe('programma trovato anche se il nome è diverso', () => {
+  const man = { nome: 'Distanze Lunghe Categoria', inizio: '2026-12-08', fine: '2026-12-08', eventi: [{ data: '2026-12-08', citta: 'Lodi', livello: 'regionale' }] }
+  const com = (titolo, url) => ({ titolo, data: '2026-12-01', sezioni: { Programmi: [{ nome: 'LODI - Assoluti', url: 'p' }] }, documento: { nome: titolo, url } })
+  const cal = (data) => ({ Lodi: { impianto: 'x', gare: [{ data }], riscaldamenti: [] } })
+  const leggi = (mappa) => async (url) => mappa[url]
+  it('lo riconosce da date e piscina', async () => {
+    const c = com('27-99 Linee Guida Gare Distanze Lunghe Regionali Invernali', 'a')
+    expect(await cercaComunicato([c], man, leggi({ a: cal('2026-12-08') }))).toMatchObject({ com: c, modo: 'date' })
+  })
+  it('date di un\'altra gara o nome senza niente in comune: non lo prende', async () => {
+    const c = com('27-99 Linee Guida Gare Distanze Lunghe Regionali', 'a')
+    expect(await cercaComunicato([c], man, leggi({ a: cal('2026-12-20') }))).toBeNull()
+    expect(await cercaComunicato([com('Coppa Brema', 'b')], man, leggi({ b: cal('2026-12-08') }))).toBeNull()
+    expect(somiglianza('2^Coppa Los Angeles', '27-70 Linee Guida 1^ Prova Coppa Los Angeles')).toBe(0)
+  })
+  it('due possibili uguali: non sceglie a caso', async () => {
+    const r = await cercaComunicato([com('Distanze Lunghe Alfa', 'a'), com('Distanze Lunghe Beta', 'b')], man, leggi({ a: cal('2026-12-08'), b: cal('2026-12-08') }))
+    expect(r.dubbi).toHaveLength(2)
+  })
+})
+
+describe('ricontrollo del giorno prima', () => {
+  const s = (x) => ({ id: 'i1', atleta_id: 'a1', distanza: 800, stile: 'Stile libero', societa: 'S', stato: 'confermata', data: '2026-12-08', orario: '09:00', tempo_iscrizione: '10"00', citta: 'Lodi', ...x })
+  const n = (x) => ({ ...s(x), id: undefined })
+  it('niente di cambiato: nessuna segnalazione', () => {
+    expect(confronta([s()], [n()], ['Lodi'])).toEqual({ cambiate: [], sparite: [], aggiunte: [] })
+  })
+  it('orario cambiato, gara nuova, gara sparita', () => {
+    const d = confronta([s(), s({ id: 'i2', distanza: 1500 })], [n({ orario: '09:30' }), n({ distanza: 400 })], ['Lodi'])
+    expect(d.cambiate[0].cosa).toEqual(['ore 09:00 → 09:30'])
+    expect(d.aggiunte.map((x) => x.distanza)).toEqual([400])
+    expect(d.sparite.map((x) => x.id)).toEqual(['i2'])
+  })
+  it('città non letta: non dice che è sparita', () => {
+    expect(confronta([s()], [], []).sparite).toEqual([])
+  })
+})
+
+describe('ricontrollo: giro completo con database finto', () => {
+  it('orario cambiato: aggiorna e avvisa una volta; gara sparita non ripetuta', async () => {
+    const st = { part: { squadra_id: 's', gruppo: 'g', stato: 'caricata' }, avvisi: [], agg: [], isc: [
+      { id: 'i1', atleta_id: 'a1', distanza: 100, stile: 'Stile libero', societa: 'Squadra Uno', stato: 'confermata', data: '2026-12-05', orario: '15:00', tempo_iscrizione: '58"10' },
+      { id: 'i2', atleta_id: 'a1', distanza: 200, stile: 'Rana', societa: 'Squadra Uno', stato: 'confermata', data: '2026-12-05', orario: '16:00' },
+    ] }
+    const db = {
+      partecipazioniCaricate: async () => [st.part],
+      eventiDeiGruppi: async () => [{ gruppo: 'g', nome: '2^Coppa Test', data: '2026-12-05', citta: 'Lodi', livello: 'regionale' }],
+      manifestazioniDi: async () => [{ id: 'm', citta: 'Lodi', iscrizioni: st.isc }],
+      atletiSquadra: async () => [{ id: 'a1', nome: 'Mario', cognome: 'Rossi', sesso: 'M' }],
+      aggiornaIscrizione: async (a, s, n, cambi) => { st.agg.push(cambi); Object.assign(s, cambi); Object.assign(st.isc.find((x) => x.id === s.id), cambi) },
+      aggiungiIscrizione: async () => {}, avvisaCoach: async (s, n) => st.avvisi.push(n), avvisaAdmin: async () => {},
+      aggiornaPartecipazione: async (a, c) => Object.assign(st.part, c),
+    }
+    await ricontrolla({ rete, db, oggi: '2026-12-04', adesso: Date.parse('2026-12-04T08:00:00Z') })
+    expect(st.agg[0]).toMatchObject({ orario: '15:30' })
+    expect(st.avvisi).toHaveLength(1)
+    expect(st.avvisi[0].testo).toMatch(/15:00 → 15:30/)
+    await ricontrolla({ rete, db, oggi: '2026-12-04', adesso: Date.parse('2026-12-04T13:00:00Z') })
+    expect(st.avvisi).toHaveLength(2) // resta solo la gara sparita: testo nuovo, poi basta
+    await ricontrolla({ rete, db, oggi: '2026-12-04', adesso: Date.parse('2026-12-04T18:00:00Z') })
+    expect(st.avvisi).toHaveLength(2)
   })
 })
 
