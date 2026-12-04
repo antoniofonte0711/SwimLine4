@@ -10,13 +10,20 @@ describe('i numeri sono tempi', () => {
   it('69 si vede 1\'09"00', () => {
     expect(vedi('69').grande).toBe(`1'09"00`)
   })
-  it('30,5 si vede 30"50, 6 si vede 6"00', () => {
-    expect(vedi('30,5').grande).toBe('30"50')
+  it('mentre scrivi i decimali si vede la virgola; col segno diventa tempo', () => {
+    expect(vedi('30,5').grande).toBe('30,5')
+    expect(vedi('30,').grande).toBe('30,')
+    expect(vedi('30,5+').grande).toBe('30"50')
     expect(vedi('6').grande).toBe('6"00')
+  })
+  it('lo zero è solo 0, senza virgolette', () => {
+    expect(vedi('0').grande).toBe('0')
+    expect(vedi(',').grande).toBe('0,')
+    expect(vedi('30-30=').grande).toBe('0')
   })
   it('con il tasto dei minuti: 1′9 = 1\'09"00, 2′3,1 = 2\'03"10', () => {
     expect(vedi("1'9").grande).toBe(`1'09"00`)
-    expect(vedi("2'3,1").grande).toBe(`2'03"10`)
+    expect(vedi("2'3,1").grande).toBe(`2'03,1`)
     expect(valoreScritto('2′3,1')).toBe(123.1)
   })
 })
@@ -45,9 +52,9 @@ describe('i conti', () => {
     expect(vedi("2'0/30=").grande).toBe('4"00') // senza minuti è "diviso 30"
   })
   it('nessun minimo: anche tempi brevi o lunghi', () => {
-    expect(vedi('1,5').grande).toBe('1"50')
+    expect(vedi('1,5=').grande).toBe('1"50')
     expect(vedi('19,3+18,9=').grande).toBe('38"20')
-    expect(vedi("12'35,4").grande).toBe(`12'35"40`)
+    expect(vedi("12'35,4=").grande).toBe(`12'35"40`)
   })
   it('percentuali: 1\'00 × 90 % = 54"00 e 1\'00 + 10 % = 1\'06"00', () => {
     expect(vedi("1'0*90%=").grande).toBe('54"00')
@@ -76,6 +83,6 @@ describe('cancellare', () => {
     expect(vedi('30+5A').grande).toBe('0')
   })
   it('al massimo due decimali nei tempi', () => {
-    expect(vedi('30,555').grande).toBe('30"55')
+    expect(vedi('30,555').grande).toBe('30,55')
   })
 })
