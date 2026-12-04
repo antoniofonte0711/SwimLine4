@@ -84,6 +84,7 @@ export default function Calcolatrice({ onChiudi }) {
     }
     setStato({ tempi: nuovi, modo: m })
     setErrore('')
+    campo.current?.focus() // si continua a scrivere subito, senza toccare di nuovo il campo
   }
   const azzera = () => { if (window.confirm('Cancellare tutti i tempi scritti?')) { setStato((s) => ({ ...s, tempi: [] })); setErrore('') } }
 

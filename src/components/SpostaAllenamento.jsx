@@ -58,11 +58,13 @@ export default function SpostaAllenamento({ piano, squadra, onSpostato }) {
       if (e2) {
         setInvio(false)
         setAperto(false)
+        window.dispatchEvent(new Event('allenamenti-cambiati'))
         return onSpostato(scelto, `Allenamento spostato a ${giornoLungo(scelto)}, ma i tempi degli atleti sono rimasti a ${giornoLungo(da)}: ${e2.message}`)
       }
     }
     setInvio(false)
     setAperto(false)
+    window.dispatchEvent(new Event('allenamenti-cambiati')) // le etichette della striscia dei giorni si rileggono
     onSpostato(scelto, `Allenamento spostato a ${giornoLungo(scelto)}${tempi.length ? ', con i tempi degli atleti' : ''}.`)
   }
 
