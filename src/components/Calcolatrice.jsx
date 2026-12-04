@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { INIZIO, premi, schermo } from '../lib/calcolatrice'
+import { Marchio } from './Logo'
 
 // L'ultimo conto resta sul telefono, come sulla calcolatrice (non va nella banca dati)
 const MEMORIA = 'swimline4-calcolatrice'
@@ -21,17 +22,16 @@ export function IconaCalcolatrice({ className = 'w-5 h-5' }) {
   )
 }
 
-// Colori dei tasti, come la calcolatrice del telefono: numeri grigio scuro, funzioni grigio chiaro, segni arancioni
+// Tasti della calcolatrice in vasca: numeri di vetro sull'acqua, funzioni color schiuma, segni bianchi col simbolo blu.
+// Solo colori scritti in esadecimale: il tema scuro dell'app rimappa bg-white e text-blue-600, qui non deve cambiare niente.
 const TASTO = {
-  numero: 'bg-[#333333] text-white active:bg-[#737373]',
-  funzione: 'bg-[#a5a5a5] text-black active:bg-[#d9d9d9]',
-  segno: 'bg-[#ff9f0a] text-white active:bg-[#fcc78d]',
+  numero: 'bg-[rgba(255,255,255,0.12)] text-[#ffffff] ring-1 ring-inset ring-[rgba(255,255,255,0.18)] backdrop-blur-md active:bg-[rgba(255,255,255,0.3)]',
+  funzione: 'bg-[#e8f1ff] text-[#083a9e] active:bg-[#ffffff]',
+  segno: 'bg-[#ffffff] text-[#0b4fd9] active:bg-[#bfdbfe]',
+  uguale: 'bg-[linear-gradient(180deg,#3b82f6,#0b4fd9)] text-[#ffffff] ring-1 ring-inset ring-[rgba(255,255,255,0.35)] active:brightness-125',
 }
 
-// Il carattere delle calcolatrici dei telefoni: sottile e pulito (quello di sistema, su iPhone è quello di Apple)
-const CARATTERE = { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif' }
-
-// acceso: il segno appena premuto diventa bianco con la scritta arancione, come sulla calcolatrice
+// acceso: il segno appena premuto si colora di blu con il bordo bianco, finché non scrivi il numero dopo
 function Tasto({ tipo = 'numero', onClick, etichetta, largo = false, acceso = false, children }) {
   const tocca = () => {
     try { navigator.vibrate?.(8) } catch { /* telefoni senza vibrazione */ }
@@ -39,18 +39,35 @@ function Tasto({ tipo = 'numero', onClick, etichetta, largo = false, acceso = fa
   }
   return (
     <button type="button" onClick={tocca} aria-label={etichetta} aria-pressed={tipo === 'segno' ? acceso : undefined}
-      className={`${acceso ? 'bg-white text-[#ff9f0a]' : TASTO[tipo]} ${largo ? 'col-span-2 justify-start pl-[11%]' : 'aspect-square justify-center'} rounded-full flex items-center select-none touch-manipulation transition-colors duration-200 active:duration-0 text-[36px] font-normal`}>
+      className={`${acceso ? 'bg-[#0b4fd9] text-[#ffffff] ring-[3px] ring-inset ring-[#ffffff]' : TASTO[tipo]} ${largo ? 'col-span-2 justify-start pl-[11%]' : 'aspect-square justify-center'} rounded-full flex items-center select-none touch-manipulation transition-[background-color,color,transform,filter] duration-150 active:scale-95 font-display text-[34px] font-medium shadow-[0_6px_16px_rgba(4,26,77,0.25)]`}>
       {children}
     </button>
   )
 }
 
 const Cancella = () => (
-  <svg viewBox="0 0 24 24" className="w-8 h-8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z" /><path d="m12 9 5 6m0-6-5 6" strokeLinecap="round" /></svg>
+  <svg viewBox="0 0 24 24" className="w-8 h-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z" /><path d="m12 9 5 6m0-6-5 6" strokeLinecap="round" /></svg>
 )
+
+// La corda di corsia tra lo schermo e i tasti: rossa vicino ai bordi, bianca e blu al centro (come nella vasca d'ingresso)
+function Corda() {
+  const n = 26
+  return (
+    <svg viewBox={`0 0 ${n * 14} 14`} className="w-full h-3.5 my-3" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" y1="7" x2={n * 14} y2="7" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" />
+      <g className="corda-vasca">
+        {Array.from({ length: n }, (_, k) => {
+          const bordo = k < 3 || k >= n - 3
+          return <ellipse key={k} cx={k * 14 + 7} cy="7" rx="6" ry="5" fill={bordo ? '#e5402a' : k % 2 ? '#ffffff' : '#2f6df2'} opacity={bordo ? 0.95 : 0.9} />
+        })}
+      </g>
+    </svg>
+  )
+}
 
 // La calcolatrice dei tempi: una calcolatrice normale (+ − × ÷ = %) che mostra i numeri come tempi.
 // Scrivi 69 e vedi 1'09"00; 30,5 + 30,8 + 30,8 + 31 = 2'03"10. Per coach, atleta e genitore.
+// Vestita da SwimLine4: acqua della vasca con i riflessi che si muovono, corda di corsia, numeri col carattere dei titoli.
 export default function Calcolatrice({ onChiudi }) {
   const [stato, setStato] = useState(leggiMemoria)
   const dito = useRef(null) // dove è partito il dito sullo schermo (strisciare = cancella una cifra)
@@ -78,7 +95,7 @@ export default function Calcolatrice({ onChiudi }) {
   const { grande, sopra, acceso } = schermo(stato)
   const inCorso = Boolean(stato.testo || stato.fisso) // mentre scrivi, al posto di AC c'è ⌫ (come sul telefono)
   const vuota = !inCorso && !stato.pezzi.length && !stato.risultato && !stato.errore
-  const misura = grande.length > 11 ? 'text-[46px]' : grande.length > 9 ? 'text-[56px]' : grande.length > 7 ? 'text-[68px]' : 'text-[84px]'
+  const misura = grande.length > 11 ? 'text-[44px]' : grande.length > 9 ? 'text-[54px]' : grande.length > 7 ? 'text-[66px]' : 'text-[80px]'
   const inizioDito = (e) => { dito.current = e.clientX }
   const fineDito = (e) => {
     if (dito.current !== null && Math.abs(e.clientX - dito.current) > 40) tocca('⌫')
@@ -86,48 +103,83 @@ export default function Calcolatrice({ onChiudi }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/50" onClick={onChiudi}>
+    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-[rgba(4,26,77,0.55)]" onClick={onChiudi}>
       <div role="dialog" aria-modal="true" aria-label="Calcolatrice dei tempi"
-        style={CARATTERE}
-        className="w-full sm:max-w-[400px] h-[100dvh] max-h-[100dvh] sm:h-[800px] sm:max-h-[92vh] bg-black text-white sm:rounded-[40px] flex flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl"
+        className="relative overflow-hidden w-full sm:max-w-[400px] h-[100dvh] max-h-[100dvh] sm:h-[800px] sm:max-h-[92vh] text-[#ffffff] sm:rounded-[40px] flex flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-flottante bg-[linear-gradient(180deg,#1aa3e8_0%,#0b5fe0_28%,#0a3fbf_55%,#06286f_100%)]"
         onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-end">
+        {/* l'acqua: riflessi di luce che scorrono piano, come sul fondo della vasca */}
+        <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <filter id="calc-riflessi" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="2" seed="7" result="r" />
+              <feColorMatrix in="r" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.6 1.55" />
+              <feComponentTransfer><feFuncA type="table" tableValues="0 0 0 0 0.05 0.7 0.05 0 0 0" /></feComponentTransfer>
+            </filter>
+            <linearGradient id="calc-sfuma" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="1" />
+              <stop offset="0.55" stopColor="#fff" stopOpacity="0.35" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+            <mask id="calc-maschera"><rect width="400" height="800" fill="url(#calc-sfuma)" /></mask>
+          </defs>
+          <g mask="url(#calc-maschera)">
+            <g className="riflessi-vasca" opacity="0.45" style={{ mixBlendMode: 'screen' }}>
+              <rect x="-150" y="-150" width="700" height="1100" filter="url(#calc-riflessi)" />
+            </g>
+          </g>
+          {/* la linea nera sul fondo della corsia, con la "T" in cima */}
+          <g fill="#06286f" opacity="0.28">
+            <rect x="192" y="70" width="16" height="420" rx="4" />
+            <rect x="160" y="62" width="80" height="14" rx="4" />
+          </g>
+        </svg>
+
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Marchio className="w-9 h-9 shadow-[0_4px_12px_rgba(4,26,77,0.35)]" />
+            <div className="leading-tight min-w-0">
+              <p className="font-display text-[17px] font-bold">Calcolatrice tempi</p>
+              <p className="text-[12px] font-semibold text-[rgba(255,255,255,0.75)]">SwimLine4</p>
+            </div>
+          </div>
           <button ref={chiudi} type="button" onClick={onChiudi} aria-label="Chiudi la calcolatrice"
-            className="w-11 h-11 rounded-full bg-[#1c1c1e] text-[#d1d1d6] flex items-center justify-center">
+            className="w-11 h-11 shrink-0 rounded-full bg-[rgba(255,255,255,0.16)] ring-1 ring-inset ring-[rgba(255,255,255,0.25)] backdrop-blur-md text-[#ffffff] flex items-center justify-center active:scale-95 transition-transform">
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
 
-        {/* lo schermo: in grigio il conto, sotto il numero grande; si striscia col dito per cancellare l'ultima cifra */}
-        <div className="flex-1 min-h-0 flex flex-col justify-end text-right select-none touch-pan-y pb-2"
+        {/* lo schermo: in chiaro il conto, sotto il tempo grande; si striscia col dito per cancellare l'ultima cifra */}
+        <div className="relative flex-1 min-h-0 flex flex-col justify-end text-right select-none touch-pan-y"
           onPointerDown={inizioDito} onPointerUp={fineDito} onPointerCancel={() => { dito.current = null }}>
           {vuota ? (
-            <p className="text-[15px] text-[#8e8e93] leading-snug">
-              Scrivi 69 e vedi 1'09"00.<br />Con <b className="text-[#d1d1d6] font-semibold">min</b> scrivi i minuti: 1 min 5,3 = 1'05"30.
+            <p className="text-[15px] font-medium text-[rgba(255,255,255,0.85)] leading-snug [text-shadow:0_1px_8px_rgba(4,26,77,0.5)]">
+              Scrivi 69 e vedi 1'09"00.<br />Con <b className="font-bold text-[#ffffff]">min</b> scrivi i minuti: 1 min 5,3 = 1'05"30.
             </p>
           ) : (
-            <p className="text-[24px] font-light text-[#8e8e93] tabular-nums leading-tight break-words">{sopra}</p>
+            <p className="text-[22px] font-semibold text-[rgba(255,255,255,0.8)] tabular-nums leading-tight break-words [text-shadow:0_1px_8px_rgba(4,26,77,0.5)]">{sopra}</p>
           )}
-          <p aria-live="polite" className={`${misura} font-extralight leading-[1.05] tracking-[-0.02em] tabular-nums truncate`}>{grande}</p>
+          <p aria-live="polite" className={`${misura} font-display font-bold leading-[1.05] tabular-nums truncate [text-shadow:0_4px_24px_rgba(4,26,77,0.45)]`}>{grande}</p>
         </div>
 
-        {/* i tasti, come la calcolatrice del telefono; "min" al posto di +/− per scrivere i minuti */}
-        <div className="grid grid-cols-4 gap-[14px] w-full max-w-[360px] mx-auto">
+        <div className="relative"><Corda /></div>
+
+        {/* i tasti, disposti come la calcolatrice del telefono; "min" al posto di +/− per scrivere i minuti */}
+        <div className="relative grid grid-cols-4 gap-[14px] w-full max-w-[360px] mx-auto">
           {inCorso
             ? <Tasto tipo="funzione" onClick={() => tocca('⌫')} etichetta="Cancella una cifra"><Cancella /></Tasto>
-            : <Tasto tipo="funzione" onClick={() => tocca('AC')} etichetta="Cancella tutto"><span className="text-[32px]">AC</span></Tasto>}
-          <Tasto tipo="funzione" onClick={() => tocca('′')} etichetta="Minuti"><span className="text-[26px] font-medium">min</span></Tasto>
-          <Tasto tipo="funzione" onClick={() => tocca('%')} etichetta="Percentuale">%</Tasto>
-          <Tasto tipo="segno" acceso={acceso === '÷'} onClick={() => tocca('÷')} etichetta="Diviso"><span className="text-[44px]">÷</span></Tasto>
+            : <Tasto tipo="funzione" onClick={() => tocca('AC')} etichetta="Cancella tutto"><span className="text-[28px] font-bold">AC</span></Tasto>}
+          <Tasto tipo="funzione" onClick={() => tocca('′')} etichetta="Minuti"><span className="text-[24px] font-bold">min</span></Tasto>
+          <Tasto tipo="funzione" onClick={() => tocca('%')} etichetta="Percentuale"><span className="text-[30px] font-bold">%</span></Tasto>
+          <Tasto tipo="segno" acceso={acceso === '÷'} onClick={() => tocca('÷')} etichetta="Diviso"><span className="text-[42px] font-bold">÷</span></Tasto>
           {['7', '8', '9'].map((n) => <Tasto key={n} onClick={() => tocca(n)}>{n}</Tasto>)}
-          <Tasto tipo="segno" acceso={acceso === '×'} onClick={() => tocca('×')} etichetta="Per"><span className="text-[44px]">×</span></Tasto>
+          <Tasto tipo="segno" acceso={acceso === '×'} onClick={() => tocca('×')} etichetta="Per"><span className="text-[42px] font-bold">×</span></Tasto>
           {['4', '5', '6'].map((n) => <Tasto key={n} onClick={() => tocca(n)}>{n}</Tasto>)}
-          <Tasto tipo="segno" acceso={acceso === '−'} onClick={() => tocca('−')} etichetta="Meno"><span className="text-[44px]">−</span></Tasto>
+          <Tasto tipo="segno" acceso={acceso === '−'} onClick={() => tocca('−')} etichetta="Meno"><span className="text-[42px] font-bold">−</span></Tasto>
           {['1', '2', '3'].map((n) => <Tasto key={n} onClick={() => tocca(n)}>{n}</Tasto>)}
-          <Tasto tipo="segno" acceso={acceso === '+'} onClick={() => tocca('+')} etichetta="Più"><span className="text-[44px]">+</span></Tasto>
+          <Tasto tipo="segno" acceso={acceso === '+'} onClick={() => tocca('+')} etichetta="Più"><span className="text-[42px] font-bold">+</span></Tasto>
           <Tasto largo onClick={() => tocca('0')}>0</Tasto>
           <Tasto onClick={() => tocca(',')} etichetta="Virgola">,</Tasto>
-          <Tasto tipo="segno" onClick={() => tocca('=')} etichetta="Uguale"><span className="text-[44px]">=</span></Tasto>
+          <Tasto tipo="uguale" onClick={() => tocca('=')} etichetta="Uguale"><span className="text-[42px] font-bold">=</span></Tasto>
         </div>
       </div>
     </div>
