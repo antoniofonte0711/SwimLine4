@@ -16,7 +16,17 @@ export function tempoTesto(sec) {
 }
 // Quantità all'italiana: 4 · 2,5 · 0,9
 export const numeroTesto = (n) => arrotonda(n).toLocaleString('it-IT', { maximumFractionDigits: 3 })
-export const valoreTesto = (v) => (v.tipo === 'numero' ? numeroTesto(v.n) : tempoTesto(v.n))
+// lo zero si scrive solo "0": 0"00 confonde (sembra che le virgolette vadano scritte)
+export const valoreTesto = (v) => (v.tipo === 'numero' || Math.round(v.n * 100) === 0 ? numeroTesto(v.n) : tempoTesto(v.n))
+
+// Mentre scrivi i decimali si vede la virgola che hai premuto (30,5 · 1'05,3); il tempo con le virgolette arriva col segno o con =
+function scrittoTesto(testo) {
+  if (!testo.includes(',')) return valoreTesto({ n: valoreScritto(testo), tipo: 'tempo' })
+  if (!testo.includes('′')) return testo
+  const [m, s] = testo.split('′')
+  const [interi, decimali] = s.split(',')
+  return `${Number(m || 0)}'${(interi || '0').padStart(2, '0')},${decimali}`
+}
 
 // Il numero che si sta scrivendo: "69" = 69 secondi, "1′9" = 1 minuto e 9 secondi, "30,5" = 30"50
 export function valoreScritto(testo) {
@@ -135,7 +145,7 @@ export function premi(s, tasto) {
 export function schermo(s) {
   if (s.errore) return { grande: 'Errore', sopra: s.espressione }
   const grande = s.testo
-    ? (tipoScritto(s.testo, s.pezzi) === 'numero' ? s.testo : tempoTesto(valoreScritto(s.testo)))
+    ? (tipoScritto(s.testo, s.pezzi) === 'numero' ? s.testo : scrittoTesto(s.testo))
     : s.fisso ? valoreTesto(s.fisso)
     : s.risultato ? valoreTesto(s.risultato)
     : s.pezzi.length ? valoreTesto(s.pezzi[s.pezzi.length - 2])

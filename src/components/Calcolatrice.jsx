@@ -25,7 +25,7 @@ export function IconaCalcolatrice({ className = 'w-5 h-5' }) {
 // Tasti della calcolatrice in vasca: numeri di vetro sull'acqua, funzioni color schiuma, segni bianchi col simbolo blu.
 // Solo colori scritti in esadecimale: il tema scuro dell'app rimappa bg-white e text-blue-600, qui non deve cambiare niente.
 const TASTO = {
-  numero: 'bg-[rgba(255,255,255,0.12)] text-[#ffffff] ring-1 ring-inset ring-[rgba(255,255,255,0.18)] backdrop-blur-md active:bg-[rgba(255,255,255,0.3)]',
+  numero: 'bg-[rgba(255,255,255,0.14)] text-[#ffffff] ring-1 ring-inset ring-[rgba(255,255,255,0.18)] active:bg-[rgba(255,255,255,0.3)]',
   funzione: 'bg-[#e8f1ff] text-[#083a9e] active:bg-[#ffffff]',
   segno: 'bg-[#ffffff] text-[#0b4fd9] active:bg-[#bfdbfe]',
   uguale: 'bg-[linear-gradient(180deg,#3b82f6,#0b4fd9)] text-[#ffffff] ring-1 ring-inset ring-[rgba(255,255,255,0.35)] active:brightness-125',
@@ -39,7 +39,7 @@ function Tasto({ tipo = 'numero', onClick, etichetta, largo = false, acceso = fa
   }
   return (
     <button type="button" onClick={tocca} aria-label={etichetta} aria-pressed={tipo === 'segno' ? acceso : undefined}
-      className={`${acceso ? 'bg-[#0b4fd9] text-[#ffffff] ring-[3px] ring-inset ring-[#ffffff]' : TASTO[tipo]} ${largo ? 'col-span-2 justify-start pl-[11%]' : 'aspect-square justify-center'} rounded-full flex items-center select-none touch-manipulation transition-[background-color,color,transform,filter] duration-150 active:scale-95 font-display text-[34px] font-medium shadow-[0_6px_16px_rgba(4,26,77,0.25)]`}>
+      className={`${acceso ? 'bg-[#0b4fd9] text-[#ffffff] ring-[3px] ring-inset ring-[#ffffff]' : TASTO[tipo]} ${largo ? 'col-span-2 justify-start pl-[11%]' : 'aspect-square justify-center'} rounded-full flex items-center select-none touch-manipulation transition-[background-color,color,transform,filter] duration-150 active:scale-95 font-display text-[34px] font-medium`}>
       {children}
     </button>
   )
@@ -53,15 +53,16 @@ const Cancella = () => (
 function Corda() {
   const n = 26
   return (
-    <svg viewBox={`0 0 ${n * 14} 14`} className="w-full h-3.5 my-3" preserveAspectRatio="none" aria-hidden="true">
-      <line x1="0" y1="7" x2={n * 14} y2="7" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" />
-      <g className="corda-vasca">
+    // l'ondeggiare è sul contenitore (il telefono lo sposta e basta), non dentro il disegno
+    <div className="corda-vasca my-3 will-change-transform" aria-hidden="true">
+      <svg viewBox={`0 0 ${n * 14} 14`} className="w-full h-3.5" preserveAspectRatio="none">
+        <line x1="0" y1="7" x2={n * 14} y2="7" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" />
         {Array.from({ length: n }, (_, k) => {
           const bordo = k < 3 || k >= n - 3
           return <ellipse key={k} cx={k * 14 + 7} cy="7" rx="6" ry="5" fill={bordo ? '#e5402a' : k % 2 ? '#ffffff' : '#2f6df2'} opacity={bordo ? 0.95 : 0.9} />
         })}
-      </g>
-    </svg>
+      </svg>
+    </div>
   )
 }
 
@@ -103,38 +104,43 @@ export default function Calcolatrice({ onChiudi }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-[rgba(4,26,77,0.55)]" onClick={onChiudi}>
+    <div className="fixed inset-0 z-[80] flex items-end [@media(min-width:640px)_and_(pointer:fine)]:items-center justify-center bg-[rgba(4,26,77,0.55)]" onClick={onChiudi}>
+      {/* a tutto schermo su telefoni e tablet (anche quelli larghi); riquadro arrotondato solo sul computer col mouse */}
       <div role="dialog" aria-modal="true" aria-label="Calcolatrice dei tempi"
-        className="relative overflow-hidden w-full sm:max-w-[400px] h-[100dvh] max-h-[100dvh] sm:h-[800px] sm:max-h-[92vh] text-[#ffffff] sm:rounded-[40px] flex flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-flottante bg-[linear-gradient(180deg,#1aa3e8_0%,#0b5fe0_28%,#0a3fbf_55%,#06286f_100%)]"
+        className="relative overflow-hidden w-full [@media(min-width:640px)_and_(pointer:fine)]:max-w-[400px] h-[100dvh] max-h-[100dvh] [@media(min-width:640px)_and_(pointer:fine)]:h-[800px] [@media(min-width:640px)_and_(pointer:fine)]:max-h-[92vh] text-[#ffffff] [@media(min-width:640px)_and_(pointer:fine)]:rounded-[40px] flex flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-flottante bg-[linear-gradient(180deg,#1aa3e8_0%,#0b5fe0_28%,#0a3fbf_55%,#06286f_100%)]"
         onClick={(e) => e.stopPropagation()}>
-        {/* l'acqua: riflessi di luce che scorrono piano, come sul fondo della vasca */}
-        <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <filter id="calc-riflessi" x="0" y="0" width="100%" height="100%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="2" seed="7" result="r" />
-              <feColorMatrix in="r" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.6 1.55" />
-              <feComponentTransfer><feFuncA type="table" tableValues="0 0 0 0 0.05 0.7 0.05 0 0 0" /></feComponentTransfer>
-            </filter>
-            <linearGradient id="calc-sfuma" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity="1" />
-              <stop offset="0.55" stopColor="#fff" stopOpacity="0.35" />
-              <stop offset="1" stopColor="#fff" stopOpacity="0" />
-            </linearGradient>
-            <mask id="calc-maschera"><rect width="400" height="800" fill="url(#calc-sfuma)" /></mask>
-          </defs>
-          <g mask="url(#calc-maschera)">
-            <g className="riflessi-vasca" opacity="0.45" style={{ mixBlendMode: 'screen' }}>
-              <rect x="-150" y="-150" width="700" height="1100" filter="url(#calc-riflessi)" />
+        {/* l'acqua: riflessi di luce che scorrono piano, come sul fondo della vasca.
+            Per non far scattare i telefoni: i riflessi si disegnano UNA volta in un foglio a parte,
+            poi il telefono fa solo scivolare il foglio (niente ricalcolo a ogni passo, niente sfocature). */}
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div className="riflessi-vasca absolute -left-[150px] -top-[150px] w-[calc(100%+300px)] h-[calc(100%+300px)] opacity-[0.45]">
+            <svg className="w-full h-full" viewBox="0 0 700 1100" preserveAspectRatio="none">
+              <defs>
+                <filter id="calc-riflessi" x="0" y="0" width="100%" height="100%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="2" seed="7" result="r" />
+                  <feColorMatrix in="r" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.6 1.55" />
+                  <feComponentTransfer><feFuncA type="table" tableValues="0 0 0 0 0.05 0.7 0.05 0 0 0" /></feComponentTransfer>
+                </filter>
+                <linearGradient id="calc-sfuma" x1="0" y1="150" x2="0" y2="950" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stopColor="#fff" stopOpacity="1" />
+                  <stop offset="0.55" stopColor="#fff" stopOpacity="0.35" />
+                  <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                </linearGradient>
+                <mask id="calc-maschera"><rect width="700" height="1100" fill="url(#calc-sfuma)" /></mask>
+              </defs>
+              <rect width="700" height="1100" filter="url(#calc-riflessi)" mask="url(#calc-maschera)" />
+            </svg>
+          </div>
+          {/* la linea nera sul fondo della corsia, con la "T" in cima (ferma) */}
+          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+            <g fill="#06286f" opacity="0.28">
+              <rect x="192" y="108" width="16" height="400" rx="4" />
+              <rect x="160" y="100" width="80" height="14" rx="4" />
             </g>
-          </g>
-          {/* la linea nera sul fondo della corsia, con la "T" in cima */}
-          <g fill="#06286f" opacity="0.28">
-            <rect x="192" y="70" width="16" height="420" rx="4" />
-            <rect x="160" y="62" width="80" height="14" rx="4" />
-          </g>
-        </svg>
+          </svg>
+        </div>
 
-        <div className="relative flex items-center justify-between gap-3">
+        <div className="relative w-full max-w-[400px] mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Marchio className="w-9 h-9 shadow-[0_4px_12px_rgba(4,26,77,0.35)]" />
             <div className="leading-tight min-w-0">
@@ -143,13 +149,13 @@ export default function Calcolatrice({ onChiudi }) {
             </div>
           </div>
           <button ref={chiudi} type="button" onClick={onChiudi} aria-label="Chiudi la calcolatrice"
-            className="w-11 h-11 shrink-0 rounded-full bg-[rgba(255,255,255,0.16)] ring-1 ring-inset ring-[rgba(255,255,255,0.25)] backdrop-blur-md text-[#ffffff] flex items-center justify-center active:scale-95 transition-transform">
+            className="w-11 h-11 shrink-0 rounded-full bg-[rgba(255,255,255,0.16)] ring-1 ring-inset ring-[rgba(255,255,255,0.25)] text-[#ffffff] flex items-center justify-center active:scale-95 transition-transform">
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
 
         {/* lo schermo: in chiaro il conto, sotto il tempo grande; si striscia col dito per cancellare l'ultima cifra */}
-        <div className="relative flex-1 min-h-0 flex flex-col justify-end text-right select-none touch-pan-y"
+        <div className="relative w-full max-w-[400px] mx-auto flex-1 min-h-0 flex flex-col justify-end text-right select-none touch-pan-y"
           onPointerDown={inizioDito} onPointerUp={fineDito} onPointerCancel={() => { dito.current = null }}>
           {vuota ? (
             <p className="text-[15px] font-medium text-[rgba(255,255,255,0.85)] leading-snug [text-shadow:0_1px_8px_rgba(4,26,77,0.5)]">
@@ -161,10 +167,10 @@ export default function Calcolatrice({ onChiudi }) {
           <p aria-live="polite" className={`${misura} font-display font-bold leading-[1.05] tabular-nums truncate [text-shadow:0_4px_24px_rgba(4,26,77,0.45)]`}>{grande}</p>
         </div>
 
-        <div className="relative"><Corda /></div>
+        <div className="relative w-full max-w-[400px] mx-auto"><Corda /></div>
 
         {/* i tasti, disposti come la calcolatrice del telefono; "min" al posto di +/− per scrivere i minuti */}
-        <div className="relative grid grid-cols-4 gap-[14px] w-full max-w-[360px] mx-auto">
+        <div className="relative grid grid-cols-4 gap-[14px] w-full max-w-[400px] mx-auto">
           {inCorso
             ? <Tasto tipo="funzione" onClick={() => tocca('⌫')} etichetta="Cancella una cifra"><Cancella /></Tasto>
             : <Tasto tipo="funzione" onClick={() => tocca('AC')} etichetta="Cancella tutto"><span className="text-[28px] font-bold">AC</span></Tasto>}
