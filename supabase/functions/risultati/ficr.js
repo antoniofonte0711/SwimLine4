@@ -65,15 +65,22 @@ export function giorniDi(m) {
   return [inizio, date[1] || piuGiorni(inizio, date.length ? 0 : 3)]
 }
 
-// Le manifestazioni in cui può esserci una gara: giorno giusto e, se si riconosce, la città
+// Le manifestazioni in cui può esserci una gara: giorno giusto e, se si riconosce, la città.
+// L'archivio a volte scrive solo il primo giorno di una gara di due ("dal 5 al 5" con il programma del 5 e del 6):
+// si guardano anche quelle iniziate fino a due giorni prima. Non si rischia di sbagliare giorno, perché
+// si scrivono solo i turni che nel programma hanno la data della gara.
 export function candidate(archivio, gara) {
-  const delGiorno = archivio.filter((m) => {
-    const [da, a] = giorniDi(m)
-    return da <= gara.data_gara && gara.data_gara <= a
-  })
+  const conDate = archivio.map((m) => ({ m, date: giorniDi(m) }))
+  const vicine = conDate.filter(({ date: [da, a] }) => da <= gara.data_gara && (gara.data_gara <= a || gara.data_gara <= piuGiorni(da, 2)))
+  // prima quelle che dichiarano proprio quel giorno
+  vicine.sort((x, y) => Number(gara.data_gara <= y.date[1]) - Number(gara.data_gara <= x.date[1]))
   const citta = solo(String(gara.luogo ?? '').split(/[·,(-]/)[0])
-  const inCitta = citta.length > 2 ? delGiorno.filter((m) => solo(String(m.Place ?? '').split(/[(,]/)[0]) === citta) : []
-  return (inCitta.length ? inCitta : delGiorno).slice(0, MAX_MANIFESTAZIONI)
+  // "Lodi, ..." ma anche "LODI - FAUSTINA, ..."
+  const inCitta = citta.length > 2 ? vicine.filter(({ m }) => solo(String(m.Place ?? '').split(/[(,]| - /)[0]) === citta) : []
+  const dichiara = ({ date: [, a] }) => gara.data_gara <= a
+  // se nella città nessuna dichiara proprio quel giorno, si guardano anche tutte quelle che lo dichiarano
+  const scelte = inCitta.some(dichiara) ? inCitta : [...inCitta, ...vicine.filter((x) => dichiara(x) && !inCitta.includes(x))]
+  return scelte.map((x) => x.m).slice(0, MAX_MANIFESTAZIONI)
 }
 
 const classificati = (lista) => lista.filter((r) => r.EsisteTempo && !r.Causa)

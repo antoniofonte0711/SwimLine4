@@ -73,3 +73,16 @@ describe('cosa si scrive', () => {
     expect(r.saltate[0].motivo).toBe('manca la data di nascita')
   })
 })
+
+describe('gara di due giorni scritta come di un giorno solo', () => {
+  const lodi = { ID: 1, Place: 'LODI - FAUSTINA,  Dal 05/12/2026 al 05/12/2026' }
+  const altra = { ID: 2, Place: 'Brescia,  Dal 05/12/2026 al 06/12/2026' }
+  const scelte = (data_gara, lista = [altra, lodi]) => candidate(lista, { data_gara, luogo: 'Lodi · Faustina (10 corsie)' }).map((m) => m.ID)
+  it('riconosce la città anche con il nome della piscina attaccato', () => expect(scelte('2026-12-05')).toEqual([1]))
+  it('la domenica guarda ancora quella di Lodi, per prima tra quelle in città', () => expect(scelte('2026-12-06')).toContain(1))
+  it('tre giorni dopo non la guarda più', () => expect(scelte('2026-12-08', [lodi])).toEqual([]))
+  it('una vecchia nella stessa città non nasconde quella di oggi', () => {
+    const oggi = { ID: 3, Place: 'Comune diverso,  Dal 07/12/2026 al 07/12/2026' }
+    expect(scelte('2026-12-07', [lodi, oggi])).toEqual([1, 3])
+  })
+})
