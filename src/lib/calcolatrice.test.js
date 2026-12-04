@@ -1,79 +1,81 @@
 import { describe, expect, it } from 'vitest'
-import { calcola, differenza, distanzaTesto, leggiTempo, tempiDeiGiri } from './calcolatrice'
+import { INIZIO, premi, schermo, valoreScritto } from './calcolatrice'
 
-describe('leggiTempo', () => {
-  it('capisce i numeri scritti in fretta', () => {
-    expect(leggiTempo('30')).toBe(30)
-    expect(leggiTempo('305')).toBe(30.5)
-    expect(leggiTempo('3080')).toBe(30.8)
-    expect(leggiTempo('10530')).toBe(65.3)
+// scrive una sequenza di tasti: "69" · "30,5+30,8=" · "1′9" ; * = ×, / = ÷, - = −
+const scrivi = (sequenza, s = INIZIO) =>
+  [...sequenza].reduce((st, c) => premi(st, { '*': '×', '/': '÷', '-': '−', "'": '′', b: '⌫', A: 'AC' }[c] || c), s)
+const vedi = (sequenza) => schermo(scrivi(sequenza))
+
+describe('i numeri sono tempi', () => {
+  it('69 si vede 1\'09"00', () => {
+    expect(vedi('69').grande).toBe(`1'09"00`)
   })
-  it('capisce virgole, punti e segni', () => {
-    expect(leggiTempo('30,5')).toBe(30.5)
-    expect(leggiTempo('30.80')).toBe(30.8)
-    expect(leggiTempo(`1'02"30`)).toBe(62.3)
-    expect(leggiTempo('1:02.30')).toBe(62.3)
+  it('30,5 si vede 30"50, 6 si vede 6"00', () => {
+    expect(vedi('30,5').grande).toBe('30"50')
+    expect(vedi('6').grande).toBe('6"00')
   })
-  it('capisce il gergo del bordo vasca', () => {
-    expect(leggiTempo('30 basso')).toBe(30.2)
-    expect(leggiTempo('30 e mezzo')).toBe(30.5)
-    expect(leggiTempo('30 mezzo')).toBe(30.5)
-    expect(leggiTempo('30 alto')).toBe(30.8)
-    expect(leggiTempo('30 ALTO')).toBe(30.8)
-    expect(leggiTempo("1'02 basso")).toBe(62.2)
-    expect(leggiTempo("1'02")).toBe(62)
-  })
-  it('rifiuta quello che non è un tempo', () => {
-    expect(leggiTempo('')).toBeNull()
-    expect(leggiTempo('ciao')).toBeNull()
-    expect(leggiTempo('0')).toBeNull()
-    expect(leggiTempo('30,5 alto')).toBeNull()
-    expect(leggiTempo('75')).toBeNull() // 75 secondi si scrive 1'15
+  it('con il tasto dei minuti: 1′9 = 1\'09"00, 2′3,1 = 2\'03"10', () => {
+    expect(vedi("1'9").grande).toBe(`1'09"00`)
+    expect(vedi("2'3,1").grande).toBe(`2'03"10`)
+    expect(valoreScritto('2′3,1')).toBe(123.1)
   })
 })
 
-describe('tempiDeiGiri', () => {
-  it('lascia i 50 come sono', () => {
-    expect(tempiDeiGiri([30.5, 30.8, 31]).giri).toEqual([30.5, 30.8, 31])
+describe('i conti', () => {
+  it("l'esempio di Antonio: 30,5 + 30,8 + 30,8 + 31 = 2'03\"10", () => {
+    const v = vedi('30,5+30,8+30,8+31=')
+    expect(v.grande).toBe(`2'03"10`)
+    expect(v.sopra).toBe(`30"50 + 30"80 + 30"80 + 31"00`)
   })
-  it('dai passaggi progressivi ricava ogni 50', () => {
-    expect(tempiDeiGiri([30.5, 61.3, 92.3], 'progressivo').giri).toEqual([30.5, 30.8, 31])
+  it('sottrazione: 1\'05"30 − 1\'03"80 = 1"50', () => {
+    expect(vedi("1'5,3-1'3,8=").grande).toBe('1"50')
   })
-  it('avvisa se un passaggio progressivo scende', () => {
-    expect(tempiDeiGiri([30.5, 29], 'progressivo').errore).toMatch(/100 m/)
+  it('dopo × il numero è una quantità: 30,5 × 4 = 2\'02"00', () => {
+    expect(vedi('30,5*4').grande).toBe('4')
+    expect(vedi('30,5*4=').grande).toBe(`2'02"00`)
+  })
+  it('media: 2\'03"10 ÷ 4 = 30"78 (arrotondato al centesimo)', () => {
+    expect(vedi("2'3,1/4=").grande).toBe('30"78')
+  })
+  it('prima × e ÷, poi + e −', () => {
+    expect(vedi('10+30*2=').grande).toBe(`1'10"00`)
+  })
+  it('tempo ÷ tempo (col tasto dei minuti) = quante volte ci sta', () => {
+    expect(vedi("2'0/'30=").grande).toBe('4')
+    expect(vedi("2'0/30=").grande).toBe('4"00') // senza minuti è "diviso 30"
+  })
+  it('nessun minimo: anche tempi brevi o lunghi', () => {
+    expect(vedi('1,5').grande).toBe('1"50')
+    expect(vedi('19,3+18,9=').grande).toBe('38"20')
+    expect(vedi("12'35,4").grande).toBe(`12'35"40`)
+  })
+  it('percentuali: 1\'00 × 90 % = 54"00 e 1\'00 + 10 % = 1\'06"00', () => {
+    expect(vedi("1'0*90%=").grande).toBe('54"00')
+    expect(vedi("1'0+10%=").grande).toBe(`1'06"00`)
+  })
+  it('diviso zero dà errore e poi si riparte', () => {
+    expect(vedi('30/0=').grande).toBe('Errore')
+    expect(vedi('30/0=5').grande).toBe('5"00')
+  })
+  it('dopo = si continua dal risultato con un segno, o si riparte con un numero', () => {
+    expect(vedi('30+30=+5=').grande).toBe(`1'05"00`)
+    expect(vedi('30+30=7').grande).toBe('7"00')
+  })
+  it('cambiare il segno appena premuto', () => {
+    expect(vedi('30+*2=').grande).toBe(`1'00"00`)
+  })
+  it('il segno premuto resta acceso finché non scrivi il numero dopo', () => {
+    expect(vedi('30+').acceso).toBe('+')
+    expect(vedi('30+5').acceso).toBeNull()
   })
 })
 
-describe('calcola', () => {
-  it("l'esempio di Antonio: 30 e mezzo, 30 alto, 30,8, 31", () => {
-    const r = calcola([30.5, 30.8, 30.8, 31])
-    expect(r.distanza).toBe(200)
-    expect(r.totale).toBe(123.1) // 2'03"10
-    expect(r.media).toBe(30.78)
-    expect(r.cento).toEqual([{ metri: 100, tempo: 61.3, progressivo: 61.3 }, { metri: 200, tempo: 61.8, progressivo: 123.1 }])
-    expect(r.meta).toEqual({ prima: 61.3, seconda: 61.8, differenza: 0.5 })
-    expect(r.veloce).toBe(30.5)
-    expect(r.lento).toBe(31)
-    expect(r.passaggi.map((p) => p.progressivo)).toEqual([30.5, 61.3, 92.1, 123.1])
+describe('cancellare', () => {
+  it('⌫ toglie una cifra, AC tutto', () => {
+    expect(vedi('305b').grande).toBe('30"00')
+    expect(vedi('30+5A').grande).toBe('0')
   })
-  it('con i 50 dispari niente confronto tra le metà e l\'ultimo 50 non fa un 100', () => {
-    const r = calcola([30, 31, 32])
-    expect(r.meta).toBeNull()
-    expect(r.cento).toHaveLength(1)
-  })
-  it('vuoto: niente', () => {
-    expect(calcola([])).toBeNull()
-  })
-})
-
-describe('testi', () => {
-  it('differenza con il segno', () => {
-    expect(differenza(0.5)).toBe('+0"50')
-    expect(differenza(-1.2)).toBe('−1"20')
-    expect(differenza(0)).toBe('0"00')
-  })
-  it('distanza in metri o km', () => {
-    expect(distanzaTesto(400)).toBe('400 m')
-    expect(distanzaTesto(1500)).toBe('1,5 km')
+  it('al massimo due decimali nei tempi', () => {
+    expect(vedi('30,555').grande).toBe('30"55')
   })
 })

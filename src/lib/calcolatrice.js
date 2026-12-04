@@ -1,84 +1,147 @@
-// Calcolatrice dei tempi: scrivi il tempo di ogni 50 (o i passaggi progressivi del cronometro)
-// e ti dice distanza fatta, tempo totale, media al 50 e i passaggi ogni 50 e ogni 100.
-// Solo calcoli, niente database: si usa dal "?" in alto, per coach, atleta e genitore.
-import { normalizzaTempo, secondiInTempo, tempoInSecondi } from './tempo'
+// Calcolatrice dei tempi: una calcolatrice normale (+ − × ÷ = %) dove i numeri sono tempi.
+// Scrivi 69 e vedi 1'09"00; 30,5 + 30,8 + 30,8 + 31 = 2'03"10.
+// Dopo × e ÷ il numero è una quantità, non un tempo: 30"50 × 4 = 2'02"00.
+// Solo logica, niente schermo: il disegno sta in components/Calcolatrice.jsx.
+import { secondiInTempo } from './tempo'
 
-export const PASSO = 50 // il pezzo più piccolo che si calcola: 50 metri
+export const INIZIO = { pezzi: [], testo: '', fisso: null, risultato: null, espressione: '', errore: false }
 
-// Il gergo del bordo vasca: "30 basso" = 30"20, "30 e mezzo" = 30"50, "30 alto" = 30"80
-export const DECIMI_GERGO = { basso: 0.2, mezzo: 0.5, alto: 0.8 }
+const OPERAZIONI = ['+', '−', '×', '÷']
+const arrotonda = (x) => Math.round(x * 1000) / 1000
 
-// Capisce un tempo scritto in fretta e restituisce i secondi (null se non si capisce).
-// Solo numeri: 30 → 30", 305 → 30"5, 3050 → 30"50, 10530 → 1'05"30. Con il gergo: "30 alto", "30 e mezzo", "1'02 basso".
-// Con i segni: 30,5 · 30.80 · 1'02"30 · 1:02.30 come nel resto dell'app.
-export function leggiTempo(testo) {
-  let s = String(testo || '').trim().toLowerCase().replace(/\s+/g, ' ')
-  if (!s) return null
-  const gergo = s.match(/^(.*?)\s*(?:e\s+)?(basso|mezzo|alto)$/)
-  if (gergo) {
-    const base = leggiTempo(gergo[1])
-    if (base === null || base % 1 !== 0) return null // "30,5 alto" non ha senso
-    return Math.round((base + DECIMI_GERGO[gergo[2]]) * 100) / 100
-  }
-  s = s.replace(/\s/g, '')
-  if (/^\d{3}$/.test(s)) s = `${s.slice(0, 2)},${s[2]}` // 305 = 30"5 (per un 50 nessuno fa 3'05")
-  else if (/^\d{4}$/.test(s)) s = `${s.slice(0, 2)},${s.slice(2)}` // 3050 = 30"50
-  else if (/^\d{1,2}'[0-5]\d"?$/.test(s)) s = `${s.replace('"', '')}"00` // 1'02 = 1'02"00
-  const sec = tempoInSecondi(normalizzaTempo(s))
-  return sec && sec > 0 ? sec : null
+// Tempo come in tutta l'app (59"20, 1'20"00); sotto zero con il meno davanti
+export function tempoTesto(sec) {
+  const c = Math.round(sec * 100) / 100
+  return (c < 0 ? '−' : '') + secondiInTempo(Math.abs(c))
+}
+// Quantità all'italiana: 4 · 2,5 · 0,9
+export const numeroTesto = (n) => arrotonda(n).toLocaleString('it-IT', { maximumFractionDigits: 3 })
+export const valoreTesto = (v) => (v.tipo === 'numero' ? numeroTesto(v.n) : tempoTesto(v.n))
+
+// Il numero che si sta scrivendo: "69" = 69 secondi, "1′9" = 1 minuto e 9 secondi, "30,5" = 30"50
+export function valoreScritto(testo) {
+  if (!testo) return 0
+  const [m, s] = testo.includes('′') ? testo.split('′') : ['0', testo]
+  return arrotonda(Number(m || 0) * 60 + Number((s || '0').replace(',', '.') || 0))
 }
 
-const arrotonda = (x) => Math.round(x * 100) / 100
+const ultimaOperazione = (pezzi) => [...pezzi].reverse().find((p) => typeof p === 'string')
+// Il numero che si scrive dopo × o ÷ è una quantità (per quante volte, diviso quanto)
+const tipoDopo = (pezzi) => (typeof pezzi[pezzi.length - 1] === 'string' && ['×', '÷'].includes(pezzi[pezzi.length - 1]) ? 'numero' : 'tempo')
+// ...ma dopo ÷ si può scrivere un tempo con il tasto dei minuti: 2'00 ÷ 0'30 = 4 (quante volte ci sta)
+const tipoScritto = (testo, pezzi) => (testo.includes('′') ? 'tempo' : tipoDopo(pezzi))
 
-// Dai tempi scritti ai tempi di ogni 50.
-// modo 'giro': ogni tempo è un 50 da solo; modo 'progressivo': passaggi del cronometro (30"5, 1'01"3, ...).
-// Restituisce { giri: [secondi], errore }
-export function tempiDeiGiri(secondi, modo = 'giro') {
-  if (modo !== 'progressivo') return { giri: secondi.map(arrotonda), errore: '' }
-  const giri = []
-  for (let i = 0; i < secondi.length; i++) {
-    const prima = i ? secondi[i - 1] : 0
-    if (secondi[i] <= prima) return { giri: [], errore: `Il passaggio ai ${(i + 1) * PASSO} m deve essere più alto di quello prima.` }
-    giri.push(arrotonda(secondi[i] - prima))
+// Conto con le precedenze, come le calcolatrici dei telefoni: prima × e ÷, poi + e −
+export function calcola(pezzi) {
+  const lista = [...pezzi]
+  if (typeof lista[lista.length - 1] === 'string') lista.pop()
+  if (!lista.length) return null
+  // prima × e ÷
+  const termini = [lista[0]]
+  const segni = []
+  for (let i = 1; i < lista.length; i += 2) {
+    const op = lista[i]
+    const b = lista[i + 1]
+    if (op === '×' || op === '÷') {
+      const a = termini.pop()
+      if (op === '÷' && b.n === 0) return { errore: true }
+      const n = op === '×' ? a.n * b.n : a.n / b.n
+      // tempo ÷ tempo = quante volte ci sta (una quantità); altrimenti resta un tempo se uno dei due lo era
+      const tipo = op === '÷' && a.tipo === 'tempo' && b.tipo === 'tempo' ? 'numero' : a.tipo === 'tempo' || b.tipo === 'tempo' ? 'tempo' : 'numero'
+      termini.push({ n, tipo })
+    } else {
+      segni.push(op)
+      termini.push(b)
+    }
   }
-  return { giri, errore: '' }
-}
-
-// Tutti i numeri della calcolatrice a partire dai tempi di ogni 50 (in secondi)
-export function calcola(giri) {
-  if (!giri.length) return null
-  const totale = arrotonda(giri.reduce((a, g) => a + g, 0))
-  let somma = 0
-  const passaggi = giri.map((g, i) => {
-    somma = arrotonda(somma + g)
-    return { metri: (i + 1) * PASSO, giro: g, progressivo: somma }
+  // poi + e −
+  let tot = termini[0].n
+  let tipo = termini[0].tipo
+  segni.forEach((op, k) => {
+    const b = termini[k + 1]
+    tot = op === '+' ? tot + b.n : tot - b.n
+    if (b.tipo === 'tempo') tipo = 'tempo'
   })
-  const veloce = Math.min(...giri)
-  const lento = Math.max(...giri)
-  // ogni 100: due 50 insieme (l'ultimo 50 da solo non fa un 100)
-  const cento = []
-  for (let i = 1; i < giri.length; i += 2) cento.push({ metri: (i + 1) * PASSO, tempo: arrotonda(giri[i - 1] + giri[i]), progressivo: passaggi[i].progressivo })
-  // prima metà contro seconda metà (solo se i 50 sono pari): dice se hai tenuto o sei calato
-  let meta = null
-  if (giri.length >= 2 && giri.length % 2 === 0) {
-    const a = arrotonda(giri.slice(0, giri.length / 2).reduce((x, y) => x + y, 0))
-    const b = arrotonda(totale - a)
-    meta = { prima: a, seconda: b, differenza: arrotonda(b - a) }
-  }
-  return {
-    distanza: giri.length * PASSO,
-    totale,
-    media: arrotonda(totale / giri.length),
-    veloce,
-    lento,
-    scarto: arrotonda(lento - veloce),
-    passaggi,
-    cento,
-    meta,
-  }
+  return { n: arrotonda(tot), tipo }
 }
 
-// Formati per lo schermo: 30"50, 1'01"30; la differenza con il segno: +0"80, −1"20
-export const t = (sec) => secondiInTempo(sec)
-export const differenza = (sec) => (sec === 0 ? '0"00' : `${sec > 0 ? '+' : '−'}${secondiInTempo(Math.abs(sec))}`)
-export const distanzaTesto = (m) => (m >= 1000 ? `${String(m / 1000).replace('.', ',')} km` : `${m} m`)
+export const espressioneTesto = (pezzi) => pezzi.map((p) => (typeof p === 'string' ? p : valoreTesto(p))).join(' ')
+
+// Un tasto premuto: restituisce la calcolatrice dopo il tasto.
+// Tasti: '0'-'9', ',', '′' (minuti), '+', '−', '×', '÷', '=', '%', '⌫', 'AC'
+export function premi(s, tasto) {
+  if (tasto === 'AC') return INIZIO
+  // dopo un errore (diviso zero) si riparte
+  if (s.errore) s = INIZIO
+
+  if (/^\d$/.test(tasto) || tasto === ',' || tasto === '′') {
+    // dopo "=" o dopo una percentuale, un numero nuovo riparte da capo
+    let base = s
+    if (s.risultato && !s.pezzi.length) base = { ...INIZIO }
+    if (base.fisso) base = { ...base, fisso: null, testo: '' }
+    const x = base.testo
+    const tipo = tipoScritto(x, base.pezzi)
+    const dopoDiviso = base.pezzi[base.pezzi.length - 1] === '÷'
+    let testo = x
+    if (tasto === ',') testo = x.includes(',') ? x : (x || '0') + ','
+    else if (tasto === '′') testo = (tipo === 'numero' && !dopoDiviso) || !/^\d{0,3}$/.test(x) ? x : (x || '0') + '′'
+    else {
+      const decimali = x.includes(',') ? x.split(',')[1].length : -1
+      const cifre = x.replace(/\D/g, '').length
+      if (decimali >= (tipo === 'numero' ? 3 : 2) || cifre >= 9) return s
+      if (x.includes('′') && !x.includes(',') && x.split('′')[1].length >= 2) return s // dopo i minuti al massimo 2 cifre di secondi
+      testo = x === '0' ? tasto : x + tasto
+    }
+    return { ...base, testo, risultato: null, espressione: base.risultato && !s.pezzi.length ? '' : base.espressione }
+  }
+
+  if (tasto === '⌫') {
+    if (s.testo) return { ...s, testo: s.testo.slice(0, -1) }
+    if (s.fisso) return { ...s, fisso: null }
+    return s
+  }
+
+  // il numero in corso (scritto o fissato con %) entra nel conto
+  const corrente = s.fisso || (s.testo ? { n: valoreScritto(s.testo), tipo: tipoScritto(s.testo, s.pezzi) } : null)
+
+  if (tasto === '%') {
+    if (!corrente) return s
+    const op = ultimaOperazione(s.pezzi)
+    // 1'00 + 10 % = 1'06 (il 10 % di quello prima); 1'00 × 90 % = 54" (90 % = 0,9)
+    const fisso = (op === '+' || op === '−') && s.pezzi.length
+      ? { n: arrotonda(((calcola(s.pezzi.slice(0, -1)) || { n: 0 }).n * corrente.n) / 100), tipo: 'tempo' }
+      : { n: corrente.n / 100, tipo: 'numero' }
+    return { ...s, fisso, testo: '' }
+  }
+
+  if (OPERAZIONI.includes(tasto)) {
+    if (corrente) return { ...s, pezzi: [...s.pezzi, corrente, tasto], testo: '', fisso: null, risultato: null }
+    if (typeof s.pezzi[s.pezzi.length - 1] === 'string') return { ...s, pezzi: [...s.pezzi.slice(0, -1), tasto] } // cambia idea sul segno
+    if (s.risultato) return { ...s, pezzi: [s.risultato, tasto], risultato: null }
+    return { ...s, pezzi: [{ n: 0, tipo: 'tempo' }, tasto] }
+  }
+
+  if (tasto === '=') {
+    const pezzi = corrente ? [...s.pezzi, corrente] : s.pezzi.slice(0, typeof s.pezzi[s.pezzi.length - 1] === 'string' ? -1 : undefined)
+    if (pezzi.length < 3) return corrente ? { ...s, risultato: corrente, testo: '', fisso: null, pezzi: [] } : s
+    const r = calcola(pezzi)
+    if (r?.errore) return { ...INIZIO, errore: true, espressione: espressioneTesto(pezzi) }
+    return { pezzi: [], testo: '', fisso: null, risultato: r, espressione: espressioneTesto(pezzi), errore: false }
+  }
+  return s
+}
+
+// Cosa mostra lo schermo grande e la riga grigia sopra
+export function schermo(s) {
+  if (s.errore) return { grande: 'Errore', sopra: s.espressione }
+  const grande = s.testo
+    ? (tipoScritto(s.testo, s.pezzi) === 'numero' ? s.testo : tempoTesto(valoreScritto(s.testo)))
+    : s.fisso ? valoreTesto(s.fisso)
+    : s.risultato ? valoreTesto(s.risultato)
+    : s.pezzi.length ? valoreTesto(s.pezzi[s.pezzi.length - 2])
+    : '0'
+  const sopra = s.pezzi.length ? espressioneTesto(s.pezzi) : s.risultato ? s.espressione : ''
+  // il segno da accendere: quello appena premuto, finché non scrivi il numero dopo
+  const acceso = !s.testo && !s.fisso && typeof s.pezzi[s.pezzi.length - 1] === 'string' ? s.pezzi[s.pezzi.length - 1] : null
+  return { grande, sopra, acceso }
+}
