@@ -9,6 +9,8 @@
 // Pubblicata con verify_jwt = false: il database la chiama senza utente; controlla da sé la chiave interna.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { aggiornaCalendario, caricaProgrammi } from './lavoro.js'
+import { ricontrolla } from './ricontrollo.js'
+import { nomeDaComunicato, titoloIntero } from './planning.js'
 
 const UA = 'SwimLine (app di squadra)'
 const LETTORE = 'https://swim-line4.vercel.app/api/fin' // il server del sito legge i PDF
@@ -61,6 +63,60 @@ const db = {
       .eq('partecipa', true).or('stato.is.null,stato.neq.caricata')
     errore(error)
     return data || []
+  },
+  async partecipazioniCaricate() {
+    const { data, error } = await admin.from('partecipazioni_fin').select('squadra_id, gruppo, stato, ricontrollato_il, ricontrollo_avviso')
+      .eq('partecipa', true).eq('stato', 'caricata')
+    errore(error)
+    return data || []
+  },
+  async manifestazioniDi(squadra: string, gruppo: string) {
+    const { data: m, error } = await admin.from('manifestazioni_fin').select('id, citta').eq('squadra_id', squadra).eq('gruppo', gruppo)
+    errore(error)
+    if (!m?.length) return []
+    const { data: i, error: e2 } = await admin.from('iscrizioni_fin')
+      .select('id, manifestazione_id, atleta_id, nome_fin, societa, distanza, stile, stato, data, orario, tempo_iscrizione, gara_id')
+      .in('manifestazione_id', m.map((x) => x.id))
+    errore(e2)
+    return m.map((x) => ({ ...x, iscrizioni: (i || []).filter((r) => r.manifestazione_id === x.id) }))
+  },
+  // la gara FIN della squadra in quella piscina (se non c'è nasce, già pubblicata)
+  // deno-lint-ignore no-explicit-any
+  async manifestazioneIn(a: any, c: any, man: any, nome: string, com: any) {
+    const { data, error } = await admin.from('manifestazioni_fin').select('id, nome, citta, impianto, vasca')
+      .eq('squadra_id', a.squadra_id).eq('gruppo', a.gruppo)
+    errore(error)
+    // deno-lint-ignore no-explicit-any
+    const gia = (data || []).find((x: any) => x.citta.toLowerCase() === c.citta.toLowerCase())
+    if (gia) return gia
+    // deno-lint-ignore no-explicit-any
+    const ev = man.eventi.find((e: any) => e.citta && e.citta.toLowerCase() === c.citta.toLowerCase())
+    const { data: nuova, error: e2 } = await admin.from('manifestazioni_fin').insert({
+      squadra_id: a.squadra_id, nome: data?.[0]?.nome || nomeDaComunicato(nome), citta: c.citta, impianto: c.impianto || ev?.impianto || null,
+      vasca: ev?.vasca || 25, documento_url: com.documento?.url || null, programma_url: c.url, gruppo: a.gruppo, pubblicata: true,
+    }).select('id, nome, citta, impianto, vasca').single()
+    errore(e2)
+    return nuova
+  },
+  // cambiamento di un'iscrizione: si aggiorna anche la gara dell'atleta, ma mai una che ha già il tempo
+  // deno-lint-ignore no-explicit-any
+  async aggiornaIscrizione(a: any, s: any, n: any, cambi: any, man: any, com: any) {
+    const m = await db.manifestazioneIn(a, n._c, man, titoloIntero(com), com)
+    if (s.gara_id) {
+      const gara: Record<string, unknown> = { luogo: m.citta + (m.impianto ? ' · ' + m.impianto : ''), vasca: m.vasca }
+      if (cambi.data) gara.data_gara = cambi.data
+      if (cambi.orario) gara.orario = cambi.orario
+      if (cambi.tempo_iscrizione) gara.tempo_iscrizione = cambi.tempo_iscrizione
+      errore((await admin.from('gare').update(gara).eq('id', s.gara_id).is('tempo', null)).error)
+    }
+    errore((await admin.from('iscrizioni_fin').update({ ...cambi, manifestazione_id: m.id }).eq('id', s.id)).error)
+  },
+  // deno-lint-ignore no-explicit-any
+  async aggiungiIscrizione(a: any, n: any, man: any, nome: string, com: any) {
+    const m = await db.manifestazioneIn(a, n._c, man, nome, com)
+    const { citta: _citta, _c, ...riga } = n
+    errore((await admin.from('iscrizioni_fin').insert({ ...riga, manifestazione_id: m.id })).error)
+    errore((await admin.rpc('crea_gare_fin', { p_manifestazione: m.id })).error)
   },
   async eventiDeiGruppi(gruppi: string[]) {
     const { data, error } = await admin.from('eventi_fin').select('*').in('gruppo', gruppi)
@@ -143,6 +199,13 @@ Deno.serve(async (req) => {
     if (!soloProva) await segna('programmi', esito.programmi)
   } catch (e) {
     esito.programmi = { errore: (e as Error).message }
+  }
+  // 3. il giorno prima di una giornata di gara si rileggono i programmi
+  try {
+    esito.ricontrollo = await ricontrolla({ rete, db, oggi: oggi(), soloProva })
+    if (!soloProva) await segna('ricontrollo', esito.ricontrollo)
+  } catch (e) {
+    esito.ricontrollo = { errore: (e as Error).message }
   }
   return risposta(esito)
 })

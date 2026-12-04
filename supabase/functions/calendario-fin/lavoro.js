@@ -9,9 +9,9 @@
 // I PDF non si leggono qui (il calcolo disponibile non basta): li legge il server del sito (api/fin.js) e qui
 // arrivano già pronti. Se un documento non si legge la partecipazione va in "errore" e partono gli avvisi
 // (si riprova a ogni giro): mai fallire in silenzio.
-import { PLANNING, chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, nomeDaComunicato, trovaComunicato } from './planning.js'
-import { leggiComunicati, unisciOrari } from './leggi.js'
-import { cercaAtleti } from './abbina.js'
+import { PLANNING, chiaveNome, conGruppo, delComitato, leggiDettaglio, leggiPlanning, nomeDaComunicato, titoloIntero } from './planning.js'
+import { leggiComunicati } from './leggi.js'
+import { cercaComunicato, leggiProgrammi } from './programmi.js'
 
 export const COMUNICATI = 'https://www.federnuoto.lombardia.it/categoria_sportiva/nuoto/'
 const MESI_AVANTI = 3
@@ -59,6 +59,15 @@ export function riassunto(eventi) {
   return { nome: eventi[0].nome, inizio: date[0], fine: date[date.length - 1], eventi }
 }
 
+// lo stesso documento serve a più squadre: si legge una volta (null se non si legge)
+export function lettoreDocumenti(rete) {
+  const letti = new Map()
+  return (url, tipo) => {
+    if (!letti.has(url)) letti.set(url, rete.documento(url, tipo).catch(() => null))
+    return letti.get(url)
+  }
+}
+
 export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adesso = Date.now() }) {
   const attese = await db.partecipazioniInAttesa()
   if (!attese.length) return { attese: 0, caricate: [] }
@@ -74,41 +83,35 @@ export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adess
   if (!vicine.length) return { attese: attese.length, caricate: [] }
 
   const comunicati = leggiComunicati((await rete.testo(COMUNICATI)).testo)
-  const giaLetti = new Map() // lo stesso documento serve a più squadre: si legge una volta
-  const leggiDocumento = (url, tipo) => {
-    if (!giaLetti.has(url)) giaLetti.set(url, rete.documento(url, tipo).catch(() => null))
-    return giaLetti.get(url)
-  }
+  const leggiDocumento = lettoreDocumenti(rete)
   const esito = { attese: attese.length, caricate: [], inAttesa: [], senzaAtleti: [], errori: [] }
 
   for (const a of vicine) {
     const man = riassunto(perGruppo.get(a.gruppo))
     try {
-      const com = trovaComunicato(comunicati, man.nome, man.inizio)
-      if (!com) {
+      // già guardati quei programmi senza trovare nessuno: niente di nuovo, non si rilegge
+      if (a.stato === 'nessun_atleta' && comunicati.some((c) => (c.sezioni?.Programmi || []).map((p) => p.url).join(' ') === a.programmi_visti)) continue
+
+      const trovato = await cercaComunicato(comunicati, man, leggiDocumento)
+      if (trovato?.dubbi) { // due comunicati possibili: non si sceglie a caso, si avvisa
+        const nota = `Non so quale comunicato è: ${trovato.dubbi.join(' / ')}`.slice(0, 500)
+        esito.errori.push(`${man.nome}: ${nota}`)
+        if (soloProva) continue
+        const avviso = { titolo: 'Gare FIN: scrivi al supporto', testo: `${man.nome}: ${nota}. Controlla manualmente e scrivi al supporto (pulsante in Gare).`, chiave: `gare_fin_errore:${a.squadra_id}:${a.gruppo}` }
+        await db.aggiornaPartecipazione(a, { stato: 'errore', nota, controllato_il: new Date(adesso).toISOString() })
+        if (a.stato !== 'errore') { await db.avvisaCoach(a.squadra_id, avviso); await db.avvisaAdmin(avviso) }
+        continue
+      }
+      if (!trovato) {
         esito.inAttesa.push(man.nome)
         if (!soloProva) await db.aggiornaPartecipazione(a, { stato: 'in_attesa_programma', controllato_il: new Date().toISOString() })
         continue
       }
+      const com = trovato.com
       const firma = com.sezioni.Programmi.map((p) => p.url).join(' ')
-      if (a.stato === 'nessun_atleta' && a.programmi_visti === firma) continue // già guardati, niente di nuovo
 
       const atleti = await db.atletiSquadra(a.squadra_id)
-      const linee = com.documento?.url ? await leggiDocumento(com.documento.url, 'linee') : {}
-      const calendario = linee || {}
-      const rotti = linee ? [] : ['linee guida (date e orari)']
-      const perCitta = []
-      for (const p of com.sezioni.Programmi) {
-        if (!linee) break // senza date non si carica niente
-        const gare = await leggiDocumento(p.url, 'programma')
-        if (!gare) { rotti.push(p.nome); continue }
-        const chiave = Object.keys(calendario).find((c) => c.toLowerCase() === p.nome.toLowerCase())
-        const cal = chiave ? calendario[chiave] : null
-        const trovati = cercaAtleti(unisciOrari(gare, cal), atleti)
-        if (!trovati.length) continue
-        if (trovati.some((t) => t.societa.some((s) => s.gare.some((g) => !g.data)))) { rotti.push(`${p.nome} (senza date)`); continue }
-        perCitta.push({ citta: chiave || p.nome, url: p.url, impianto: cal?.impianto || null, trovati })
-      }
+      const { perCitta, rotti } = await leggiProgrammi(com, man, atleti, leggiDocumento)
       // qualcosa non si legge: lo stato resta "errore" (si riprova) e si avvisa una volta sola
       const segnalaErrore = async (caricate) => {
         const nota = `Non leggibile: ${rotti.join(', ')}${caricate ? `. Caricate: ${caricate}` : ''}`.slice(0, 500)
@@ -126,7 +129,13 @@ export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adess
       if (!perCitta.length) {
         if (rotti.length) { await segnalaErrore(''); continue }
         esito.senzaAtleti.push(man.nome)
-        if (!soloProva) await db.aggiornaPartecipazione(a, { stato: 'nessun_atleta', programmi_visti: firma, controllato_il: new Date().toISOString() })
+        if (!soloProva) {
+          await db.aggiornaPartecipazione(a, { stato: 'nessun_atleta', programmi_visti: firma, controllato_il: new Date().toISOString() })
+          // mai zitti: il coach ha detto che partecipate, se non c'è nessuno deve saperlo
+          await db.avvisaCoach(a.squadra_id, { titolo: 'Gare FIN: nessun atleta trovato',
+            testo: `${nomeDaComunicato(titoloIntero(com))}: i programmi sono usciti ma non trovo nessun tuo atleta. Controlla i nomi nell'app o il sito FIN.`,
+            chiave: `gare_fin_nessuno:${a.squadra_id}:${a.gruppo}` })
+        }
         continue
       }
 
@@ -146,7 +155,7 @@ export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adess
         // la vasca la dice il planning (stessa città); se non si sa, 25
         const ev = man.eventi.find((e) => e.citta && e.citta.toLowerCase() === c.citta.toLowerCase())
         const manifestazione = {
-          squadra_id: a.squadra_id, nome: nomeDaComunicato(com.titolo), citta: c.citta, impianto: c.impianto || ev?.impianto || null,
+          squadra_id: a.squadra_id, nome: nomeDaComunicato(titoloIntero(com)), citta: c.citta, impianto: c.impianto || ev?.impianto || null,
           vasca: ev?.vasca || 25, documento_url: com.documento?.url || null, programma_url: c.url, gruppo: a.gruppo,
         }
         const atletiCitta = new Set(iscrizioni.map((r) => r.atleta_id)).size
@@ -168,7 +177,7 @@ export async function caricaProgrammi({ rete, db, oggi, soloProva = false, adess
       if (!soloProva) {
         await db.aggiornaPartecipazione(a, { stato: 'caricata', nota, programmi_visti: firma, controllato_il: new Date().toISOString() })
         await db.avvisaCoach(a.squadra_id, {
-          titolo: 'Gare FIN caricate', testo: `${nomeDaComunicato(com.titolo)} — ${nota}. Controlla chi c'è in Gare › Gare FIN.`,
+          titolo: 'Gare FIN caricate', testo: `${nomeDaComunicato(titoloIntero(com))} — ${nota}. Controlla chi c'è in Gare › Gare FIN.`,
           chiave: `gare_fin:${a.squadra_id}:${a.gruppo}`,
         })
       }

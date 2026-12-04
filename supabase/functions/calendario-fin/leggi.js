@@ -69,7 +69,8 @@ export function leggiLineeGuida(pezzi = []) {
     const intestazione = t.match(/^([A-Za-zÀ-ú' ]+?) [–-] (.+)$/)
     if (intestazione && !/^\d/.test(t) && !/Federazione|Comitato|Via |Linee Guida/i.test(t)) {
       attuale = intestazione[1].trim()
-      citta[attuale] = { impianto: intestazione[2].trim(), gare: [], riscaldamenti: [] }
+      // la stessa città può avere due intestazioni (es. Esordienti A e B): si sommano
+      citta[attuale] = citta[attuale] || { impianto: intestazione[2].trim(), gare: [], riscaldamenti: [] }
       continue
     }
     const m = t.match(RIGA_CAL)
@@ -131,14 +132,16 @@ function leggiIscritto(pezzi) {
     societa = resto.filter((p) => p !== intero).map((p) => p.str).join(' ')
     tempo = intero.str.trim() === '---' ? null : intero.str.trim()
   } else {
-    // zona del tempo: gli ultimi 30 punti a destra; lì ogni pezzo si spezza in caratteri
+    // zona del tempo: gli ultimi 42 punti a destra (un tempo sopra i 10 minuti, "21.43.40", è largo così:
+    // con 30 si perdevano le prime cifre); lì ogni pezzo si spezza in caratteri
     const xMax = Math.max(...resto.map((p) => p.x))
-    const zona = (p) => p.x >= xMax - 30
+    const zona = (p) => p.x >= xMax - 42
     const lettere = resto.filter((p) => !zona(p)).map((p) => p.str)
     let coda = ''
-    tempo = ''
-    resto.filter(zona).forEach((p) => [...p.str].forEach((c) => { if (/[\d.]/.test(c)) tempo += c; else coda += c }))
-    if (!TEMPO.test(tempo)) tempo = null
+    let cifre = ''
+    resto.filter(zona).forEach((p) => [...p.str].forEach((c) => { if (/[\d.]/.test(c)) cifre += c; else coda += c }))
+    // il tempo è in fondo: punti o cifre del nome della società finiti prima non contano
+    tempo = cifre.match(/(\d{1,2}\.)?\d{2}\.\d{2}$/)?.[0] || null
     societa = lettere.join(' ') + coda
   }
   return { pos, nome, anno, societa: pulisci(societa), tempo: tempo ? tempoFin(tempo) : null }
