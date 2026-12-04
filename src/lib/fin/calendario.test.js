@@ -198,6 +198,38 @@ describe('ricontrollo: giro completo con database finto', () => {
   })
 })
 
+describe('ricontrollo: la mattina della gara', () => {
+  const finto = (part, isc) => {
+    const st = { part: { squadra_id: 's', gruppo: 'g', stato: 'caricata', ...part }, avvisi: [], letti: 0 }
+    const db = {
+      partecipazioniCaricate: async () => [st.part],
+      eventiDeiGruppi: async () => [{ gruppo: 'g', nome: '2^Coppa Test', data: '2026-12-05', citta: 'Lodi', livello: 'regionale' }],
+      manifestazioniDi: async () => (isc ? [{ id: 'm', citta: 'Lodi', iscrizioni: isc }] : []),
+      atletiSquadra: async () => [{ id: 'a1', nome: 'Mario', cognome: 'Rossi', sesso: 'M' }],
+      aggiornaIscrizione: async () => {}, aggiungiIscrizione: async () => {},
+      avvisaCoach: async (s, n) => st.avvisi.push(n), avvisaAdmin: async () => {},
+      aggiornaPartecipazione: async (a, c) => Object.assign(st.part, c),
+    }
+    const spia = { ...rete, testo: async (u) => { st.letti++; return rete.testo(u) } }
+    return { st, giro: (oggi, adesso) => ricontrolla({ rete: spia, db, oggi, adesso: Date.parse(adesso) }) }
+  }
+  const isc = () => [{ id: 'i1', atleta_id: 'a1', distanza: 100, stile: 'Stile libero', societa: 'Squadra Uno', stato: 'confermata', data: '2026-12-05', orario: '15:00' }]
+  it('la mattina rilegge e dice se cambia; il pomeriggio e il giorno dopo no', async () => {
+    const { st, giro } = finto({ ricontrollato_il: '2026-12-04T18:00:00Z' }, isc())
+    await giro('2026-12-05', '2026-12-05T13:00:00Z') // le 14 a Roma
+    await giro('2026-12-06', '2026-12-06T05:30:00Z')
+    expect(st.letti).toBe(0)
+    await giro('2026-12-05', '2026-12-05T05:23:00Z') // le 6:23
+    expect(st.avvisi[0].testo).toMatch(/15:00 → 15:30/)
+  })
+  it('gara tolta dal coach: segna comunque il giro, senza avvisi', async () => {
+    const { st, giro } = finto({}, null)
+    await giro('2026-12-04', '2026-12-04T08:00:00Z')
+    expect(st.part.ricontrollato_il).toBe('2026-12-04T08:00:00.000Z')
+    expect(st.avvisi).toHaveLength(0)
+  })
+})
+
 describe('titoli tagliati e con la data', () => {
   const com = (titolo, nome) => ({ titolo, data: '2026-12-01', sezioni: { Programmi: [{ nome: 'Lodi', url: 'x' }] }, documento: { nome, url: 'y' } })
   const lunghe = com('27-79 Linee Guida Distanze Lunghe Categoria 8 Dice', '27-79 Linee Guida Distanze Lunghe Categoria 8 Dicembre 2026')

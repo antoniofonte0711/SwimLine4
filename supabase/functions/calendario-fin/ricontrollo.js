@@ -1,4 +1,4 @@
-// Il giorno prima di ogni giornata di gara si rileggono i programmi FIN: se orari, tempi, piscina o gare sono
+// Il giorno prima di ogni giornata di gara, e la mattina stessa, si rileggono i programmi FIN: se orari, tempi, piscina o gare sono
 // cambiati si aggiornano le gare nell'app e si avvisa il coach. Se non è cambiato niente non si disturba nessuno.
 // Prudenze: si confronta con quello che diceva il programma (le correzioni a mano del coach restano finché la FIN
 // non cambia); una gara che ha già il tempo non si tocca; una gara sparita dal programma non si cancella: si segnala.
@@ -7,7 +7,10 @@ import { titoloIntero } from './planning.js'
 import { cercaComunicato, leggiProgrammi, somiglianza } from './programmi.js'
 import { COMUNICATI, lettoreDocumenti, riassunto, righeIscrizioni } from './lavoro.js'
 
-const OGNI_ORE = 4
+// quanto deve essere vecchio l'ultimo ricontrollo per rifarlo (un po' meno di 4 e 3 ore: il database chiama a ore fisse)
+const ORE_VIGILIA = 3.8
+const ORE_MATTINA = 2.8
+const oraRoma = (ms) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' }).format(ms))
 const piuGiorni = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
 const base = (r) => [r.atleta_id, Number(r.distanza), r.stile].join('|')
 const gg = (d) => (d ? d.split('-').reverse().slice(0, 2).join('/') : '?')
@@ -47,8 +50,16 @@ export async function ricontrolla({ rete, db, oggi, soloProva = false, adesso = 
   if (!caricate.length) return { controllate: [] }
   const eventi = await db.eventiDeiGruppi([...new Set(caricate.map((a) => a.gruppo))])
   const domani = piuGiorni(oggi, 1)
-  const daFare = caricate.filter((a) => eventi.some((e) => e.gruppo === a.gruppo && e.data === domani)
-    && !(a.ricontrollato_il && adesso - Date.parse(a.ricontrollato_il) < OGNI_ORE * 3600000))
+  const ora = oraRoma(adesso)
+  const mattina = ora >= 6 && ora < 12
+  const gareIl = (a, giorno) => eventi.some((e) => e.gruppo === a.gruppo && e.data === giorno)
+  const daFare = caricate.flatMap((a) => {
+    const stamattina = mattina && gareIl(a, oggi)
+    if (!stamattina && !gareIl(a, domani)) return []
+    const soglia = (stamattina ? ORE_MATTINA : ORE_VIGILIA) * 3600000
+    if (a.ricontrollato_il && adesso - Date.parse(a.ricontrollato_il) < soglia) return []
+    return [{ ...a, quando: stamattina ? 'oggi' : 'domani' }]
+  })
   if (!daFare.length) return { controllate: [] }
 
   const comunicati = leggiComunicati((await rete.testo(COMUNICATI)).testo)
@@ -60,12 +71,18 @@ export async function ricontrolla({ rete, db, oggi, soloProva = false, adesso = 
     try {
       const salvate = (await db.manifestazioniDi(a.squadra_id, a.gruppo))
         .flatMap((m) => m.iscrizioni.map((i) => ({ ...i, citta: m.citta })))
-      if (!salvate.length) continue // il coach l'ha eliminata: non si rimette niente
+      if (!salvate.length) { // il coach l'ha eliminata: non si rimette niente (ma il giro è fatto)
+        if (!soloProva) await db.aggiornaPartecipazione(a, { ricontrollato_il: new Date(adesso).toISOString() })
+        continue
+      }
       const trovato = await cercaComunicato(comunicati, man, leggi)
       const letto = trovato?.com ? await leggiProgrammi(trovato.com, man, await db.atletiSquadra(a.squadra_id), leggi) : null
-      const rotti = letto ? letto.rotti : ['comunicato non più trovato']
+      const rotti = letto ? letto.rotti : ['i programmi (sulla pagina FIN non li trovo più)']
       const nuove = (letto?.perCitta || []).flatMap((c) => righeIscrizioni(c.trovati).map((r) => ({ ...r, citta: c.citta, _c: c })))
-      const diff = confronta(salvate, nuove, letto?.lette || [])
+      const tutto = confronta(salvate, nuove, letto?.lette || [])
+      // le giornate già passate non interessano più
+      const ancora = (r) => !r.data || r.data >= oggi
+      const diff = { cambiate: tutto.cambiate.filter((c) => ancora(c.s)), aggiunte: tutto.aggiunte.filter(ancora), sparite: tutto.sparite.filter(ancora) }
       const atleti = new Map((await db.atletiSquadra(a.squadra_id)).map((p) => [p.id, p]))
       const chi = (r) => `${atleti.get(r.atleta_id)?.cognome?.trim() || r.nome_fin} ${r.distanza} ${String(r.stile).toLowerCase()}`
       const righe = []
@@ -95,7 +112,7 @@ export async function ricontrolla({ rete, db, oggi, soloProva = false, adesso = 
       }
       if (rotti.length && nuovoAvviso) {
         const avviso = { titolo: 'Gare FIN: ricontrollo non riuscito',
-          testo: `${man.nome}: la gara è domani e non riesco a rileggere ${rotti.join(', ')}. Controlla gli orari sul sito FIN.`,
+          testo: `${man.nome}: la gara è ${a.quando} e non riesco a rileggere ${rotti.join(', ')}. Controlla gli orari sul sito FIN.`,
           chiave: `gare_fin_ricontrollo:${a.squadra_id}:${a.gruppo}:${oggi}` }
         await db.avvisaCoach(a.squadra_id, avviso)
         await db.avvisaAdmin(avviso)
