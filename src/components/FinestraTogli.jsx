@@ -44,7 +44,8 @@ export default function FinestraTogli({ nome, squadra, chiediTempi, onTogli, onC
           <>
             <p className="text-sm text-slate-600 mt-2">
               Se li cancelli, di <b className="text-abisso">{nome}</b> spariscono <b className="text-red-600">per sempre</b>: tempi,
-              gare (anche quelle future), presenze, punti e premi. I video restano.
+              gare (anche quelle future, con i riscaldamenti), allenamenti extra, presenze, punti e premi.
+              I file dei video restano in archivio.
             </p>
             <div className="mt-5 space-y-2">
               <button type="button" ref={prudente} onClick={() => onTogli(false)} className={`${tasto} bg-blue-600 text-white`}>No, tienili</button>

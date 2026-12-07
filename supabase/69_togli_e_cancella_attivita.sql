@@ -3,7 +3,8 @@
 -- Il coach (primo o secondo, o l'admin) sceglie: tenere i dati (togli_da_squadra, come prima)
 -- oppure cancellarli (questa funzione). La cancellazione è definitiva.
 -- Si cancellano: tempi di allenamento, gare (anche future) e i commenti sotto, iscrizioni FIN, riscaldamenti,
--- presenze, allenamenti extra, punti e premi. Restano: account, profilo, documenti, genitori collegati, video.
+-- presenze, allenamenti extra, punti e premi. Restano: account, profilo, documenti, genitori collegati e i file dei video
+-- (restano in archivio, ma con i tempi cancellati nell'app non compaiono più).
 -- Vale solo per chi in questo momento è nella squadra indicata; mai per un coach o un genitore.
 -- I dati di un admin li cancella solo un admin.
 -- Si può rieseguire.
