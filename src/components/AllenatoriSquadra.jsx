@@ -105,7 +105,7 @@ export default function AllenatoriSquadra() {
     <section className={CARD} aria-label="Allenatori della squadra">
       <p className="font-display text-xl font-extrabold text-abisso">Allenatori</p>
       <p className="text-sm text-slate-500 mb-3">
-        Più coach nella stessa squadra: vedono e modificano tutto come te. Il primo coach approva gli altri e ha l'ultima parola.
+        Più coach nella stessa squadra: vedono e modificano tutto come te. Il primo coach approva gli altri, ha l'ultima parola ed è l'unico che, togliendo un atleta, può cancellare tutti i suoi dati in una volta.
       </p>
 
       {approvati.map((c) => (

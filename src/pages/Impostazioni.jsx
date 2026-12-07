@@ -60,6 +60,8 @@ function CosaVedonoGliAtleti({ squadra }) {
 export default function Impostazioni() {
   const { user, adminReale } = useAuth()
   const { squadra, pronto } = useMiaSquadra()
+  // cancellare i dati di un atleta spetta solo al primo coach e all'admin (migrazione 70)
+  const puoCancellare = adminReale || squadra?.coach_id === user.id
   const [membri, setMembri] = useState([])
   const [cerca, setCerca] = useState('')
   const [risultati, setRisultati] = useState(null)
@@ -200,7 +202,7 @@ export default function Impostazioni() {
 
             <div className="bg-white rounded-3xl p-5 shadow-card">
               <p className="font-bold mb-1">Persone in {squadra.nome}</p>
-              <p className="text-xs text-slate-500 mb-2">{membri.length} {membri.length === 1 ? 'persona' : 'persone'}. Togliendo un atleta scegli se tenere o cancellare i suoi tempi.</p>
+              <p className="text-xs text-slate-500 mb-2">{membri.length} {membri.length === 1 ? 'persona' : 'persone'}. {puoCancellare ? 'Togliendo un atleta scegli se tenere o cancellare i suoi tempi.' : 'Togliendo qualcuno dalla squadra i suoi tempi restano salvati.'}</p>
               {membri.length === 0 && <p className="text-sm text-slate-500 py-3">Nessuno in squadra per ora.</p>}
               {membri.map((p, i) => (
                 <div key={p.id} className={`flex items-center justify-between gap-3 py-3 ${i ? 'border-t border-gray-100' : ''}`}>
@@ -219,7 +221,7 @@ export default function Impostazioni() {
             </div>
             {daTogliere && (
               <FinestraTogli nome={`${daTogliere.nome} ${daTogliere.cognome || ''}`.trim()} squadra={squadra.nome}
-                chiediTempi={daTogliere.role === 'atleta' || (daTogliere.role === 'admin' && adminReale)}
+                chiediTempi={puoCancellare && (daTogliere.role === 'atleta' || (daTogliere.role === 'admin' && adminReale))}
                 onTogli={(cancella) => togli(daTogliere, cancella)} onChiudi={chiudiTogli} />
             )}
           </>

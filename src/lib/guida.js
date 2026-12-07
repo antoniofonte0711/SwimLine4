@@ -361,7 +361,7 @@ export const GUIDA = [
       ['Cerca', 'Scrivi almeno 2 lettere del nome o del cognome, oppure l\'email esatta.'],
       ['Aggiungi', 'Mette la persona in squadra (riceve una notifica).'],
       ['Invia richiesta', 'Per un account admin: entra solo se accetta.'],
-      ['Togli', 'Toglie la persona dalla squadra, dopo una conferma. Per un atleta chiede anche se cancellare per sempre tempi, gare, presenze e punti.'],
+      ['Togli', 'Toglie la persona dalla squadra, dopo una conferma. Per un atleta, al primo coach chiede anche se cancellare per sempre tempi, gare, presenze e punti.'],
     ],
   },
 

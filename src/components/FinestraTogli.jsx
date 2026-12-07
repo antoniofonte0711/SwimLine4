@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-// "Togli" in Impostazioni: prima "vuoi togliere?", poi (solo per un atleta) "vuoi cancellare anche i tempi?".
+// "Togli" in Impostazioni: prima "vuoi togliere?", poi (solo per un atleta, e solo al primo coach o all'admin)
+// "vuoi cancellare anche i tempi?".
 // Chiudere la finestra (No, Annulla, Esc, tocco fuori) non cambia niente.
 export default function FinestraTogli({ nome, squadra, chiediTempi, onTogli, onChiudi }) {
   const [passo, setPasso] = useState(1)
@@ -34,7 +35,7 @@ export default function FinestraTogli({ nome, squadra, chiediTempi, onTogli, onC
         </h2>
         {passo === 1 ? (
           <>
-            <p className="text-sm text-slate-600 mt-2">Squadra {squadra}</p>
+            <p className="text-sm text-slate-600 mt-2">Squadra {squadra}{!chiediTempi && '. I suoi dati restano salvati.'}</p>
             <div className="mt-5 space-y-2">
               <button type="button" onClick={si} className={`${tasto} bg-blue-600 text-white`}>Sì</button>
               <button type="button" ref={prudente} onClick={onChiudi} className={`${tasto} bg-slate-100 text-slate-700`}>No</button>
