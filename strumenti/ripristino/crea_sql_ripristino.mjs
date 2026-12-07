@@ -19,7 +19,7 @@ const ORDINE = ['societa', 'squadre', 'profiles', 'registro_modifiche', 'imposta
   'allenamenti_squadra', 'presenze', 'allenamenti', 'gare', 'punti_movimenti', 'premi_atleta', 'genitori_figli',
   'incoraggiamenti', 'notifiche', 'atleta_riferimenti', 'richieste_squadra', 'segnalazioni', 'accessi_admin',
   'tipi_lavoro', 'tipi_lavoro_squadra', 'video', 'errori_app', 'allenamenti_extra', 'punti_voci', 'premi_proposte',
-  'riscaldamenti', 'manifestazioni_fin', 'iscrizioni_fin', 'gare_commenti']
+  'riscaldamenti', 'manifestazioni_fin', 'iscrizioni_fin', 'gare_commenti', 'gare_squadra']
 const tabelle = ORDINE.filter((t) => Array.isArray(copia[t]) && copia[t].length > 0)
 const sconosciute = Object.keys(copia).filter((k) => Array.isArray(copia[k]) && !ORDINE.includes(k) && k !== 'utenti_auth')
 if (sconosciute.length) console.error('Attenzione, tabelle non previste (saltate):', sconosciute.join(', '))

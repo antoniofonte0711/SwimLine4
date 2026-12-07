@@ -17,6 +17,7 @@ import RichiesteSquadra from '../components/RichiesteSquadra'
 import DomandeIngresso from '../components/DomandeIngresso'
 import VistaOrgoglio from '../components/VistaOrgoglio'
 import { GareFinDelGiorno } from '../components/GareInArrivo'
+import { GareSquadraDelGiorno } from '../components/GareSquadra'
 import AttesaCoach from '../components/AttesaCoach'
 import { RichiesteCoach } from '../components/AllenatoriSquadra'
 import { useRegole } from '../lib/regole'
@@ -457,6 +458,7 @@ function HomeCoach() {
             <DomandeIngresso squadra={squadra} />
             <ProposteFuoriPiano squadra={squadra} />
             <GareFinDelGiorno squadra={squadra} giorno={giorno} />
+            <GareSquadraDelGiorno squadra={squadra} giorno={giorno} />
             <OggiCoach key={giorno + avviso} squadra={squadra} giorno={giorno} settimana={settimana} avviso={avviso}
               onScrivi={() => { setAvviso(''); setScrivi(true); window.scrollTo(0, 0) }}
               onSpostato={(g, msg) => { setGiorno(g); setAvviso(msg); window.scrollTo(0, 0) }} />

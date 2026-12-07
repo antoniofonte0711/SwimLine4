@@ -107,7 +107,7 @@ export function NotificheApp({ dati }) {
 const TABELLE_COPIA = ['societa', 'squadre', 'profiles', 'registro_modifiche', 'allenamenti_squadra', 'presenze', 'allenamenti', 'gare', 'punti_movimenti',
   'punti_config', 'premi_catalogo', 'premi_atleta', 'genitori_figli', 'incoraggiamenti', 'notifiche', 'atleta_riferimenti',
   'richieste_squadra', 'segnalazioni', 'accessi_admin', 'tipi_lavoro', 'tipi_lavoro_squadra', 'impostazioni_app', 'impostazioni_squadra', 'allenamenti_extra',
-  'punti_voci', 'riscaldamenti', 'manifestazioni_fin', 'iscrizioni_fin', 'gare_commenti']
+  'punti_voci', 'riscaldamenti', 'manifestazioni_fin', 'iscrizioni_fin', 'gare_commenti', 'gare_squadra']
 
 export function Sicurezza() {
   const [stato, setStato] = useState('')

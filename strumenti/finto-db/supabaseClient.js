@@ -89,6 +89,11 @@ const UTENTI = {
     ev(50, '5°Laus Christmas Cup', '5lauschristmascup', 19, 'Lodi', 'FAUSTINA SPORTING CLUB', { livello: 'societa' }),
     ev(60, 'Criteria Nazionali Giovanili', 'criterianazionaligiovanili', 107, 'Riccione', 'STADIO DEL NUOTO', { regione: null, livello: 'nazionale', vasca: 50 }),
   ]
+  // migrazione 67: gare UISP della squadra
+  tabelle.gare_squadra = [
+    { id: 'u1', squadra_id: tabelle.squadre[0]?.id, data: g(8), ente: 'UISP', nome: '2ª Giornata Gare UISP', luogo: 'Monza', nota: 'Esclusi partecipanti Distanze Speciali' },
+    { id: 'u2', squadra_id: tabelle.squadre[0]?.id, data: g(40), ente: 'UISP', nome: '4ª Giornata Gare UISP', luogo: null, nota: null },
+  ]
   tabelle.partecipazioni_fin = [{ squadra_id: tabelle.squadre[0]?.id, gruppo: `distanzelunghecategoria|${g(8)}`, partecipa: true, stato: 'in_attesa_programma' }]
   tabelle.profiles.push({ id: 'coach-attesa', nome: 'Coach', cognome: 'Attesa', role: 'coach_in_attesa', squadra_id: null })
   tabelle.coach_squadra = [{ squadra_id: tabelle.squadre.find((s) => s.coach_id === '354b286b-f344-4717-95c4-b698863bd3b2')?.id, coach_id: 'vice-finto', nome: 'Laura', cognome: 'Vice', stato: 'in_attesa' }]

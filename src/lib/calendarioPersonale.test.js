@@ -48,3 +48,15 @@ describe('calendario personale', () => {
     expect(c.google).toContain(encodeURIComponent(c.apple))
   })
 })
+
+describe('gare non FIN nel calendario del coach', () => {
+  it('quadratino UISP, anche insieme a una gara FIN e prima dei lavori', () => {
+    const e = etichettePerData(
+      [{ data: '2027-01-17', pubblicato: true, categorie: ['A2'] }],
+      [], { '2027-01-17': 'si' },
+      [{ data: '2027-01-17', ente: 'UISP' }, { data: '2027-02-21', ente: 'UISP' }],
+    )
+    expect(e['2027-01-17'].map((x) => x.testo)).toEqual(['Gara', 'UISP', 'A2'])
+    expect(e['2027-02-21'].map((x) => x.testo)).toEqual(['UISP'])
+  })
+})

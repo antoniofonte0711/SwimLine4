@@ -48,11 +48,13 @@ export function useEtichette(squadraId, da, a) {
         supabase.from('profiles').select('id').in('role', ['atleta', 'admin']).eq('squadra_id', squadraId).is('eliminato_il', null),
       ])
       const ids = (atleti || []).map((x) => x.id)
-      const [{ data: gare }, fin] = await Promise.all([
+      const [{ data: gare }, fin, { data: altre }] = await Promise.all([
         ids.length ? supabase.from('gare').select('data_gara').in('atleta_id', ids).gte('data_gara', da).lte('data_gara', a) : { data: [] },
         giorniFin(squadraId, da, a),
+        // gare non FIN (UISP, migrazione 67)
+        supabase.from('gare_squadra').select('data, ente').eq('squadra_id', squadraId).gte('data', da).lte('data', a),
       ])
-      if (attivo) setDati(etichettePerData(piani || [], gare || [], fin))
+      if (attivo) setDati(etichettePerData(piani || [], gare || [], fin, altre || []))
     }
     carica()
     return () => { attivo = false }

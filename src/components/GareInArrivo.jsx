@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { dataLocale } from '../lib/lavori'
 import ScriviSupporto from './ScriviSupporto'
+import GareSquadra from './GareSquadra'
 import { REGIONI, REGIONI_AUTOMATICHE, SE_NON_VA, frasePartecipazione, manifestazioni } from '../lib/fin/calendario'
 
 // Coach, Gare › Gare FIN: le prossime gare del calendario FIN della regione della squadra.
@@ -192,6 +193,7 @@ export default function GareInArrivo({ squadra, onCambiate }) {
           {trofei.map((m) => <Manifestazione key={m.gruppo} m={m} oggi={oggi} invio={invio === m.gruppo} onRispondi={rispondi} />)}
         </details>
       )}
+      <GareSquadra squadraId={squadra.id} />
       {ultimo && (
         <p className="text-[11px] text-slate-400 mt-2 text-center">
           Calendario FIN controllato {new Date(ultimo).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
