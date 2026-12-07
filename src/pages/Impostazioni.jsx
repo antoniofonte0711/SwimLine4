@@ -5,6 +5,7 @@ import AppShell from '../components/AppShell'
 import { SenzaSquadra } from '../components/PianoCard'
 import { useMiaSquadra } from '../lib/pianoSquadra'
 import DomandeIngresso from '../components/DomandeIngresso'
+import FinestraTogli from '../components/FinestraTogli'
 import { useRegole, ricaricaRegole } from '../lib/regole'
 import { ordinaPersone } from '../lib/persone'
 
@@ -65,6 +66,8 @@ export default function Impostazioni() {
   const [errore, setErrore] = useState('')
   const [ok, setOk] = useState('')
   const [invio, setInvio] = useState('')
+  const [daTogliere, setDaTogliere] = useState(null)
+  const chiudiTogli = useCallback(() => setDaTogliere(null), [])
 
   const caricaMembri = useCallback(async () => {
     const { data } = await supabase.from('profiles').select('id, nome, cognome, role')
@@ -116,15 +119,20 @@ export default function Impostazioni() {
     setRisultati((r) => r?.map((x) => (x.id === p.id ? { ...x, richiesta_in_attesa: true } : x)))
   }
 
-  async function togli(p) {
-    if (!window.confirm(`Togliere ${p.nome} ${p.cognome || ''} dalla squadra ${squadra.nome}? I suoi tempi restano salvati.`)) return
+  async function togli(p, cancella) {
+    setDaTogliere(null)
     setErrore('')
     setOk('')
     setInvio(p.id)
-    const { error } = await supabase.rpc('togli_da_squadra', { p_persona: p.id })
+    const { error } = cancella
+      ? await supabase.rpc('togli_e_cancella_attivita', { p_persona: p.id, p_squadra: squadra.id })
+      : await supabase.rpc('togli_da_squadra', { p_persona: p.id })
     setInvio('')
-    if (error) return setErrore(messaggio(error))
-    setOk(`${p.nome} ${p.cognome || ''} non è più nella squadra.`)
+    if (error) {
+      return setErrore(cancella && /schema cache|does not exist/i.test(error.message)
+        ? 'Manca un aggiornamento del database (migrazione 69): non ho tolto né cancellato niente.' : messaggio(error))
+    }
+    setOk(`${p.nome} ${p.cognome || ''} non è più nella squadra.${cancella ? ' Tempi, gare, presenze e punti sono stati cancellati.' : ''}`)
     setRisultati((r) => r?.map((x) => (x.id === p.id ? { ...x, squadra_id: null, squadra_nome: null } : x)))
     caricaMembri()
   }
@@ -192,7 +200,7 @@ export default function Impostazioni() {
 
             <div className="bg-white rounded-3xl p-5 shadow-card">
               <p className="font-bold mb-1">Persone in {squadra.nome}</p>
-              <p className="text-xs text-slate-500 mb-2">{membri.length} {membri.length === 1 ? 'persona' : 'persone'}. Togliendo qualcuno dalla squadra i suoi tempi restano salvati.</p>
+              <p className="text-xs text-slate-500 mb-2">{membri.length} {membri.length === 1 ? 'persona' : 'persone'}. Togliendo un atleta scegli se tenere o cancellare i suoi tempi.</p>
               {membri.length === 0 && <p className="text-sm text-slate-500 py-3">Nessuno in squadra per ora.</p>}
               {membri.map((p, i) => (
                 <div key={p.id} className={`flex items-center justify-between gap-3 py-3 ${i ? 'border-t border-gray-100' : ''}`}>
@@ -201,7 +209,7 @@ export default function Impostazioni() {
                     <p className="text-xs text-slate-500">{RUOLI[p.role] || p.role}</p>
                   </div>
                   {p.role !== 'coach' && (
-                    <button onClick={() => togli(p)} disabled={invio === p.id}
+                    <button onClick={() => setDaTogliere(p)} disabled={invio === p.id}
                       className="text-sm font-semibold text-red-600 disabled:opacity-60 px-3 min-h-[44px] shrink-0">
                       {invio === p.id ? '…' : 'Togli'}
                     </button>
@@ -209,6 +217,11 @@ export default function Impostazioni() {
                 </div>
               ))}
             </div>
+            {daTogliere && (
+              <FinestraTogli nome={`${daTogliere.nome} ${daTogliere.cognome || ''}`.trim()} squadra={squadra.nome}
+                chiediTempi={daTogliere.role === 'atleta' || (daTogliere.role === 'admin' && adminReale)}
+                onTogli={(cancella) => togli(daTogliere, cancella)} onChiudi={chiudiTogli} />
+            )}
           </>
         )}
     </AppShell>

@@ -313,6 +313,14 @@ const RPC = {
         squadra_nome: p.squadra_id === p_squadra ? 'questa' : p.squadra_id ? "un'altra squadra" : null, richiesta_in_attesa: false }))
   },
   chiedi_ingresso() { return 'invitato' },
+  togli_da_squadra({ p_persona }) { const p = tabelle.profiles.find((x) => x.id === p_persona); if (p) p.squadra_id = null },
+  // migrazione 69 (i permessi veri si provano sul database)
+  togli_e_cancella_attivita({ p_persona }) {
+    for (const t of ['iscrizioni_fin', 'gare', 'allenamenti', 'allenamenti_extra', 'presenze', 'riscaldamenti', 'premi_proposte', 'premi_atleta', 'punti_movimenti']) {
+      if (tabelle[t]) tabelle[t] = tabelle[t].filter((r) => r.atleta_id !== p_persona)
+    }
+    RPC.togli_da_squadra({ p_persona })
+  },
   admin_cambia_ruolo({ p_persona, p_ruolo }) { const p = tabelle.profiles.find((x) => x.id === p_persona); if (p) p.role = p_ruolo },
   admin_imposta_coach({ p_squadra, p_coach }) {
     if (p_coach) {
