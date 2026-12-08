@@ -10,7 +10,7 @@ import { contaAllenamenti, DettaglioSquadra, ElencoSquadre, useDatiSquadre } fro
 import { AttivitaUtenti, CoachDaApprovare, RegistroAccessi, TuttiUtenti } from '../components/admin/AdminUtenti'
 import { FunzioniApp, NotificheApp, Sicurezza } from '../components/admin/AdminImpostazioni'
 import { Numero, plurale, Scheda, Scheletro } from '../components/admin/ui'
-import { Marchio } from '../components/Logo'
+import { Marchio, Scritta } from '../components/Logo'
 
 const MENU = [
   ['squadre', 'Società e gruppi', 'onde'],
@@ -92,7 +92,7 @@ export default function AdminPanel() {
         <button type="button" onClick={() => vai('squadre')} aria-label="SwimLine4 Pannello, pagina iniziale"
           className="flex items-center gap-3 font-display text-[22px] font-extrabold text-left">
           <Marchio className="w-11 h-11" />
-          <span>Swim<b className="text-blue-600">Line4</b> Pannello</span>
+          <Scritta className="h-6" fondo /><span>Pannello</span>
         </button>
         <div className="flex items-center gap-2">
           <span className="hidden sm:inline text-[15px] font-semibold text-slate-600 mr-1">{profile?.nome} {profile?.cognome} · {user?.email}</span>

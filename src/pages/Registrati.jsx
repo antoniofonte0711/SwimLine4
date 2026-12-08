@@ -17,7 +17,7 @@ const DESCRIZIONE_PS = { Dorso: 'sulla schiena', Rana: 'gambe a rana', Farfalla:
 import { VERSIONE_INFORMATIVA } from '../lib/privacy'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 import { registraErrore } from '../lib/registroErrori'
-import { Marchio } from '../components/Logo'
+import { Marchio, Scritta } from '../components/Logo'
 
 export default function Registrati() {
   const [nome, setNome] = useState('')
@@ -174,7 +174,7 @@ export default function Registrati() {
         <div className="flex justify-center mb-4">
           <Marchio className="w-16 h-16 shadow-md" />
         </div>
-        <h1 className="font-display text-[28px] font-extrabold text-abisso mb-1 text-center">SwimLine4</h1>
+        <h1 className="flex justify-center mb-2"><Scritta className="h-9" fondo /></h1>
         <p className="text-sm text-slate-500 text-center mb-6">Crea il tuo account</p>
 
         <label className="block text-sm font-semibold text-slate-600 mb-1">Nome</label>

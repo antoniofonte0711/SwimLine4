@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { INIZIO, premi, schermo } from '../lib/calcolatrice'
-import { Marchio } from './Logo'
+import { Marchio, Scritta } from './Logo'
 
 // L'ultimo conto resta sul telefono, come sulla calcolatrice (non va nella banca dati)
 const MEMORIA = 'swimline4-calcolatrice'
@@ -145,7 +145,7 @@ export default function Calcolatrice({ onChiudi }) {
             <Marchio className="w-9 h-9 shadow-[0_4px_12px_rgba(4,26,77,0.35)]" />
             <div className="leading-tight min-w-0">
               <p className="font-display text-[17px] font-bold">Calcolatrice tempi</p>
-              <p className="text-[12px] font-semibold text-[rgba(255,255,255,0.75)]">SwimLine4</p>
+              <Scritta className="h-3.5 mt-0.5" />
             </div>
           </div>
           <button ref={chiudi} type="button" onClick={onChiudi} aria-label="Chiudi la calcolatrice"

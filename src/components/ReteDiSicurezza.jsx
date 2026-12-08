@@ -1,6 +1,6 @@
 import { Component } from 'react'
 import { registraErrore } from '../lib/registroErrori'
-import { Marchio } from './Logo'
+import { Marchio, Scritta } from './Logo'
 
 // Se una pagina va in errore, invece dello schermo bianco: un messaggio chiaro e due tasti.
 // L'errore arriva all'admin da solo.
@@ -21,7 +21,7 @@ export default class ReteDiSicurezza extends Component {
       <div role="alert" className="min-h-screen flex items-center justify-center p-6 bg-[#0a3fbf]">
         <div className="bg-white rounded-[28px] p-7 max-w-sm w-full text-center shadow-[0_24px_60px_rgba(4,26,77,0.35)]">
           <p className="font-display text-lg font-extrabold text-abisso flex items-center justify-center gap-2">
-            <Marchio className="w-8 h-8" /><span>Swim<span className="font-semibold text-blue-500">Line4</span></span>
+            <Marchio className="w-8 h-8" /><Scritta className="h-5" fondo />
           </p>
           <p className="font-display text-2xl font-extrabold text-abisso mt-3 mb-2">Ops, un tuffo andato male!</p>
           <p className="text-[15px] text-slate-600 mb-5">

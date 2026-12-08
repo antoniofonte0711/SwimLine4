@@ -7,7 +7,7 @@ import InputPassword from '../components/InputPassword'
 import ControllaEmail from '../components/ControllaEmail'
 import { erroreAuth } from '../lib/erroriAuth'
 import { registraErrore } from '../lib/registroErrori'
-import { Marchio } from '../components/Logo'
+import { Marchio, Scritta } from '../components/Logo'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -67,7 +67,7 @@ export default function Login() {
         <div className="flex justify-center mb-4">
           <Marchio className="w-16 h-16 shadow-md" />
         </div>
-        <h1 className="font-display text-[28px] font-extrabold text-abisso mb-1 text-center">SwimLine4</h1>
+        <h1 className="flex justify-center mb-2"><Scritta className="h-9" fondo /></h1>
         <p className="text-sm text-slate-500 text-center mb-6">Bentornato, accedi al tuo account</p>
 
         <label className="block text-sm font-semibold text-slate-600 mb-1">Email</label>
