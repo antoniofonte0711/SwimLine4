@@ -1,6 +1,7 @@
 // Dati inventati, con la forma di quelli del sito nuoto.ficr.it
 import { describe, expect, it } from 'vitest'
 import { candidate, cercaRisultati, giorniDi, ripara, stessoNome, tempoApp } from '../../supabase/functions/risultati/ficr'
+import { testoPartenza } from './piazzamento'
 
 const LODI = { Year: 2026, TeamCode: 67, ID: 1, Place: 'Lodi,  Dal 28/11/2026 al 29/11/2026' }
 const ALTRA = { Year: 2026, TeamCode: 67, ID: 2, Place: 'Monza,  Dal 28/11/2026 al 29/11/2026' }
@@ -84,5 +85,33 @@ describe('gara di due giorni scritta come di un giorno solo', () => {
   it('una vecchia nella stessa città non nasconde quella di oggi', () => {
     const oggi = { ID: 3, Place: 'Comune diverso,  Dal 07/12/2026 al 07/12/2026' }
     expect(scelte('2026-12-07', [lodi, oggi])).toEqual([1, 3])
+  })
+})
+
+describe('serie e corsia', () => {
+  // la gara non è ancora partita: c'è solo la lista di partenza
+  const lista = (Place, x = {}) => async (p) => {
+    if (p.includes('schedule')) return [{ Year: 2026, TeamCode: 67, ID: 1, Place: `${Place},  Dal 28/11/2026 al 28/11/2026` }]
+    if (p.includes('allathletes')) return { entrylist: [{ Nome: 'ANNA', Cognome: 'PROVA', Numero: 7 }] }
+    if (p.includes('/atleta/')) return { atleta: { Nome: 'ANNA', Cognome: 'PROVA', Anno: 2012 }, tempi: [riga(null, '', { Corsia: 6, ...x })] }
+    return [{ Categoria: 'AAF', TipoGara: 8, Turno: 7, Data: '28/11/2026', Uff: 'Non Ufficializzato', NumeroBatterie: 16 }]
+  }
+  const scritte = async (Place, g = {}, x) => (await cercaRisultati([gara({ luogo: Place, ...g })], lista(Place, x))).scrivere
+  it('si scrivono prima dell\'ufficialità, e solo quelle', async () => {
+    expect((await scritte('Monza'))[0].cambi).toEqual({ partenza: { serie: 4, serie_totali: 16, corsia: 6 } })
+  })
+  it('a Lodi la corsia si scala di uno, anche con il nome della piscina', async () => {
+    expect((await scritte('Lodi'))[0].cambi.partenza.corsia).toBe(5)
+    expect((await scritte('LODI - FAUSTINA'))[0].cambi.partenza.corsia).toBe(5)
+    expect((await scritte('Lodi', {}, { Corsia: 1 }))[0].cambi.partenza.corsia).toBe(0)
+  })
+  it('già uguali: non si riscrive; cambiate: si aggiorna', async () => {
+    expect(await scritte('Lodi', { partenza: { corsia: 5, serie: 4, serie_totali: 16 } })).toEqual([])
+    expect(await scritte('Lodi', { partenza: { corsia: 5, serie: 3, serie_totali: 16 } })).toHaveLength(1)
+  })
+  it('testo nell\'app, con la corsia 0', () => {
+    expect(testoPartenza({ orario: '09:00', partenza: { serie: 10, serie_totali: 16, corsia: 0 } }))
+      .toEqual(['Serie 10 di 16 · corsia 0', 'Le 09:00 sono l\'inizio della serie 1'])
+    expect(testoPartenza({})).toEqual([])
   })
 })

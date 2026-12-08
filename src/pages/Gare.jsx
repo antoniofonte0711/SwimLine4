@@ -55,7 +55,7 @@ function ProssimeGare({ gare }) {
         righe.sort((a, b) => String(a.orario || '99').localeCompare(String(b.orario || '99')) || (a.ordine ?? 0) - (b.ordine ?? 0))
         const g = righe[0]
         const conOrari = righe.some((r) => r.orario)
-        const prove = righe.map((r) => `${r.distanza} m ${r.stile}${conOrari && r.orario ? ` (${r.orario.slice(0, 5)})` : ''}`).join(', ') + ` · ${testoVasca(vascaDi(righe[0]))}`
+        const prove = righe.map((r) => `${r.distanza} m ${r.stile}${conOrari && r.orario ? ` (${r.orario.slice(0, 5)})` : ''}${r.partenza?.serie ? ` serie ${r.partenza.serie}, corsia ${r.partenza.corsia}` : ''}`).join(', ') + ` · ${testoVasca(vascaDi(righe[0]))}`
         return (
           <div key={g.id} className="bg-white rounded-3xl p-5 mb-2.5">
             <p className="font-display text-xl font-extrabold text-abisso">{g.nome_gara}</p>

@@ -75,8 +75,7 @@ export function candidate(archivio, gara) {
   // prima quelle che dichiarano proprio quel giorno
   vicine.sort((x, y) => Number(gara.data_gara <= y.date[1]) - Number(gara.data_gara <= x.date[1]))
   const citta = solo(String(gara.luogo ?? '').split(/[·,(-]/)[0])
-  // "Lodi, ..." ma anche "LODI - FAUSTINA, ..."
-  const inCitta = citta.length > 2 ? vicine.filter(({ m }) => solo(String(m.Place ?? '').split(/[(,]| - /)[0]) === citta) : []
+  const inCitta = citta.length > 2 ? vicine.filter(({ m }) => cittaDi(m) === citta) : []
   const dichiara = ({ date: [, a] }) => gara.data_gara <= a
   // se nella città nessuna dichiara proprio quel giorno, si guardano anche tutte quelle che lo dichiarano
   const scelte = inCitta.some(dichiara) ? inCitta : [...inCitta, ...vicine.filter((x) => dichiara(x) && !inCitta.includes(x))]
@@ -103,6 +102,28 @@ async function classifica(leggi, chiave, riga, numero) {
   const i = validi.findIndex((r) => r.Numero === numero)
   return i < 0 ? null : { categoria: ripara(riga.DescrCat).trim(), posizione: i + 1, classificati: validi.length }
 }
+
+// La città di una manifestazione: "Lodi, ..." ma anche "LODI - FAUSTINA, ..."
+const cittaDi = (m) => solo(String(m.Place ?? '').split(/[(,]| - /)[0])
+
+// Serie e corsia dalla lista di partenza (escono prima della gara, senza aspettare l'ufficialità).
+// A Lodi le corsie in vasca vanno da 0 a 9 ma il sito le conta da 1 a 10: si toglie uno. Solo a Lodi.
+function partenzaDi(manifestazione, gara, voce, programma) {
+  const scalo = cittaDi(manifestazione) === 'lodi' ? 1 : 0
+  const trovate = new Map()
+  for (const r of voce.tempi || []) {
+    const g = leggiGara(r.DescrGara)
+    if (r.Staffetta || !g || g.distanza !== Number(gara.distanza) || g.stile !== gara.stile) continue
+    const turno = programma.find((p) => p.Categoria === r.Categoria && p.TipoGara === r.TipoGara && p.Turno === r.TipoTurno)
+    if (!turno || dataIso(turno.Data) !== gara.data_gara) continue
+    if (!(r.Batteria > 0) || !Number.isInteger(r.Corsia) || r.Corsia < scalo) continue
+    trovate.set(`${r.Categoria}|${r.TipoTurno}|${r.Batteria}|${r.Corsia}`,
+      { serie: r.Batteria, serie_totali: turno.NumeroBatterie || null, corsia: r.Corsia - scalo })
+  }
+  return trovate.size === 1 ? [...trovate.values()][0] : null // due turni nello stesso giorno: meglio niente
+}
+
+const stessaPartenza = (a, b) => ['serie', 'serie_totali', 'corsia'].every((k) => a?.[k] === b?.[k])
 
 // Cosa scrivere su una gara dell'app, partendo dalle righe dell'atleta in una manifestazione
 async function risultatoDi(leggi, chiave, gara, voce, programma) {
@@ -150,7 +171,7 @@ export function lettore(scarica = fetch) {
   }
 }
 
-// gare: [{ id, data_gara, distanza, stile, luogo, tempo, passaggi, atleta: { nome, cognome, data_nascita } }]
+// gare: [{ id, data_gara, distanza, stile, luogo, tempo, passaggi, partenza, atleta: { nome, cognome, data_nascita } }]
 // Torna { scrivere: [{ id, tempoPrima, cambi }], saltate: [{ id, motivo }] }. Non sovrascrive mai un tempo diverso.
 export async function cercaRisultati(gare, leggi = lettore()) {
   const scrivere = []
@@ -163,6 +184,7 @@ export async function cercaRisultati(gare, leggi = lettore()) {
     if (!anno) { saltate.push({ id: gara.id, motivo: 'manca la data di nascita' }); continue }
     const archivio = await prova(() => leggi(`mpcache-30/get/schedule/${gara.data_gara.slice(0, 4)}/*/*`))
     const trovati = []
+    const partenze = []
     for (const m of candidate(archivio || [], gara)) {
       const chiave = `${m.Year}/${m.TeamCode}/${m.ID}`
       await prova(async () => {
@@ -172,22 +194,30 @@ export async function cercaRisultati(gare, leggi = lettore()) {
           const scheda = await leggi(`mpcache-30/get/atleta/${chiave}/${numero}`)
           if (!scheda?.atleta || scheda.atleta.Anno !== anno || !stessoNome(gara.atleta, scheda.atleta)) continue
           const programma = (await leggi(`mpcache-30/get/program/${chiave}`)) || []
+          const p = partenzaDi(m, gara, scheda, programma)
+          if (p) partenze.push(p)
           const r = await risultatoDi(leggi, chiave, gara, { ...scheda, numero }, programma)
           if (r) trovati.push(r)
         }
       })
     }
-    if (!trovati.length) { saltate.push({ id: gara.id, motivo: 'nessun risultato ufficiale' }); continue }
+    const partenza = partenze.length === 1 && !stessaPartenza(partenze[0], gara.partenza) ? partenze[0] : null
+    // senza risultato da scrivere, serie e corsia si scrivono lo stesso
+    const soloPartenza = () => { if (partenza) scrivere.push({ id: gara.id, tempoPrima: gara.tempo || null, cambi: { partenza } }) }
+    if (!trovati.length) { soloPartenza(); saltate.push({ id: gara.id, motivo: 'nessun risultato ufficiale' }); continue }
     if (trovati.length > 1 || trovati[0].dubbio) {
+      soloPartenza()
       saltate.push({ id: gara.id, motivo: trovati[0].dubbio || 'più atleti o manifestazioni corrispondono' })
       continue
     }
     const { tempo, passaggi, piazzamento } = trovati[0]
     if (gara.tempo && centesimi(gara.tempo) !== centesimi(tempo)) {
+      soloPartenza()
       saltate.push({ id: gara.id, motivo: `nell'app c'è ${gara.tempo}, sul sito ${tempo}` })
       continue
     }
     const cambi = { piazzamento, da_confermare: false }
+    if (partenza) cambi.partenza = partenza
     if (!gara.tempo) cambi.tempo = tempo
     if (!gara.passaggi?.length && passaggi.length) cambi.passaggi = passaggi
     scrivere.push({ id: gara.id, tempoPrima: gara.tempo || null, cambi })

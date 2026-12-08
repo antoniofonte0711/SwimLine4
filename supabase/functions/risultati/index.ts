@@ -1,5 +1,5 @@
 // Edge Function "risultati": mette da sola i tempi ufficiali delle gare presi da nuoto.ficr.it,
-// con passaggi, posto in batteria e posto in classifica. La chiama il database ogni 30 minuti (pg_cron,
+// con passaggi, posto in batteria e posto in classifica; prima della gara anche serie e corsia. La chiama il database ogni 30 minuti (pg_cron,
 // chiama_risultati, migrazione 56) solo se ci sono gare degli ultimi 7 giorni ancora senza piazzamento.
 // POST { interno }                  -> cerca e scrive
 // POST { interno, soloProva: true } -> cerca e dice cosa scriverebbe, senza scrivere
@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   if (!s?.valore || s.valore !== corpo.interno) return risposta({ errore: 'Non autorizzato' }, 403)
 
   const { data: gare, error } = await admin.from('gare')
-    .select('id, data_gara, distanza, stile, luogo, tempo, passaggi, atleta:profiles!gare_atleta_id_fkey(nome, cognome, data_nascita, eliminato_il)')
+    .select('id, data_gara, distanza, stile, luogo, tempo, passaggi, partenza, atleta:profiles!gare_atleta_id_fkey(nome, cognome, data_nascita, eliminato_il)')
     .is('piazzamento', null).gte('data_gara', giorno(7)).lte('data_gara', giorno(0)).limit(200)
   if (error) return risposta({ errore: error.message }, 500)
   // deno-lint-ignore no-explicit-any

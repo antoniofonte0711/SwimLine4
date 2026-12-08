@@ -6,3 +6,12 @@ export function testoPiazzamento(p) {
   if (p.posizione) righe.push(`${p.categoria || 'Classifica'}: ${p.posizione}°${p.classificati ? ` su ${p.classificati}` : ''}`)
   return righe
 }
+
+// "Serie 10 di 16 · corsia 5" (gare.partenza). L'orario della gara è quello della prima serie: va detto.
+export function testoPartenza(g) {
+  const p = g?.partenza
+  if (!p?.serie) return []
+  const righe = [`Serie ${p.serie}${p.serie_totali ? ` di ${p.serie_totali}` : ''} · corsia ${p.corsia}`]
+  if (p.serie > 1 && g.orario && !g.tempo) righe.push(`Le ${g.orario.slice(0, 5)} sono l'inizio della serie 1`)
+  return righe
+}
