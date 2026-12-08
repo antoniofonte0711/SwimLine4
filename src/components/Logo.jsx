@@ -15,9 +15,8 @@ export function LogoCompleto({ className = 'w-full max-w-[340px]' }) {
   )
 }
 
-// La scritta SWIMLINE4 disegnata (bianca e azzurra): sui fondi chiari va dentro una pillola blu notte, altrimenti non si legge.
+// La scritta SWIMLINE4 disegnata (bianca e azzurra, con l'ombra scura attorno): si legge anche sui fondi chiari, senza cornice.
 // Il nome resta "SwimLine4" in testo per lettori di schermo e motori di ricerca (alt).
-export function Scritta({ className = 'h-6', fondo = false }) {
-  const img = <img src="/logo/swimline4-scritta.png" width="640" height="161" alt="SwimLine4" className={`${className} w-auto shrink-0`} />
-  return fondo ? <span className="inline-flex items-center rounded-full bg-abisso px-2.5 py-1 shrink-0">{img}</span> : img
+export function Scritta({ className = 'h-6' }) {
+  return <img src="/logo/swimline4-scritta.png" width="640" height="161" alt="SwimLine4" className={`${className} w-auto shrink-0`} />
 }

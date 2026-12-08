@@ -92,7 +92,7 @@ export default function AdminPanel() {
         <button type="button" onClick={() => vai('squadre')} aria-label="SwimLine4 Pannello, pagina iniziale"
           className="flex items-center gap-3 font-display text-[22px] font-extrabold text-left">
           <Marchio className="w-11 h-11" />
-          <Scritta className="h-6" fondo /><span>Pannello</span>
+          <Scritta className="h-6" /><span>Pannello</span>
         </button>
         <div className="flex items-center gap-2">
           <span className="hidden sm:inline text-[15px] font-semibold text-slate-600 mr-1">{profile?.nome} {profile?.cognome} · {user?.email}</span>

@@ -67,7 +67,7 @@ export default function Login() {
         <div className="flex justify-center mb-4">
           <Marchio className="w-16 h-16 shadow-md" />
         </div>
-        <h1 className="flex justify-center mb-2"><Scritta className="h-9" fondo /></h1>
+        <h1 className="flex justify-center mb-2"><Scritta className="h-12" /></h1>
         <p className="text-sm text-slate-500 text-center mb-6">Bentornato, accedi al tuo account</p>
 
         <label className="block text-sm font-semibold text-slate-600 mb-1">Email</label>
