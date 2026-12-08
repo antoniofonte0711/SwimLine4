@@ -10,7 +10,7 @@ window.__giro = []; window.__giroFinito = false;
   const larghezze = [375, 1280]
   const pagine = ['/dashboard', '/riepilogo', '/funzioni', '/profilo', '/notifiche', '/allenamenti', '/gare', '/storico',
     '/progressi', '/previsioni', '/record', '/squadra', '/calendario', '/punti', '/presenze', '/impostazioni', '/risultati',
-    '/video', '/admin', '/guida', '/privacy', '/lavori']
+    '/video', '/admin', '/guida', '/privacy', '/lavori', '/archivio']
   for (const r of ruoli) {
     localStorage.setItem('mock-utente', r)
     for (const w of larghezze) {

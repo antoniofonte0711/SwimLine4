@@ -342,13 +342,13 @@ function PuntiCoach() {
                 <label className="flex items-center gap-3 mt-2 text-xs font-semibold text-slate-600">
                   <span className="w-20 shrink-0">Probabilità</span>
                   <input type="range" min="1" max="10" value={p.peso} disabled={!p.attivo} {...cursore(p.id, 'peso')}
-                    className="flex-1 accent-blue-600" aria-label={`Probabilità di ${p.nome}`} />
+                    className="flex-1 h-6 accent-blue-600" aria-label={`Probabilità di ${p.nome}`} />
                   <span className="w-12 text-right font-display text-base font-extrabold text-blue-600">{perc}%</span>
                 </label>
                 <label className="flex items-center gap-3 mt-1 text-xs font-semibold text-slate-600">
                   <span className="w-20 shrink-0">Costo</span>
                   <input type="range" min={costoMinimo(soglia)} max={soglia} step="10" value={costoDi(p, soglia)} disabled={!p.attivo}
-                    {...cursore(p.id, 'costo')} className="flex-1 accent-amber-500" aria-label={`Costo di ${p.nome}`} />
+                    {...cursore(p.id, 'costo')} className="flex-1 h-6 accent-amber-500" aria-label={`Costo di ${p.nome}`} />
                   <span className="w-12 text-right font-display text-base font-extrabold text-amber-600">{costoDi(p, soglia)}</span>
                 </label>
               </li>
