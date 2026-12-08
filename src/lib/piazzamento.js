@@ -12,6 +12,6 @@ export function testoPartenza(g) {
   const p = g?.partenza
   if (!p?.serie) return []
   const righe = [`Serie ${p.serie}${p.serie_totali ? ` di ${p.serie_totali}` : ''} · corsia ${p.corsia}`]
-  if (p.serie > 1 && g.orario && !g.tempo) righe.push(`Le ${g.orario.slice(0, 5)} sono l'inizio della serie 1`)
+  if (p.serie > 1 && g.orario && !g.tempo) righe.push(`Le ${g.orario.slice(0, 5)} sono l'inizio della gara, non di questa serie`)
   return righe
 }

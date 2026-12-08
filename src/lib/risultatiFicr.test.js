@@ -111,7 +111,7 @@ describe('serie e corsia', () => {
   })
   it('testo nell\'app, con la corsia 0', () => {
     expect(testoPartenza({ orario: '09:00', partenza: { serie: 10, serie_totali: 16, corsia: 0 } }))
-      .toEqual(['Serie 10 di 16 · corsia 0', 'Le 09:00 sono l\'inizio della serie 1'])
+      .toEqual(['Serie 10 di 16 · corsia 0', 'Le 09:00 sono l\'inizio della gara, non di questa serie'])
     expect(testoPartenza({})).toEqual([])
   })
 })
