@@ -510,7 +510,7 @@ function CampoGiri({ giri, annulli, onGiri }) {
       <div className="flex gap-1">
         <button onClick={() => onGiri(giri - 1)} disabled={giri <= 1} aria-label="Togli un giro" className={tasto}>−</button>
         <input type="number" min="1" max="20" inputMode="numeric" value={testo} onChange={(e) => setTesto(e.target.value)}
-          onBlur={conferma} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className={`${CAMPO} text-center px-1`} />
+          onBlur={conferma} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className={`${CAMPO} text-center !px-1 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`} />
         <button onClick={() => onGiri(giri + 1)} disabled={giri >= 20} aria-label="Aggiungi un giro" className={tasto}>+</button>
       </div>
     </div>
