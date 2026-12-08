@@ -71,7 +71,7 @@ export const caricaLogo = () => new Promise((ok) => {
   const img = new Image()
   img.onload = () => ok(img)
   img.onerror = () => ok(null)
-  img.src = '/logo/swimline4-logo-680.jpg'
+  img.src = '/icons/icon-512.png'
 })
 
 export const canvasInBlob = (c) => new Promise((ok) => c.toBlob(ok, 'image/png'))

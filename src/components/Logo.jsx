@@ -1,5 +1,5 @@
-// Logo di SwimLine4 (corsia 4 vista dall'alto): le immagini stanno in public/, il disegno sorgente in strumenti/logo.
-// Marchio: l'icona quadrata dell'app. LogoCompleto: la vasca con la scritta SwimLine.
+// Logo di SwimLine4 (dicembre 2026, scelto da Antonio): vasca vista da sott'acqua, scritta SWIMLINE4 e il 4 sul fondo.
+// Marchio: l'icona quadrata dell'app (public/icons). LogoCompleto: la striscia larga con la vasca e la scritta (public/logo).
 
 export function Marchio({ className = 'w-10 h-10', etichetta }) {
   return (
@@ -10,7 +10,7 @@ export function Marchio({ className = 'w-10 h-10', etichetta }) {
 
 export function LogoCompleto({ className = 'w-full max-w-[340px]' }) {
   return (
-    <img src="/logo/swimline4-logo-680.jpg" width="680" height="476" alt="SwimLine4"
-      className={`${className} h-auto rounded-[24px] shadow-[0_18px_48px_rgba(4,26,77,0.45)]`} />
+    <img src="/logo/swimline4-striscia.jpg" width="1200" height="390" alt="SwimLine4"
+      className={`${className} h-auto rounded-[20px] shadow-[0_18px_48px_rgba(4,26,77,0.45)]`} />
   )
 }
