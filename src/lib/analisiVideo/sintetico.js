@@ -26,7 +26,9 @@ function generatore(seme) {
 export const PASSO_DISCHETTI = 0.12 // m
 export const PASSO_STEFANO = 0.145 // m (coppia di dischetti)
 
-// opts: { w, h, durata, camera: 'ferma'|'segue', velocita(t) m/s, partenza m, subacqueaFino s, nascostoDa, nascostoA, seme }
+// opts: { w, h, durata, camera: 'ferma'|'segue', velocita(t) m/s, partenza m, subacqueaFino s, nascostoDa, nascostoA, seme,
+//   zoom (< 1 = camera più lontana, si vede tutta la vasca), prospettiva (0 = ripresa perpendicolare),
+//   subacquee [[da, a]] s, bracciate [s] = momenti esatti in cui entra la mano (al posto degli schizzi regolari) }
 export function creaScena(opts = {}) {
   const w = opts.w ?? 800, h = opts.h ?? 450
   const vel = opts.velocita ?? (() => 1.6)
@@ -38,7 +40,8 @@ export function creaScena(opts = {}) {
     { y: h * 0.3, k: 45 },
     { y: h * 0.55, k: 55 },
     { y: h * 0.83, k: 68 },
-  ]
+  ].map((f) => ({ y: f.y, k: f.k * (opts.zoom ?? 1) }))
+  const prosp = opts.prospettiva ?? 0.01
   const yNuotatore = (file[1].y + file[2].y) / 2
   const kNuotatore = (file[1].k + file[2].k) / 2
   // posizione vera: integrale della velocità (passo fine)
@@ -54,7 +57,7 @@ export function creaScena(opts = {}) {
   }
   const centroCamera = (t) => (camera === 'segue' ? posizione(t) - 1 + 0.8 * Math.sin(t * 1.1) : 12.5)
   // metri → colonna dell'immagine, con un po' di prospettiva anche in orizzontale
-  const colonna = (m, c, k) => { const d = m - c; return w / 2 + k * d * (1 - 0.01 * d) }
+  const colonna = (m, c, k) => { const d = m - c; return w / 2 + k * d * (1 - prosp * d) }
 
   function fotogramma(t) {
     const data = new Uint8ClampedArray(w * h * 4)
@@ -83,7 +86,7 @@ export function creaScena(opts = {}) {
       for (let x = 0; x < w; x++) {
         // metri corrispondenti alla colonna (inversa approssimata, basta per disegnare)
         let m = c + (x - w / 2) / f.k
-        for (let it = 0; it < 3; it++) m -= (colonna(m, c, f.k) - x) / (f.k * (1 - 0.02 * (m - c)))
+        for (let it = 0; it < 3; it++) m -= (colonna(m, c, f.k) - x) / (f.k * (1 - 2 * prosp * (m - c)))
         if (m < 0 || m > 25) continue
         const fase = ((m % passo) + passo) % passo
         let disco = fase < 0.07, col
@@ -106,8 +109,9 @@ export function creaScena(opts = {}) {
     const mS = posizione(t)
     const nascosto = opts.nascostoDa !== undefined && t >= opts.nascostoDa && t <= opts.nascostoA
     if (!nascosto) {
-      const sub = opts.subacqueaFino !== undefined && t < opts.subacqueaFino
-      disegnaNuotatore(pixel, colonna(mS, c, kNuotatore), yNuotatore, kNuotatore, 1, [250, 220, 30], t, sub, rnd)
+      const sub = (opts.subacqueaFino !== undefined && t < opts.subacqueaFino) || !!opts.subacquee?.some(([da, a]) => t >= da && t < a)
+      // velocità negativa = vasca di ritorno: la testa si gira
+      disegnaNuotatore(pixel, colonna(mS, c, kNuotatore), yNuotatore, kNuotatore, vel(t) < 0 ? -1 : 1, [250, 220, 30], t, sub, rnd, opts.bracciate)
     } else {
       // coperto da una nuvola di schizzi
       const xs = colonna(mS, c, kNuotatore)
@@ -120,7 +124,7 @@ export function creaScena(opts = {}) {
   return { w, h, fotogramma, posizione, velocita: vel, centroCamera, yNuotatore, file, colonnaNuotatore, kNuotatore }
 }
 
-function disegnaNuotatore(pixel, xc, yc, k, verso, cuffia, t, subacqueo, rnd) {
+function disegnaNuotatore(pixel, xc, yc, k, verso, cuffia, t, subacqueo, rnd, bracciate) {
   const lun = 1.0 * k, alt = 0.17 * k
   const alfa = subacqueo ? 0.45 : 1
   for (let dx = -lun; dx <= lun; dx++) {
@@ -131,6 +135,14 @@ function disegnaNuotatore(pixel, xc, yc, k, verso, cuffia, t, subacqueo, rnd) {
   const rt = alt * 1.1
   for (let dx = -rt; dx <= rt; dx++) for (let dy = -rt; dy <= rt; dy++) if (dx * dx + dy * dy <= rt * rt) pixel(xt + dx, yc + dy, cuffia, alfa)
   if (subacqueo) return
+  if (bracciate) {
+    // un braccio ben visibile e il suo schizzo solo nei momenti dell'elenco
+    if (bracciate.some((x) => t >= x - 0.03 && t < x + 0.35)) {
+      for (let i = 0; i <= 40; i++) for (let s = -2; s <= 2; s++) pixel(xc + verso * (lun * 0.5 + i * k * 0.012) + s, yc - i * k * 0.012, [225, 165, 135])
+      for (let i = 0; i < 90; i++) pixel(xc + verso * lun * (0.9 + (rnd() - 0.5) * 0.5), yc + (rnd() - 0.5) * alt * 3, [245, 248, 250])
+    }
+    return
+  }
   // schizzi delle bracciate, a ritmo
   const intens = 0.5 + 0.5 * Math.sin(t * 2 * Math.PI / 1.2)
   const n = Math.round(150 * intens)

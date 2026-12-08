@@ -144,7 +144,9 @@ export function creaAnalizzatore(opzioni, { mppCalib = null, avvisi = [], onAggi
       stato.h = img.h
       const tap = { x: opzioni.tap.x / fattore, y: opzioni.tap.y / fattore }
       // Inquadratura: di lato (corsia orizzontale) o dalla testata (corsia che va verso il fondo)?
-      if (eRipresaDallaTestata(img, tap).testata) {
+      // Con i riferimenti toccati sulla corsia e la camera ferma la scala è già nota: si segue di lato.
+      const scalaToccata = opzioni.camera === 'ferma' && opzioni.calib?.ok
+      if (!scalaToccata && eRipresaDallaTestata(img, tap).testata) {
         stato.testata = true
         motore = new MotoreTestata({ w: img.w, h: img.h })
         motore.inizia(img, t, tap)
@@ -174,7 +176,10 @@ export function creaAnalizzatore(opzioni, { mppCalib = null, avvisi = [], onAggi
     // nuotando è impossibile; succede con inquadrature che il motore non capisce)
     const misurati = stato.campioni.filter((c) => c.u !== null).length
     const rie = stato.serie?.riepilogo
-    const fermo = !stato.testata && rie && rie.tempo >= 3 && rie.media !== null && rie.media < 0.35
+    // andata e ritorno: distanza tra inizio e fine ≈ 0 anche nuotando, quindi si guarda anche la velocità tipica
+    const veloci = (stato.serie?.v || []).filter((x) => x !== null).sort((a, b) => a - b)
+    const tipica = veloci.length ? veloci[veloci.length >> 1] : 0
+    const fermo = !stato.testata && rie && rie.tempo >= 3 && rie.media !== null && rie.media < 0.35 && tipica < 0.5
     if (stato.testata && !stato.tara) {
       stato.nonMisurabile = "Video ripreso dalla testata: per misurare i metri mi servono le corde della corsia ben visibili e il cambio di colore dei galleggianti a 5 m dalla parete. In questo video non li trovo: riprendi un po' più dall'alto, con la corsia intera nell'inquadratura."
     } else if (misurati < stato.campioni.length * 0.2 || fermo) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AppShell from '../components/AppShell'
 import Icona from '../components/Icona'
 import { disegnaInseguimento, disegnaRiquadri, rettangoloVideo } from '../lib/analisiVideo/overlay'
@@ -7,6 +7,10 @@ import { STILI, valoriAl } from '../lib/analisiVideo/serie'
 import { correggi, eseguiAnalisi } from '../lib/analisiVideo/analisi'
 import { esportaVideo, esportazionePossibile } from '../lib/analisiVideo/esporta'
 import { PannelloRisultati } from '../components/analisiVideo/PannelloAnalisi'
+import PannelloSegna from '../components/analisiVideo/PannelloSegna'
+import { calibra, LARGHEZZA_CORSIA } from '../lib/analisiVideo/calibrazione'
+import { eventiVuoti, haEventi, riferimenti, schedaAl, segna } from '../lib/analisiVideo/vasche'
+import { disegnaCorsia, disegnaRiquadriVasche } from '../lib/analisiVideo/disegnoVasche'
 
 // Analisi video: si carica un video dal dispositivo e si tocca il nuotatore. L'app analizza tutto il video
 // (al centro: "Analizzo il video" con la percentuale), capisce da sola in che punto della vasca è il nuotatore
@@ -62,7 +66,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   const [errore, setErrore] = useState('')
   const [esito, setEsito] = useState('')
 
-  // 'scegli' (si tocca il nuotatore) | 'guarda' | 'risultati' | 'correggi'
+  // 'scegli' (si tocca il nuotatore) | 'guarda' | 'risultati' | 'correggi' | 'segna' (scheda delle vasche)
   const [modo, setModo] = useState('scegli')
   const [altezzaPannello, setAltezzaPannello] = useState(0)
 
@@ -74,12 +78,39 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   const annullaRef = useRef(false)
   const stileAnalisi = useRef('crawl')
 
+  // Scheda delle vasche: riferimenti toccati sulla corsia e momenti segnati
+  const [punti, setPunti] = useState([]) // [{ x, y, d, lato: 0 }] in pixel del video
+  const [nRif, setNRif] = useState(0) // riferimento da toccare adesso; oltre l'ultimo = finito
+  const [eventi, setEventi] = useState(eventiVuoti)
+  const [storia, setStoria] = useState([]) // per "Annulla l'ultimo"
+  const [attesaUscita, setAttesaUscita] = useState(null) // momento in cui è uscito, in attesa del tocco
+  const [altezzaSegna, setAltezzaSegna] = useState(0)
+  const calib = useMemo(() => (punti.length >= 2 ? calibra(punti) : null), [punti])
+  const listaRif = useMemo(() => riferimenti(vasca), [vasca])
+
   const stato = useRef({})
-  stato.current = { modo, analisi }
+  stato.current = { modo, analisi, eventi, calib, punti, vasca }
   // solo in sviluppo: per le verifiche dalla console
   useEffect(() => { if (import.meta.env.DEV) window.__analisiVideo = analisi }, [analisi])
 
   const conPannello = modo === 'risultati'
+
+  // Disegna la scheda delle vasche al secondo t. area = spazio disegnabile, r = rettangolo del video,
+  // larghezza = pixel veri del video. Usata da schermo, screenshot e video scaricato.
+  const disegnaVasche = useCallback((ctx, area, r, larghezza, t, margineAlto) => {
+    const s = stato.current
+    const scheda = schedaAl(s.eventi, t, s.vasca)
+    const dati = s.analisi?.finito && s.analisi.serie ? valoriAl(s.analisi.serie, t, stileAnalisi.current) : VUOTO
+    if (s.calib?.ok) {
+      const k = r.w / larghezza
+      disegnaCorsia(ctx, (d) => {
+        const p = s.calib.pixel(d, LARGHEZZA_CORSIA / 2) // in mezzo alla corsia (con una sola corda: sulla corda)
+        return p ? { x: r.x + p.x * k, y: r.y + p.y * k } : null
+      }, scheda, s.vasca)
+    }
+    // media: dall'ultima vasca finita (metri / tempo); nella prima vasca quella dell'inseguimento
+    disegnaRiquadriVasche(ctx, area, scheda, { istantanea: dati.istantanea, media: scheda.media ?? (scheda.vasca === 1 ? dati.media : null) }, { margineAlto })
+  }, [])
 
   // Disegna sopra il video: riquadri della velocità e riquadro attorno al nuotatore
   const disegna = useCallback(() => {
@@ -100,19 +131,42 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
     if (!v.videoWidth) return
     const r = rettangoloVideo(cw, ch, v.videoWidth, v.videoHeight)
     const s = stato.current
-    if (!s.analisi?.finito) return // prima e durante l'analisi: video pulito
+    const conVasche = s.modo === 'segna' || haEventi(s.eventi)
+    if (!s.analisi?.finito && !conVasche) return // prima e durante l'analisi: video pulito
     const dati = s.analisi?.serie ? valoriAl(s.analisi.serie, v.currentTime, stileAnalisi.current) : VUOTO
     if (s.analisi) {
       const camp = campioneAl(s.analisi.campioni, v.currentTime)
-      if (camp) disegnaInseguimento(ctx, r, (r.w / v.videoWidth) * s.analisi.fattore, camp, dati.affidabilita)
+      if (camp && s.analisi.finito) disegnaInseguimento(ctx, r, (r.w / v.videoWidth) * s.analisi.fattore, camp, dati.affidabilita)
+    }
+    if (conVasche) {
+      // i riferimenti toccati restano visibili mentre si segna
+      if (s.modo === 'segna') {
+        for (const p of s.punti) {
+          ctx.beginPath()
+          ctx.arc(r.x + p.x * (r.w / v.videoWidth), r.y + p.y * (r.w / v.videoWidth), 5, 0, 7)
+          ctx.fillStyle = '#f97316'
+          ctx.fill()
+        }
+      }
+      disegnaVasche(ctx, { x: 0, y: 0, w: cw, h: ch }, r, v.videoWidth, v.currentTime, 52)
+      return
     }
     // se i comandi in basso coprono il video, i riquadri salgono sopra di loro
     const hComandi = s.modo === 'guarda' ? comandiRef.current?.offsetHeight || 0 : 0
     const coperto = Math.max(0, r.y + r.h - (ch - hComandi))
     disegnaRiquadri(ctx, r, dati, { margineBasso: coperto })
-  }, [])
+  }, [disegnaVasche])
 
-  useEffect(() => { disegna() }, [modo, analisi, altezzaPannello, disegna])
+  useEffect(() => { disegna() }, [modo, analisi, altezzaPannello, altezzaSegna, eventi, punti, disegna])
+
+  // mentre si segna, il video si restringe sopra la barra: nessun punto da toccare resta coperto
+  useEffect(() => {
+    if (modo !== 'segna' || !comandiRef.current) { setAltezzaSegna(0); return }
+    const el = comandiRef.current
+    const ro = new ResizeObserver(() => setAltezzaSegna(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [modo])
 
   // Aggiorna tempo e disegno a ogni fotogramma mostrato
   useEffect(() => {
@@ -178,17 +232,73 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
     vaiA(v.currentTime + verso * PASSO)
   }, [vaiA])
 
-  // Tastiera (PC): spazio = play/pausa, frecce = un fotogramma
+  // ---- Scheda delle vasche ----
+  const cambiaEventi = useCallback((nuovi) => {
+    setStoria((s) => [...s, stato.current.eventi])
+    stato.current = { ...stato.current, eventi: nuovi }
+    setEventi(nuovi)
+  }, [])
+
+  const premi = useCallback((tipo) => {
+    const v = videoRef.current
+    if (!v) return
+    if (tipo === 'uscita') {
+      if (!stato.current.calib?.ok) return
+      v.pause()
+      setAttesaUscita(v.currentTime)
+      return
+    }
+    cambiaEventi(segna(stato.current.eventi, tipo, v.currentTime))
+  }, [cambiaEventi])
+
+  function annullaUltimo() {
+    if (!storia.length) return
+    setEventi(storia[storia.length - 1])
+    setStoria(storia.slice(0, -1))
+  }
+
+  function apriVasche() {
+    videoRef.current?.pause()
+    setModo('segna')
+  }
+
+  async function scaricaVasche() {
+    const momenti = [eventi.via, eventi.movimento, ...eventi.muri, ...eventi.bracciate, ...eventi.uscite.map((u) => u.t)].filter((t) => t !== null)
+    if (!momenti.length) return
+    videoRef.current?.pause()
+    setScaricando(0)
+    annullaRef.current = false
+    try {
+      const larghezza = videoRef.current.videoWidth
+      const r = await esportaVideo({
+        url, da: Math.max(0, Math.min(...momenti) - 1), a: Math.min(durata, Math.max(...momenti) + 3),
+        // nel file la scheda si disegna alla misura del video esportato
+        disegnaSopra: (ctx, area, t) => disegnaVasche(ctx, area, area, larghezza, t, 0),
+        onAvanzamento: (p) => setScaricando(p), annullato: () => annullaRef.current,
+      })
+      if (r) setEsito(await salvaFile(r.blob, `swimline4-vasche.${r.estensione}`))
+    } catch {
+      setEsito('Su questo dispositivo non si riesce a creare il video. Usa gli screenshot.')
+    } finally {
+      setScaricando(null)
+    }
+  }
+
+  // Tastiera (PC): spazio = play/pausa, frecce = un fotogramma, V M E B T = momenti della scheda
   useEffect(() => {
     const tasto = (e) => {
       if (e.target.closest?.('input, textarea, select')) return
       if (e.key === ' ') { e.preventDefault(); playPausa() }
       else if (e.key === 'ArrowRight') { e.preventDefault(); fotogramma(1) }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); fotogramma(-1) }
+      else if (stato.current.modo === 'segna' && !e.ctrlKey && !e.metaKey && !e.repeat) {
+        const tipo = { v: 'via', m: 'movimento', e: 'uscita', b: 'bracciata', t: 'muro' }[e.key.toLowerCase()]
+        if (tipo) premi(tipo)
+      }
     }
     window.addEventListener('keydown', tasto)
     return () => window.removeEventListener('keydown', tasto)
-  }, [playPausa, fotogramma])
+  }, [playPausa, fotogramma, premi])
 
   function caricato() {
     const v = videoRef.current
@@ -230,7 +340,10 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
     setEsito('')
     try {
       const dati = analisi?.serie ? valoriAl(analisi.serie, v.currentTime, stileAnalisi.current) : VUOTO
-      setEsito(await salvaSchermata(v, dati))
+      const vasche = haEventi(eventi)
+        ? (ctx, area, t) => disegnaVasche(ctx, area, area, v.videoWidth, t, 0)
+        : undefined
+      setEsito(await salvaSchermata(v, dati, vasche))
     } catch {
       setEsito('Screenshot non riuscito su questo dispositivo.')
     }
@@ -261,6 +374,15 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
     if (!p) return
     if (modo === 'scegli') avviaAnalisi(p)
     else if (modo === 'correggi') avviaCorrezione(p)
+    else if (modo === 'segna' && nRif < listaRif.length) {
+      setPunti((xs) => [...xs, { x: p.x, y: p.y, d: listaRif[nRif].d, lato: listaRif[nRif].lato }])
+      setNRif(nRif + 1)
+    } else if (modo === 'segna' && attesaUscita !== null && calib?.ok) {
+      const d = calib.metri(p.x, p.y)
+      if (!Number.isFinite(d) || d < -1 || d > vasca + 1) { setEsito('Quel punto è fuori dalla vasca: tocca di nuovo.'); return }
+      cambiaEventi(segna(eventi, 'uscita', attesaUscita, Math.min(vasca, Math.max(0, d))))
+      setAttesaUscita(null)
+    }
   }
 
   // ---- Analisi ----
@@ -274,7 +396,8 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
     setAnalisi(null)
     try {
       const fine = await eseguiAnalisi(
-        { url, tInizio, tFine: durata, tap, camera: 'movimento', stile, vasca, calib: null, punti: [], tCalib: 0 },
+        // con i riferimenti della scheda la camera è ferma e i metri vengono dai punti toccati
+        { url, tInizio, tFine: durata, tap, camera: calib?.ok ? 'ferma' : 'movimento', stile, vasca, calib: calib?.ok ? calib : null, punti: calib?.ok ? punti : [], tCalib: tInizio },
         { onAggiornamento: (s) => setAnalisi({ ...s }), annullato: () => annullaRef.current },
       )
       if (annullaRef.current) { setAnalisi(null); return }
@@ -345,19 +468,19 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   }
 
   function chiudi() {
-    if (analisi && !window.confirm('Chiudere il video? L\'analisi non viene salvata e andrà persa.')) return
+    if ((analisi || haEventi(eventi)) && !window.confirm('Chiudere il video? L\'analisi non viene salvata e andrà persa.')) return
     annullaRef.current = true
     onChiudi()
   }
 
-  const tocchiAttivi = (modo === 'scegli' || modo === 'correggi') && !inCorso
+  const tocchiAttivi = (modo === 'scegli' || modo === 'correggi' || (modo === 'segna' && (nRif < listaRif.length || attesaUscita !== null))) && !inCorso
   const avanzamento = inCorso ? (analisi?.avanzamento ?? 0) : null
   const tratto = analisi?.finito ? analisi.tratto : null
   const mediaTotale = analisi?.finito ? analisi.serie?.riepilogo?.media : null
 
   return (
     <div className="fixed inset-0 z-[70] bg-black text-white select-none" role="dialog" aria-label={`Analisi video: ${nome}`}>
-      <div ref={areaRef} className="absolute inset-x-0 top-0" style={{ bottom: conPannello ? altezzaPannello : 0 }}>
+      <div ref={areaRef} className="absolute inset-x-0 top-0" style={{ bottom: conPannello ? altezzaPannello : modo === 'segna' ? altezzaSegna : 0 }}>
         {/* "#t=0.001": su iPhone senza questo il primo fotogramma resta nero finché non si preme play */}
         <video ref={videoRef} src={`${url}#t=0.001`} playsInline preload="auto"
           className="absolute inset-0 w-full h-full object-contain"
@@ -368,7 +491,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
           onPause={() => setInPausa(true)}
           onEnded={() => setInPausa(true)}
           onError={(e) => setErrore(messaggioErrore(e.currentTarget.error?.code))}
-          onClick={modo === 'guarda' ? playPausa : undefined} />
+          onClick={modo === 'guarda' || modo === 'segna' ? playPausa : undefined} />
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />
         {tocchiAttivi && (
           <div className="absolute inset-0 cursor-crosshair" style={{ touchAction: 'none' }}
@@ -380,7 +503,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
       <div className="absolute top-0 inset-x-0 bg-gradient-to-b from-black/60 to-transparent pt-[env(safe-area-inset-top)] pointer-events-none">
         <div className="h-14 px-3 flex items-center justify-end gap-2">
           <div data-fascia-info className="flex-1 min-w-0 text-sm font-semibold">
-            {mediaTotale != null && modo !== 'risultati' && (
+            {mediaTotale != null && modo !== 'risultati' && modo !== 'segna' && !haEventi(eventi) && (
               <span className="inline-block bg-black/55 rounded-full px-3 py-1.5">
                 {tratto ? `Dal metro ${num1(tratto.da)} al ${num1(tratto.a)} · ` : ''}media {mediaTotale.toFixed(2).replace('.', ',')} m/s
               </span>
@@ -456,8 +579,20 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
         </div>
       )}
       {/* Comandi in basso */}
-      {!errore && avanzamento === null && (modo === 'guarda' || modo === 'correggi' || modo === 'scegli') && (
+      {!errore && avanzamento === null && (modo === 'guarda' || modo === 'correggi' || modo === 'scegli' || modo === 'segna') && (
         <div ref={comandiRef} className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent pt-6 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+          {modo === 'segna' && (
+            <PannelloSegna
+              riferimento={nRif < listaRif.length ? listaRif[nRif] : null} nPunti={punti.length}
+              erroreScala={calib && !calib.ok ? calib.errore : !calib ? 'Senza riferimenti non posso misurare la subacquea.' : ''}
+              onSalta={() => setNRif(nRif + 1)} onFatto={() => setNRif(listaRif.length)}
+              onRifaiRiferimenti={() => { setPunti([]); setNRif(0); setAttesaUscita(null) }}
+              eventi={eventi} attesa={attesaUscita !== null} onSegna={premi} onAnnulla={annullaUltimo} puoAnnullare={storia.length > 0}
+              onVelocita={() => { videoRef.current?.pause(); setAnalisi(null); setModo('scegli') }}
+              onRivedi={() => rivedi(Math.max(0, (eventi.via ?? 0) - 1))}
+              onScarica={scaricaVasche} scaricando={scaricando} esportabile={esportazionePossibile()}
+              onChiudi={() => { setAttesaUscita(null); setModo('guarda') }} />
+          )}
           <div className="flex justify-between text-xs font-semibold tabular-nums px-1">
             <span>{scriviTempo(tempo)}</span>
             <span className="text-white/60">{scriviTempo(durata)}</span>
@@ -489,6 +624,11 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
               <button type="button" onClick={() => { videoRef.current?.pause(); setModo('risultati') }}
                 className="shrink-0 h-11 px-3 rounded-full bg-blue-500 text-sm font-bold">
                 Risultati
+              </button>
+            )}
+            {modo !== 'segna' && (
+              <button type="button" onClick={apriVasche} disabled={!pronto} className="shrink-0 h-11 px-3 rounded-full bg-orange-500 text-sm font-bold disabled:opacity-40">
+                Vasche
               </button>
             )}
             <button type="button" onClick={schermata} disabled={!pronto} aria-label="Screenshot"

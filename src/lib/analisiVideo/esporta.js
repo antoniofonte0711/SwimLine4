@@ -9,7 +9,7 @@ const FORMATI = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 
 export const esportazionePossibile = () =>
   typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype
 
-export async function esportaVideo({ url, da, a, serie, stile, onAvanzamento, annullato = () => false }) {
+export async function esportaVideo({ url, da, a, serie, stile, disegnaSopra, onAvanzamento, annullato = () => false }) {
   const tipo = FORMATI.find((f) => MediaRecorder.isTypeSupported?.(f))
   if (!tipo) throw new Error('formato')
   const v = document.createElement('video')
@@ -25,7 +25,8 @@ export async function esportaVideo({ url, da, a, serie, stile, onAvanzamento, an
   const ctx = c.getContext('2d')
   const disegna = () => {
     ctx.drawImage(v, 0, 0, w, h)
-    disegnaRiquadri(ctx, { x: 0, y: 0, w, h }, valoriAl(serie, v.currentTime, stile))
+    if (disegnaSopra) disegnaSopra(ctx, { x: 0, y: 0, w, h }, v.currentTime)
+    else disegnaRiquadri(ctx, { x: 0, y: 0, w, h }, valoriAl(serie, v.currentTime, stile))
   }
   v.currentTime = da
   await new Promise((ok) => { v.onseeked = ok })

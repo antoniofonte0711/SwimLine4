@@ -3,7 +3,8 @@
 // Non viene salvato nient'altro, da nessuna parte.
 import { disegnaRiquadri } from './overlay'
 
-export function canvasSchermata(video, dati) {
+// disegna(ctx, rettangolo, tempo): se c'è, sostituisce i soliti riquadri della velocità (scheda delle vasche)
+export function canvasSchermata(video, dati, disegna) {
   const w = video.videoWidth
   const h = video.videoHeight
   const c = document.createElement('canvas')
@@ -11,7 +12,8 @@ export function canvasSchermata(video, dati) {
   c.height = h
   const ctx = c.getContext('2d')
   ctx.drawImage(video, 0, 0, w, h)
-  disegnaRiquadri(ctx, { x: 0, y: 0, w, h }, dati)
+  if (disegna) disegna(ctx, { x: 0, y: 0, w, h }, video.currentTime)
+  else disegnaRiquadri(ctx, { x: 0, y: 0, w, h }, dati)
   return c
 }
 
@@ -50,7 +52,7 @@ export async function salvaFile(blob, nome) {
   return 'Salvato nella cartella dei download.'
 }
 
-export async function salvaSchermata(video, dati) {
-  const blob = await inBlob(canvasSchermata(video, dati))
+export async function salvaSchermata(video, dati, disegna) {
+  const blob = await inBlob(canvasSchermata(video, dati, disegna))
   return salvaFile(blob, nomeSchermata(video.currentTime))
 }
