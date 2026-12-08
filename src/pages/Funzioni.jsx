@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { funzioniConsentite, IN_ARRIVO, SOLO_ANTEPRIMA, mostraInArrivo } from '../lib/permessi'
+import { funzioniConsentite, SOLO_ANTEPRIMA, mostraInArrivo } from '../lib/permessi'
 import AppShell from '../components/AppShell'
 import { percorsoAttivo, useRegole } from '../lib/regole'
 import Icona from '../components/Icona'
@@ -110,8 +110,7 @@ export default function Funzioni() {
   const { ruolo } = useAuth()
   const { puo } = useRegole()
   const consentite = funzioniConsentite(ruolo)
-  // sezioni in arrivo: in sviluppo/anteprima sempre, per gli utenti solo se accese dal Pannello
-  const visibile = ([percorso]) => consentite.includes(percorso) && (!SOLO_ANTEPRIMA.includes(percorso) || mostraInArrivo) && percorsoAttivo(percorso, ruolo, (k) => (IN_ARRIVO.includes(percorso) && mostraInArrivo) || puo(k))
+  const visibile = ([percorso]) => consentite.includes(percorso) && (!SOLO_ANTEPRIMA.includes(percorso) || mostraInArrivo) && percorsoAttivo(percorso, ruolo, puo)
   const coach = ruolo === 'coach'
   const atleta = ruolo === 'atleta'
   const genitore = ruolo === 'genitore'

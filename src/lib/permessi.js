@@ -22,8 +22,6 @@ const PERMESSI = {
   genitore: TUTTE.filter((p) => p !== '/allenamenti' && p !== '/punti'),
 }
 
-// Sezioni non ancora pronte: si vedono in sviluppo e nell'anteprima Vercel, non agli utenti veri
-export const IN_ARRIVO = ['/archivio']
 // In costruzione: solo in sviluppo e nell'anteprima Vercel, mai agli utenti veri (nemmeno se acceso dal Pannello)
 export const SOLO_ANTEPRIMA = ['/analisi-video']
 // Video: la sezione si vede, ma caricare e guardare video non è ancora attivo (spazio Supabase insufficiente)

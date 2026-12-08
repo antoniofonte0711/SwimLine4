@@ -35,7 +35,7 @@ describe('guida', () => {
 
   it('ogni sezione che un ruolo può aprire ha la sua scheda nella guida', () => {
     ruoli.filter((r) => r !== 'admin').forEach((r) => {
-      funzioniConsentite(r).filter((p) => !['/archivio'].includes(p)).forEach((p) => {
+      funzioniConsentite(r).forEach((p) => {
         expect(guidaPagina(p, r)[0].id, `${r} ${p}`).not.toBe('menu')
       })
     })

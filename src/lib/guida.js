@@ -267,6 +267,16 @@ export const GUIDA = [
     ],
   },
 
+  // ---------- Archivio gare ----------
+  {
+    id: 'archivio', titolo: 'Archivio gare', pagine: ['/archivio'], per: TUTTI,
+    passi: [
+      ['Manifestazione', 'Le gare già fatte, dalla più recente: tocca il nome per aprirla o chiuderla.'],
+      ['Atleta', 'Solo coach: tutta la squadra oppure un atleta. L\'atleta vede le sue gare, il genitore quelle del figlio.'],
+      ['Tempi', 'Tempo, parziali ogni 100 m e posto in classifica. Qui si guarda soltanto: per correggere vai in Gare.'],
+    ],
+  },
+
   // ---------- Squadra ----------
   {
     id: 'squadra', titolo: 'Squadra', pagine: ['/squadra'], per: ['atleta', 'genitore', 'admin'],

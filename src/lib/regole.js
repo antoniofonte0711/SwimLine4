@@ -14,7 +14,7 @@ export const FUNZIONI_APP = [
   ['scuro', 'Tema scuro', true],
   ['vasca', 'Modalità In vasca', true],
   ['video', 'Video (si vede, ma non è ancora in funzione)', true],
-  ['archivio', 'Archivio gare (in arrivo)', false],
+  ['archivio', 'Archivio gare', false],
 ]
 
 export const NOTIFICHE_APP = [

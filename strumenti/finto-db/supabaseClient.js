@@ -99,6 +99,8 @@ const UTENTI = {
   tabelle.coach_squadra = [{ squadra_id: tabelle.squadre.find((s) => s.coach_id === '354b286b-f344-4717-95c4-b698863bd3b2')?.id, coach_id: 'vice-finto', nome: 'Laura', cognome: 'Vice', stato: 'in_attesa' }]
   tabelle.controlli_fin = [{ chiave: 'planning', ultimo: new Date().toISOString(), esito: '{}' }]
 }
+// interruttori del Pannello come sul sito vero: Archivio gare acceso
+tabelle.impostazioni_app = [{ chiave: 'funzioni', valore: { punti: true, archivio: true } }]
 const RPC_FIN = {
   rispondi_gara_fin({ p_squadra, p_gruppo, p_partecipa }) {
     const l = tabelle.partecipazioni_fin
