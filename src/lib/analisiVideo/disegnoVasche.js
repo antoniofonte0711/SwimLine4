@@ -1,5 +1,5 @@
-// Disegno della scheda delle vasche (schema di Antonio dell'8/12/2026): riquadri in alto, zone dei 5 m e metà
-// vasca sulla corsia, linea verde della subacquea. Un solo disegno per schermo, screenshot e video scaricato.
+// Disegno della scheda delle vasche: riquadri in alto e linea verde della subacquea sulla corsia.
+// Un solo disegno per schermo, screenshot e video scaricato.
 import { scriviCronometro } from './vasche'
 
 const DISPLAY = '"Bricolage Grotesque", Figtree, system-ui, sans-serif'
@@ -88,7 +88,7 @@ export function disegnaRiquadriVasche(ctx, area, scheda, velocita = {}, { margin
 }
 
 // Segni sulla corsia. punto(d) → { x, y } sullo schermo a d metri dal muro di partenza, o null.
-export function disegnaCorsia(ctx, punto, scheda, vasca = 25) {
+export function disegnaCorsia(ctx, punto, scheda) {
   const linea = (da, a, colore, spessore, scarto = 0) => {
     const p = punto(da), q = punto(a)
     if (!p || !q) return null
@@ -111,10 +111,6 @@ export function disegnaCorsia(ctx, punto, scheda, vasca = 25) {
   }
   ctx.save()
   ctx.lineCap = 'round'
-  // primi 5 m da ogni muro e metà vasca (rettangoli arancioni dello schema)
-  linea(0, 5, 'rgba(249, 115, 22, 0.85)', 4)
-  linea(vasca - 5, vasca, 'rgba(249, 115, 22, 0.85)', 4)
-  tacca(punto(vasca / 2), 14, '#f97316')
   const s = scheda?.subacquea
   if (s && s.metri > 0.1) {
     const fine = linea(s.muro, s.arrivo, '#22c55e', 7, 12)

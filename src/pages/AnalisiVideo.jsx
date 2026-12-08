@@ -106,7 +106,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
       disegnaCorsia(ctx, (d) => {
         const p = s.calib.pixel(d, LARGHEZZA_CORSIA / 2) // in mezzo alla corsia (con una sola corda: sulla corda)
         return p ? { x: r.x + p.x * k, y: r.y + p.y * k } : null
-      }, scheda, s.vasca)
+      }, scheda)
     }
     // media: dall'ultima vasca finita (metri / tempo); nella prima vasca quella dell'inseguimento
     disegnaRiquadriVasche(ctx, area, scheda, { istantanea: dati.istantanea, media: scheda.media ?? (scheda.vasca === 1 ? dati.media : null) }, { margineAlto })
