@@ -584,7 +584,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
           {modo === 'segna' && (
             <PannelloSegna
               riferimento={nRif < listaRif.length ? listaRif[nRif] : null} nPunti={punti.length}
-              erroreScala={calib && !calib.ok ? calib.errore : !calib ? 'Senza riferimenti non posso misurare la subacquea.' : ''}
+              erroreScala={calib && !calib.ok ? calib.errore : !calib ? 'Senza riferimenti non posso misurare la subacquea.' : punti.every((p) => !p.lato) || punti.every((p) => p.lato) ? 'Hai toccato una corda sola: la subacquea può sbagliare di circa 1 metro.' : ''}
               onSalta={() => setNRif(nRif + 1)} onFatto={() => setNRif(listaRif.length)}
               onRifaiRiferimenti={() => { setPunti([]); setNRif(0); setAttesaUscita(null) }}
               eventi={eventi} attesa={attesaUscita !== null} onSegna={premi} onAnnulla={annullaUltimo} puoAnnullare={storia.length > 0}
