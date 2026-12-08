@@ -34,7 +34,8 @@ export async function esportaVideo({ url, da, a, serie, stile, disegnaSopra, cod
   await new Promise((ok) => { v.onseeked = ok })
   disegna()
   const flusso = c.captureStream(30)
-  const reg = new MediaRecorder(flusso, { mimeType: tipo, videoBitsPerSecond: 6_000_000 })
+  // la qualità cresce con la grandezza del video: circa 8 Mbit/s i video piccoli, 12 il Full HD
+  const reg = new MediaRecorder(flusso, { mimeType: tipo, videoBitsPerSecond: Math.max(8_000_000, w * h * 6) })
   const pezzi = []
   reg.ondataavailable = (e) => { if (e.data.size) pezzi.push(e.data) }
   const fermato = new Promise((ok) => { reg.onstop = ok })
