@@ -29,7 +29,7 @@ export default function Home() {
 
       <ul className="relative w-full max-w-xs flex flex-col gap-2 mb-8">
         {PER_CHI.map(([chi, cosa]) => (
-          <li key={chi} className="bg-[rgba(4,26,77,0.45)] backdrop-blur-md rounded-2xl px-4 py-2.5 text-[14px] leading-snug">
+          <li key={chi} className="bg-[rgba(4,26,77,0.62)] rounded-2xl px-4 py-2.5 text-[14px] leading-snug">
             <b className="text-sky-200">{chi}</b> · {cosa}
           </li>
         ))}

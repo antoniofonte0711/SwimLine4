@@ -9,6 +9,8 @@ import { mostraInArrivo } from './lib/permessi'
 import { useSegnalaAttivita } from './lib/attivita'
 import Home from './pages/Home'
 import Login from './pages/Login'
+// Registrati arriva subito insieme ad Accedi: passando da una all'altra non lampeggia "Carico…"
+import Registrati from './pages/Registrati'
 
 // Le altre pagine si scaricano solo quando servono (bundle iniziale più leggero).
 // Dashboard è lazy anche lei: porta con sé framer-motion (~120 KB).
@@ -24,7 +26,6 @@ function scaricaPagine() {
   caricatori.forEach((c) => c().catch(() => {}))
 }
 const Dashboard = lazy(() => import('./pages/Dashboard'))
-const Registrati = lazy(() => import('./pages/Registrati'))
 const Riepilogo = lazy(() => import('./pages/Riepilogo'))
 const Funzioni = lazy(() => import('./pages/Funzioni'))
 const Profilo = lazy(() => import('./pages/Profilo'))

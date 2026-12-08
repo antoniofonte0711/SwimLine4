@@ -109,13 +109,18 @@ html.scuro input:not([type='checkbox']):not([type='radio']):not([type='range']):
 html.scuro select,
 html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #24395a; }
 
-/* Schermata d'ingresso: riflessi che scorrono sul fondo e corde che ondeggiano appena */
-@keyframes riflessi-vasca { from { transform: translate(0, 0); } to { transform: translate(-120px, 90px); } }
-@keyframes riflessi-vasca-2 { from { transform: translate(0, 0); } to { transform: translate(110px, -70px); } }
-@keyframes corda-vasca { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
-.riflessi-vasca { animation: riflessi-vasca 14s ease-in-out infinite alternate; will-change: transform; }
+/* Schermata d'ingresso: riflessi che scorrono sul fondo e corde che ondeggiano appena.
+   I riflessi sono disegnati a metà misura e ingranditi (scale 2): pesano un quarto sul telefono. */
+@keyframes riflessi-vasca { from { transform: translate(0, 0) scale(2); } to { transform: translate(-12vmax, 9vmax) scale(2); } }
+@keyframes riflessi-vasca-2 { from { transform: translate(0, 0) scale(2); } to { transform: translate(11vmax, -7vmax) scale(2); } }
+@keyframes corde-vasca { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+.riflessi-vasca { position: absolute; left: 50%; top: 50%; width: 70vmax; height: 70vmax; margin: -35vmax 0 0 -35vmax; background-size: 100% 100%; transform: scale(2); animation: riflessi-vasca 14s ease-in-out infinite alternate; will-change: transform; }
 .riflessi-vasca-2 { animation-name: riflessi-vasca-2; animation-duration: 17s; }
-.corda-vasca { animation: corda-vasca 6s ease-in-out infinite; transform-box: fill-box; }
+.corde-vasca { animation: corde-vasca 6s ease-in-out infinite; will-change: transform; }
+/* con "meno animazioni" la vasca sta ferma (la regola generale qui sotto la farebbe tremare) */
+@media (prefers-reduced-motion: reduce) {
+  .riflessi-vasca, .corde-vasca { animation: none; }
+}
 
 /* Chi ha chiesto meno animazioni al telefono non le vede */
 @media (prefers-reduced-motion: reduce) {
@@ -164,6 +169,8 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
   /* il regalo si apre solo dal computer: sul telefono il bottone coprirebbe i contenuti */
   .addobbi-aprimi { display: block; position: fixed; right: 62px; bottom: 18px; z-index: 30; background: #fff; border-radius: 9999px; padding: 4px 12px; font-size: 13px; font-weight: 700; color: #0a1a2f; box-shadow: 0 1px 2px rgba(10, 26, 47, 0.12); }
 }
+/* schermate d'ingresso: palline e delfini fermi (ridisegnavano di continuo e il modulo andava a scatti); neve e slitta restano */
+.addobbi-davanti .addobbi-brilla, .addobbi-davanti .addobbi-dondola { animation: none; }
 @keyframes addobbi-cade { to { transform: translate(24px, 110vh); } }
 @keyframes addobbi-vola { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 20px)); } }
 @keyframes addobbi-brilla { 50% { opacity: 0.35; } }
