@@ -25,6 +25,7 @@ export async function esportaVideo({ url, da, a, serie, stile, disegnaSopra, cod
   c.width = w
   c.height = h
   const ctx = c.getContext('2d')
+  ctx.imageSmoothingQuality = 'high' // i video piccoli vengono ingranditi: meno scalettature
   const disegna = () => {
     ctx.drawImage(v, 0, 0, w, h)
     if (disegnaSopra) disegnaSopra(ctx, { x: 0, y: 0, w, h }, v.currentTime)
@@ -40,20 +41,28 @@ export async function esportaVideo({ url, da, a, serie, stile, disegnaSopra, cod
   reg.ondataavailable = (e) => { if (e.data.size) pezzi.push(e.data) }
   const fermato = new Promise((ok) => { reg.onstop = ok })
   reg.start(250)
+  // Si disegna a orologio e non con requestVideoFrameCallback: quello a volte non scatta su un video
+  // che non sta in pagina, e il file veniva tutto fermo sul primo fotogramma senza nessun errore.
+  const istanti = new Set()
   await new Promise((ok) => {
     let finito = false
     const fine = () => { if (!finito) { finito = true; v.pause(); ok() } }
     const passo = () => {
       if (finito) return
       disegna()
+      istanti.add(v.currentTime)
       onAvanzamento?.(Math.min(1, (v.currentTime - da) / Math.max(0.1, a - da)))
       if (v.currentTime >= a || annullato()) { fine(); return }
-      if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(passo)
-      else requestAnimationFrame(passo)
+      setTimeout(passo, 1000 / 30)
     }
     v.onended = fine
     v.play().then(() => passo()).catch(fine)
   })
+  // meno di 10 immagini diverse al secondo = video a scatti o fermo: meglio dirlo che consegnarlo
+  if (!annullato() && istanti.size < (a - da) * 10) {
+    reg.stop()
+    throw new Error('scatti')
+  }
   // coda ferma sull'ultimo fotogramma: il riepilogo entra con la sua animazione
   if (coda > 0 && disegnaSopra && !annullato()) {
     const fermo = document.createElement('canvas')
