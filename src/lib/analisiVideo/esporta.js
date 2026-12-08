@@ -9,7 +9,8 @@ const FORMATI = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 
 export const esportazionePossibile = () =>
   typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype
 
-export async function esportaVideo({ url, da, a, serie, stile, disegnaSopra, onAvanzamento, annullato = () => false }) {
+// coda: secondi in più alla fine, fermi sull'ultimo fotogramma (per il riepilogo): disegnaSopra(ctx, area, t, quota 0→1)
+export async function esportaVideo({ url, da, a, serie, stile, disegnaSopra, coda = 0, onAvanzamento, annullato = () => false }) {
   const tipo = FORMATI.find((f) => MediaRecorder.isTypeSupported?.(f))
   if (!tipo) throw new Error('formato')
   const v = document.createElement('video')
@@ -17,7 +18,8 @@ export async function esportaVideo({ url, da, a, serie, stile, disegnaSopra, onA
   v.playsInline = true
   v.src = url
   await new Promise((ok, ko) => { v.onloadedmetadata = ok; v.onerror = ko })
-  const w = Math.min(v.videoWidth, 1280)
+  // almeno 1280 di larghezza (i video di WhatsApp sono piccoli e le scritte verrebbero sgranate), al massimo 1920
+  const w = Math.max(1280, Math.min(v.videoWidth, 1920))
   const h = Math.round((v.videoHeight * w) / v.videoWidth)
   const c = document.createElement('canvas')
   c.width = w
@@ -51,6 +53,25 @@ export async function esportaVideo({ url, da, a, serie, stile, disegnaSopra, onA
     v.onended = fine
     v.play().then(() => passo()).catch(fine)
   })
+  // coda ferma sull'ultimo fotogramma: il riepilogo entra con la sua animazione
+  if (coda > 0 && disegnaSopra && !annullato()) {
+    const fermo = document.createElement('canvas')
+    fermo.width = w
+    fermo.height = h
+    fermo.getContext('2d').drawImage(v, 0, 0, w, h)
+    const tFine = v.currentTime
+    const t0 = performance.now()
+    await new Promise((ok) => {
+      const giro = () => {
+        const q = (performance.now() - t0) / 1000 / coda
+        ctx.drawImage(fermo, 0, 0)
+        disegnaSopra(ctx, { x: 0, y: 0, w, h }, tFine, Math.min(1, q * 1.4))
+        if (q >= 1 || annullato()) { ok(); return }
+        setTimeout(giro, 33)
+      }
+      giro()
+    })
+  }
   reg.stop()
   await fermato
   v.removeAttribute('src')

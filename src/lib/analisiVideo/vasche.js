@@ -17,10 +17,14 @@ const inOrdine = (xs) => [...xs].sort((a, b) => a - b)
 // Mezzo fotogramma di tolleranza: fermando il video sul momento segnato il numero deve già comparire
 const EPS = 0.02
 
-// Limiti di ogni vasca: la prima parte dal Via, le altre dal tocco precedente
+// Da quando parte il cronometro: dal Via; se il Via non c'è (nessun segnale nel video), dal primo movimento
+export const inizioCronometro = (eventi) => eventi.via ?? eventi.movimento
+
+// Limiti di ogni vasca: la prima parte dal Via (o dal movimento), le altre dal tocco precedente
 function limiti(eventi) {
-  const muri = inOrdine(eventi.muri).filter((t) => eventi.via === null || t > eventi.via)
-  const inizi = [eventi.via ?? 0, ...muri]
+  const via = inizioCronometro(eventi)
+  const muri = inOrdine(eventi.muri).filter((t) => via === null || t > via)
+  const inizi = [via ?? 0, ...muri]
   return inizi.map((da, i) => ({ da, a: i < muri.length ? muri[i] : Infinity }))
 }
 
@@ -43,15 +47,16 @@ export function schedaAl(eventi, t, vasca = 25) {
     const { da, a } = v[k]
     if (!(a <= t + EPS)) break
     const d = datiVasca(eventi, v[k], k, vasca, a)
-    // senza il Via la prima vasca non ha un inizio vero: niente tempo
-    const tempo = k === 0 && eventi.via === null ? null : a - da
+    // senza Via né movimento la prima vasca non ha un inizio vero: niente tempo
+    const tempo = k === 0 && inizioCronometro(eventi) === null ? null : a - da
     parziali.push({
       n: k + 1,
       tempo,
-      totale: eventi.via === null ? null : a - eventi.via,
+      totale: inizioCronometro(eventi) === null ? null : a - inizioCronometro(eventi),
       bracciate: d.bracciate,
       subacquea: d.metri,
       media: tempo > 0 ? vasca / tempo : null,
+      fine: a,
     })
   }
 
@@ -65,17 +70,26 @@ export function schedaAl(eventi, t, vasca = 25) {
     subacquea = { finita, metri: Math.abs(arrivo - corrente.muro), muro: corrente.muro, arrivo }
   }
 
-  // dopo l'ultimo muro non è segnato più niente: è l'arrivo, non l'inizio di un'altra vasca
+  // dopo l'ultimo muro non è segnato più niente mentre prima le bracciate sono segnate: è l'arrivo, non
+  // l'inizio di un'altra vasca. Se le bracciate non si segnano affatto non si può dire: resta la vasca in corso.
   const da = v[i].da
-  const arrivato = i > 0 && v[i].a === Infinity && !eventi.bracciate.some((x) => x > da) && !eventi.uscite.some((u) => u.t > da)
+  const segnate = eventi.bracciate.length > 0
+  const arrivato = i > 0 && segnate && v[i].a === Infinity && !eventi.bracciate.some((x) => x > da) && !eventi.uscite.some((u) => u.t > da)
 
-  const partito = eventi.via !== null && t >= eventi.via - EPS
+  const via = inizioCronometro(eventi)
+  const partito = via !== null && t >= via - EPS
   const mosso = eventi.movimento !== null && t >= eventi.movimento - EPS
+  const fatte = eventi.bracciate.filter((x) => x <= t + EPS)
   return {
+    t,
+    ultimaBracciata: fatte.length ? fatte[fatte.length - 1] : null,
     reazione: eventi.via !== null && mosso ? eventi.movimento - eventi.via : null,
-    cronometro: partito ? Math.max(0, t - eventi.via) : null,
+    cronometro: partito ? Math.max(0, t - via) : null,
+    // senza Via il tempo è preso dal primo movimento: non è un tempo di gara
+    daMovimento: eventi.via === null && eventi.movimento !== null,
     vasca: arrivato ? i : i + 1,
     arrivato,
+    bracciateSegnate: segnate,
     inizioVasca: da,
     bracciate: arrivato ? parziali[parziali.length - 1].bracciate : corrente.bracciate,
     subacquea,
@@ -122,4 +136,32 @@ export function riferimenti(vasca = 25) {
     { d: 0, lato: 1, testo: 'il muro di partenza, sulla corda DAVANTI' },
     { d: vasca, lato: 1, testo: 'il muro opposto, sulla corda DAVANTI' },
   ]
+}
+
+// Velocità più alta fino al secondo t, presa dall'inseguimento del nuotatore. Solo tratti a nuoto (non in
+// subacquea) e solo dove la misura è affidabile almeno "media": se non c'è niente di buono → null ("—"),
+// mai il picco di una misura sbagliata.
+export function velocitaMassima(serie, eventi, t) {
+  if (!serie?.t?.length) return null
+  const sotto = (x) => {
+    const via = inizioCronometro(eventi)
+    const inizi = [via ?? -Infinity, ...inOrdine(eventi.muri)]
+    return inizi.some((da) => {
+      const u = eventi.uscite.filter((e) => e.t > da).sort((p, q) => p.t - q.t)[0]
+      return x >= da && x < (u ? u.t : da)
+    })
+  }
+  // se quasi tutto l'inseguimento è poco affidabile, anche i pochi punti "buoni" non sono credibili
+  const misurati = serie.v.filter((v) => Number.isFinite(v)).length
+  const buoni = serie.v.filter((v, i) => Number.isFinite(v) && (serie.aff?.[i] === 'alta' || serie.aff?.[i] === 'media')).length
+  if (!misurati || buoni / misurati < 0.3) return null
+  let max = null
+  for (let i = 0; i < serie.t.length; i++) {
+    const x = serie.t[i], v = serie.v[i]
+    if (x > t || !Number.isFinite(v) || v <= 0) continue
+    if (serie.aff?.[i] !== 'alta' && serie.aff?.[i] !== 'media') continue
+    if (serie.fase?.[i] === 'subacquea' || sotto(x)) continue
+    if (max === null || v > max) max = v
+  }
+  return max
 }

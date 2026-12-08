@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventiVuoti, schedaAl, scriviCronometro, segna } from './vasche'
+import { eventiVuoti, schedaAl, scriviCronometro, segna, velocitaMassima } from './vasche'
 
 // due vasche: Via a 2 s, si muove dopo 0,7 s, muri a 20 s e 39 s
 function prova() {
@@ -64,5 +64,39 @@ describe('arrivo', () => {
     expect(schedaAl(e, 45)).toMatchObject({ arrivato: true, vasca: 2, bracciate: 3 })
     // alla virata, con altre cose segnate dopo, è la vasca nuova che parte da zero
     expect(schedaAl(e, 21)).toMatchObject({ arrivato: false, vasca: 2, bracciate: 0 })
+  })
+})
+
+describe('senza Via', () => {
+  it('il cronometro parte dal primo movimento e la reazione resta vuota', () => {
+    const e = { via: null, movimento: 5.85, muri: [22.5], bracciate: [], uscite: [] }
+    const s = schedaAl(e, 30)
+    expect(s.reazione).toBeNull()
+    expect(s.daMovimento).toBe(true)
+    expect(s.cronometro).toBeCloseTo(24.15)
+    expect(s.parziali[0].tempo).toBeCloseTo(16.65)
+  })
+})
+
+describe('velocità massima', () => {
+  const e = { via: 0, movimento: 0.5, muri: [], bracciate: [], uscite: [{ t: 3, d: 6 }] }
+  it('ignora la subacquea e le misure poco affidabili', () => {
+    const serie = { t: [1, 4, 5, 6], v: [2.5, 1.6, 2.9, 1.8], aff: ['alta', 'alta', 'bassa', 'media'], fase: [] }
+    expect(velocitaMassima(serie, e, 10)).toBe(1.8)
+    expect(velocitaMassima(serie, e, 4.5)).toBe(1.6)
+  })
+  it('senza misure buone resta vuota', () => {
+    expect(velocitaMassima({ t: [4], v: [1.5], aff: ['bassa'] }, e, 10)).toBeNull()
+    expect(velocitaMassima(null, e, 10)).toBeNull()
+    // un solo punto "medio" in mezzo a misure sbagliate: non è credibile
+    const quasiTutteCattive = { t: [4, 5, 6, 7, 8], v: [1.7, 0.4, 3, 0.2, 2.2], aff: ['media', 'bassa', 'bassa', 'bassa', 'bassa'] }
+    expect(velocitaMassima(quasiTutteCattive, e, 10)).toBeNull()
+  })
+})
+
+describe('arrivo senza bracciate segnate', () => {
+  it('dopo la virata resta la vasca in corso', () => {
+    const e = { via: null, movimento: 5.85, muri: [22.5], bracciate: [], uscite: [] }
+    expect(schedaAl(e, 30)).toMatchObject({ arrivato: false, vasca: 2, bracciateSegnate: false })
   })
 })

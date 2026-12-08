@@ -9,8 +9,8 @@ import { esportaVideo, esportazionePossibile } from '../lib/analisiVideo/esporta
 import { PannelloRisultati } from '../components/analisiVideo/PannelloAnalisi'
 import PannelloSegna from '../components/analisiVideo/PannelloSegna'
 import { calibra, LARGHEZZA_CORSIA } from '../lib/analisiVideo/calibrazione'
-import { eventiVuoti, haEventi, riferimenti, schedaAl, segna } from '../lib/analisiVideo/vasche'
-import { disegnaCorsia, disegnaRiquadriVasche } from '../lib/analisiVideo/disegnoVasche'
+import { eventiVuoti, haEventi, riferimenti, schedaAl, segna, velocitaMassima } from '../lib/analisiVideo/vasche'
+import { disegnaCorsia, disegnaRiepilogo, disegnaRiquadriVasche, riassuntoDa } from '../lib/analisiVideo/disegnoVasche'
 
 // Analisi video: si carica un video dal dispositivo e si tocca il nuotatore. L'app analizza tutto il video
 // (al centro: "Analizzo il video" con la percentuale), capisce da sola in che punto della vasca è il nuotatore
@@ -97,7 +97,8 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
 
   // Disegna la scheda delle vasche al secondo t. area = spazio disegnabile, r = rettangolo del video,
   // larghezza = pixel veri del video. Usata da schermo, screenshot e video scaricato.
-  const disegnaVasche = useCallback((ctx, area, r, larghezza, t, margineAlto) => {
+  // riepilogo = null, oppure 0 → 1 per far entrare la scheda finale
+  const disegnaVasche = useCallback((ctx, area, r, larghezza, t, margineAlto, riepilogo = null) => {
     const s = stato.current
     const scheda = schedaAl(s.eventi, t, s.vasca)
     const dati = s.analisi?.finito && s.analisi.serie ? valoriAl(s.analisi.serie, t, stileAnalisi.current) : VUOTO
@@ -108,8 +109,19 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
         return p ? { x: r.x + p.x * k, y: r.y + p.y * k } : null
       }, scheda)
     }
-    // media: dall'ultima vasca finita (metri / tempo); nella prima vasca quella dell'inseguimento
-    disegnaRiquadriVasche(ctx, area, scheda, { istantanea: dati.istantanea, media: scheda.media ?? (scheda.vasca === 1 ? dati.media : null) }, { margineAlto })
+    // media: dall'ultima vasca finita (metri / tempo); nella prima vasca quella dell'inseguimento solo se affidabile
+    const massima = velocitaMassima(s.analisi?.finito ? s.analisi.serie : null, s.eventi, t)
+    const media = scheda.media ?? (scheda.vasca === 1 && massima !== null ? dati.media : null)
+    disegnaRiquadriVasche(ctx, area, scheda, { media, massima }, { margineAlto })
+    if (riepilogo !== null) {
+      const tempi = scheda.parziali.filter((p) => p.tempo)
+      const mediaTot = tempi.length ? (tempi.length * s.vasca) / tempi.reduce((a, p) => a + p.tempo, 0) : null
+      const nomeStile = STILI.find(([k]) => k === stileAnalisi.current)?.[1] ?? ''
+      const oggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+      disegnaRiepilogo(ctx, area, riassuntoDa(scheda, {
+        titolo: `Prova ${/^(8|11) /.test(oggi) ? "dell'" : 'del '}${oggi}`, sottotitolo: `${nomeStile} · vasca da ${s.vasca} m`, massima, media: mediaTot,
+      }), riepilogo)
+    }
   }, [])
 
   // Disegna sopra il video: riquadri della velocità e riquadro attorno al nuotatore
@@ -148,7 +160,9 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
           ctx.fill()
         }
       }
-      disegnaVasche(ctx, { x: 0, y: 0, w: cw, h: ch }, r, v.videoWidth, v.currentTime, 52)
+      // a fine video, fermo: il riepilogo
+      const allaFine = v.paused && v.duration && v.currentTime >= v.duration - 0.05
+      disegnaVasche(ctx, { x: 0, y: 0, w: cw, h: ch }, r, v.videoWidth, v.currentTime, 52, allaFine ? 1 : null)
       return
     }
     // se i comandi in basso coprono il video, i riquadri salgono sopra di loro
@@ -271,9 +285,10 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
     try {
       const larghezza = videoRef.current.videoWidth
       const r = await esportaVideo({
-        url, da: Math.max(0, Math.min(...momenti) - 1), a: Math.min(durata, Math.max(...momenti) + 3),
+        // il cronometro va avanti fino alla fine del video; poi 6 secondi fermi con il riepilogo
+        url, da: Math.max(0, Math.min(...momenti) - 1.5), a: durata, coda: 6,
         // nel file la scheda si disegna alla misura del video esportato
-        disegnaSopra: (ctx, area, t) => disegnaVasche(ctx, area, area, larghezza, t, 0),
+        disegnaSopra: (ctx, area, t, quota) => disegnaVasche(ctx, area, area, larghezza, t, 0, quota ?? null),
         onAvanzamento: (p) => setScaricando(p), annullato: () => annullaRef.current,
       })
       if (r) setEsito(await salvaFile(r.blob, `swimline4-vasche.${r.estensione}`))
