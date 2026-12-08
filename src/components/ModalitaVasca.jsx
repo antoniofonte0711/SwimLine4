@@ -67,7 +67,7 @@ export default function ModalitaVasca({ righe, onChiudi }) {
   const dopo = lista[i + 1]
   return (
     <div className="fixed inset-0 z-[60] bg-white flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" role="dialog" aria-modal="true" aria-label="Allenamento in vasca">
-      <div className="max-w-md w-full mx-auto flex flex-col flex-1 min-h-0">
+      <div className="max-w-md sm:max-w-2xl w-full mx-auto flex flex-col flex-1 min-h-0">
         <div className="p-4 grid grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-2">
           <button onClick={onChiudi} aria-label="Chiudi" className="w-12 h-12 rounded-2xl bg-bordo flex items-center justify-center">
             <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -81,7 +81,7 @@ export default function ModalitaVasca({ righe, onChiudi }) {
 
         <div className="flex-1 overflow-y-auto px-6 pt-4 flex flex-col">
           <p className="text-[15px] font-extrabold tracking-[0.1em] text-blue-600 uppercase">{p.titolo}</p>
-          <p className="font-display text-[clamp(72px,26vw,112px)] font-extrabold leading-[0.9] tracking-[-0.06em] mt-3">{p.set}</p>
+          <p className="font-display text-[clamp(72px,26vw,112px)] sm:text-[160px] font-extrabold leading-[0.9] tracking-[-0.06em] mt-3">{p.set}</p>
           <div className="flex items-center gap-3 mt-3 flex-wrap text-2xl font-bold">
             <span>{p.det}</span>
             <span className={`text-lg font-extrabold rounded-[10px] px-3 py-1 ${coloreLavoro(p.tipo)}`}>{siglaLavoro(p.tipo)}</span>

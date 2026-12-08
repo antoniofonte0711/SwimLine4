@@ -110,7 +110,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
       {/* Intestazione uguale su tutte le pagine: logo, titolo, (data), campanella e avatar */}
       {/* a Natale un po' più di spazio in alto: il festone non va sopra titolo e pulsanti */}
       <header className={`px-4 lg:px-10 pb-2 ${natale ? 'pt-[calc(env(safe-area-inset-top)+50px)] lg:pt-[72px]' : 'pt-[max(env(safe-area-inset-top),1rem)] lg:pt-8'}`}>
-        <div className="max-w-md md:max-w-2xl lg:max-w-[1120px] mx-auto flex items-start justify-between gap-3">
+        <div className="max-w-md sm:max-w-2xl lg:max-w-[1120px] mx-auto flex items-start justify-between gap-3">
           <div className="min-w-0">
             {/* il nome dell'app riporta sempre alla pagina principale, come nelle altre app */}
             <Link to="/dashboard" aria-label="SwimLine4, pagina principale"
@@ -161,7 +161,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
       {/* in fondo spazio per la barra flottante (altezza + margine + zona sicura), che così non copre nulla */}
       {/* a Natale in fondo serve più spazio: arrivati giù si vede il villaggio sopra la barra */}
       <main className={`px-4 lg:px-10 pt-2 ${natale ? 'pb-[calc(11rem+env(safe-area-inset-bottom))] lg:pb-44' : 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-12'}`}>
-        <div className="max-w-md md:max-w-2xl lg:max-w-[1120px] mx-auto">
+        <div className="max-w-md sm:max-w-2xl lg:max-w-[1120px] mx-auto">
           {indietro && (
             <button type="button" onClick={tornaIndietro}
               className="cliccabile inline-flex items-center min-h-[44px] mb-4 text-sm font-semibold text-blue-600 bg-schiuma rounded-full px-4">
@@ -209,7 +209,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
       </main>
 
       {/* Telefono e tablet: barra flottante in basso */}
-      <nav aria-label="Navigazione" className="lg:hidden fixed left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-md h-[68px] bg-white/95 backdrop-blur rounded-barra shadow-flottante grid grid-flow-col auto-cols-fr items-center px-1.5 z-40"
+      <nav aria-label="Navigazione" className="lg:hidden fixed left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-md sm:max-w-xl h-[68px] bg-white/95 backdrop-blur rounded-barra shadow-flottante grid grid-flow-col auto-cols-fr items-center px-1.5 z-40"
         style={{ bottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
         {voci.map(([chiave, percorso, icona, nome]) => (
           <Link key={chiave} to={percorso} aria-current={attiva === chiave ? 'page' : undefined}

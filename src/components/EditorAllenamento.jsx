@@ -275,7 +275,7 @@ export function FoglioLavoro({ r, i, n, inSerie, semplice = false, squadraId, ti
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onChiudi}>
       <motion.div role="dialog" aria-modal="true" aria-label={`Lavoro ${n}`} onClick={(e) => e.stopPropagation()}
         initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-        className="w-full max-w-md bg-white rounded-t-[28px] max-h-[90vh] overflow-y-auto px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        className="w-full max-w-md sm:max-w-xl bg-white rounded-t-[28px] max-h-[90vh] overflow-y-auto px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mb-3" />
         <div className="flex items-center justify-between mb-1">
           <p className="font-display text-xl font-extrabold text-abisso">{inSerie ? `${n}° della serie` : `Lavoro ${n}`}</p>
