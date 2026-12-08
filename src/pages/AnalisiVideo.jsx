@@ -285,8 +285,8 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
     try {
       const larghezza = videoRef.current.videoWidth
       const r = await esportaVideo({
-        // il cronometro va avanti fino alla fine del video; poi 6 secondi fermi con il riepilogo
-        url, da: Math.max(0, Math.min(...momenti) - 1.5), a: durata, coda: 6,
+        // tutto il filmato, dall'inizio alla fine; poi 6 secondi fermi con il riepilogo
+        url, da: 0, a: durata, coda: 6,
         // nel file la scheda si disegna alla misura del video esportato
         disegnaSopra: (ctx, area, t, quota) => disegnaVasche(ctx, area, area, larghezza, t, 0, quota ?? null),
         onAvanzamento: (p) => setScaricando(p), annullato: () => annullaRef.current,
