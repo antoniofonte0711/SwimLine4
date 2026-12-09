@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { CalendarioFoglio } from './SelettoreData'
 import Quadratini, { useEtichette } from './Quadratini'
@@ -91,6 +91,18 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
     d.setDate(d.getDate() + n)
     onGiorno(dataLocale(d))
   }
+  // Scorrimento col dito sulla striscia: verso sinistra settimana dopo, verso destra settimana prima
+  const tocco = useRef(null)
+  const iniziaTocco = (e) => { const t = e.touches[0]; tocco.current = { x: t.clientX, y: t.clientY } }
+  const finisciTocco = (e) => {
+    const p = tocco.current
+    tocco.current = null
+    if (!p) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - p.x
+    const dy = t.clientY - p.y
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5) sposta(dx < 0 ? 7 : -7)
+  }
   const dataTesto = centro.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
@@ -170,7 +182,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
           )}
 
           {onGiorno && (
-            <nav aria-label="Settimana" className="bg-white rounded-3xl px-1 pt-1 pb-1.5 mb-3 lg:pt-2 lg:pb-3 lg:mb-4 shadow-card">
+            <nav aria-label="Settimana" onTouchStart={iniziaTocco} onTouchEnd={finisciTocco} onTouchCancel={() => { tocco.current = null }} style={{ touchAction: 'pan-y' }} className="bg-white rounded-3xl px-1 pt-1 pb-1.5 mb-3 lg:pt-2 lg:pb-3 lg:mb-4 shadow-card">
               <div className="flex items-center justify-between px-1 lg:mb-1">
                 <button onClick={() => sposta(-7)} aria-label="Settimana precedente" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-lg font-bold hover:bg-bordo">‹</button>
                 <button onClick={() => setCalAperto(true)} className="cliccabile min-h-[44px] text-xs font-bold text-slate-500 capitalize px-3 rounded-full hover:bg-bordo">
