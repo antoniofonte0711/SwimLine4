@@ -169,8 +169,9 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
   /* il regalo si apre solo dal computer: sul telefono il bottone coprirebbe i contenuti */
   .addobbi-aprimi { display: block; position: fixed; right: 62px; bottom: 18px; z-index: 30; background: #fff; border-radius: 9999px; padding: 4px 12px; font-size: 13px; font-weight: 700; color: #0a1a2f; box-shadow: 0 1px 2px rgba(10, 26, 47, 0.12); }
 }
-/* schermate d'ingresso: palline e delfini fermi (ridisegnavano di continuo e il modulo andava a scatti); neve e slitta restano */
-.addobbi-davanti .addobbi-brilla, .addobbi-davanti .addobbi-dondola { animation: none; }
+/* palline e delfini fermi (ridisegnavano di continuo); neve e slitta restano */
+/* 09/12: fermi ovunque: i 43 lumini che lampeggiano facevano ridisegnare di continuo le pagine (frame doppi nel test a CPU rallentata) */
+.addobbi-brilla, .addobbi-dondola { animation: none; }
 @keyframes addobbi-cade { to { transform: translate(24px, 110vh); } }
 @keyframes addobbi-vola { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 20px)); } }
 @keyframes addobbi-brilla { 50% { opacity: 0.35; } }
