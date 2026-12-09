@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useCarosello, STILE_PISTA } from '../lib/useCarosello'
 import { Link, useNavigate } from 'react-router-dom'
 import { CalendarioFoglio } from './SelettoreData'
 import Quadratini, { useEtichette } from './Quadratini'
@@ -80,31 +81,23 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
   const centro = new Date((giorno || oggi) + 'T12:00:00')
   const lunedi = new Date(centro)
   lunedi.setDate(lunedi.getDate() - ((centro.getDay() + 6) % 7))
-  const giorni = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(lunedi)
-    d.setDate(d.getDate() + i)
-    return d
+  // Tre settimane affiancate (prima, questa, dopo): la striscia scorre in modo continuo col dito
+  const settimane = [-1, 0, 1].map((w) => {
+    const lun = new Date(lunedi)
+    lun.setDate(lun.getDate() + 7 * w)
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(lun)
+      d.setDate(d.getDate() + i)
+      return d
+    })
   })
-  const etichette = useEtichette(onGiorno ? squadraEtichette : null, dataLocale(giorni[0]), dataLocale(giorni[6]))
-  const direzione = useRef('')
+  const etichette = useEtichette(onGiorno ? squadraEtichette : null, dataLocale(settimane[0][0]), dataLocale(settimane[2][6]))
   const sposta = (n) => {
-    direzione.current = n > 0 ? 'avanti' : 'indietro'
     const d = new Date(centro)
     d.setDate(d.getDate() + n)
     onGiorno(dataLocale(d))
   }
-  // Scorrimento col dito sulla striscia: verso sinistra settimana dopo, verso destra settimana prima
-  const tocco = useRef(null)
-  const iniziaTocco = (e) => { const t = e.touches[0]; tocco.current = { x: t.clientX, y: t.clientY } }
-  const finisciTocco = (e) => {
-    const p = tocco.current
-    tocco.current = null
-    if (!p) return
-    const t = e.changedTouches[0]
-    const dx = t.clientX - p.x
-    const dy = t.clientY - p.y
-    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5) sposta(dx < 0 ? 7 : -7)
-  }
+  const { pista, gestori, vai } = useCarosello((dir) => sposta(7 * dir))
   const dataTesto = centro.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
@@ -168,7 +161,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
         </div>
       </header>
 
-      {calAperto && <CalendarioFoglio valore={giorno} squadraEtichette={squadraEtichette} onScegli={(v) => { direzione.current = v > giorno ? 'avanti' : 'indietro'; onGiorno(v) }} onChiudi={() => setCalAperto(false)} />}
+      {calAperto && <CalendarioFoglio valore={giorno} squadraEtichette={squadraEtichette} onScegli={onGiorno} onChiudi={() => setCalAperto(false)} />}
       {guidaAperta && <GuidaPagina onChiudi={chiudiGuida} />}
       {calcAperta && <Calcolatrice onChiudi={chiudiCalc} />}
 
@@ -184,37 +177,48 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
           )}
 
           {onGiorno && (
-            <nav aria-label="Settimana" onTouchStart={iniziaTocco} onTouchEnd={finisciTocco} onTouchCancel={() => { tocco.current = null }} style={{ touchAction: 'pan-y' }} className="bg-white rounded-3xl px-1 pt-1 pb-1.5 mb-3 lg:pt-2 lg:pb-3 lg:mb-4 shadow-card">
+            <nav aria-label="Settimana" className="bg-white rounded-3xl px-1 pt-1 pb-1.5 mb-3 lg:pt-2 lg:pb-3 lg:mb-4 shadow-card">
               <div className="flex items-center justify-between px-1 lg:mb-1">
-                <button onClick={() => sposta(-7)} aria-label="Settimana precedente" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-lg font-bold hover:bg-bordo">‹</button>
+                <button onClick={() => vai(-1)} aria-label="Settimana precedente" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-lg font-bold hover:bg-bordo">‹</button>
                 <button onClick={() => setCalAperto(true)} className="cliccabile min-h-[44px] text-xs font-bold text-slate-500 capitalize px-3 rounded-full hover:bg-bordo">
                   {centro.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })} ▾
                 </button>
-                <button onClick={() => sposta(7)} aria-label="Settimana successiva" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-lg font-bold hover:bg-bordo">›</button>
+                <button onClick={() => vai(1)} aria-label="Settimana successiva" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-lg font-bold hover:bg-bordo">›</button>
               </div>
-              <div key={dataLocale(giorni[0])} className={`grid grid-cols-7 [--passo-voto:1.6px] lg:[--passo-voto:3.2px] ${direzione.current ? `settimana-${direzione.current}` : ''}`}>
-                {giorni.map((d) => {
-                  const valore = dataLocale(d)
-                  const scelto = valore === giorno
-                  const eOggi = valore === oggi
-                  const voto = voti[valore]
-                  const quadratini = etichette[valore] || []
-                  return (
-                    <button key={valore} onClick={() => onGiorno(valore)} aria-current={eOggi ? 'date' : undefined} aria-pressed={scelto}
-                      aria-label={[d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' }), ...quadratini.map((x) => x.testo), voto && `difficoltà ${String(voto).replace('.', ',')}`].filter(Boolean).join(', ')}
-                      className={`min-w-0 px-px py-1 lg:py-1.5 rounded-2xl text-[11px] font-semibold flex flex-col items-center gap-0.5 lg:gap-1 transition ${
-                        scelto ? 'bg-blue-600 text-blue-100' : voto ? 'text-slate-600' : 'text-slate-500'
-                      }`}>
-                      {SIGLE[d.getDay()]}
-                      <span className={`text-base font-bold ${scelto ? 'text-white' : 'text-abisso'} ${eOggi && !scelto ? 'underline decoration-2 decoration-blue-600 underline-offset-4' : ''}`}>{d.getDate()}</span>
-                      <Quadratini lista={quadratini} suBlu={scelto} />
-                      <span className="h-4 lg:h-8 mt-auto flex items-end" aria-hidden="true">
-                        <span className={`w-1.5 rounded-full ${scelto ? 'bg-white' : voto ? 'bg-[#9cc0ff]' : 'bg-slate-200'}`}
-                          style={{ height: voto ? `calc(${voto} * var(--passo-voto))` : 4 }} />
-                      </span>
-                    </button>
-                  )
-                })}
+              <div className="overflow-hidden">
+                <div ref={pista} style={STILE_PISTA} {...gestori}>
+                  {settimane.map((giorniSett, w) => {
+                    // in ogni pannello il cerchio sta sullo stesso giorno della settimana del giorno scelto
+                    const scelta = new Date(centro)
+                    scelta.setDate(scelta.getDate() + 7 * (w - 1))
+                    const sceltoIso = dataLocale(scelta)
+                    return (
+                      <div key={w} className="grid grid-cols-7 shrink-0 basis-full w-full [--passo-voto:1.6px] lg:[--passo-voto:3.2px]" aria-hidden={w !== 1 || undefined}>
+                        {giorniSett.map((d) => {
+                          const valore = dataLocale(d)
+                          const scelto = valore === sceltoIso
+                          const eOggi = valore === oggi
+                          const voto = voti[valore]
+                          const quadratini = etichette[valore] || []
+                          return (
+                            <button key={valore} onClick={() => onGiorno(valore)} aria-current={eOggi ? 'date' : undefined} aria-pressed={scelto}
+                              tabIndex={w === 1 ? undefined : -1}
+                              aria-label={[d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' }), ...quadratini.map((x) => x.testo), voto && `difficoltà ${String(voto).replace('.', ',')}`].filter(Boolean).join(', ')}
+                              className={`min-w-0 px-px py-1 lg:py-1.5 rounded-2xl text-[11px] font-semibold flex flex-col items-center gap-0.5 lg:gap-1 ${scelto ? 'text-blue-600' : 'text-slate-500'}`}>
+                              {SIGLE[d.getDay()]}
+                              <span className={`w-9 h-9 rounded-full flex items-center justify-center text-base font-bold transition-colors duration-200 ${scelto ? 'bg-blue-600 text-white' : 'text-abisso'} ${eOggi && !scelto ? 'ring-2 ring-inset ring-blue-600' : ''}`}>{d.getDate()}</span>
+                              <Quadratini lista={quadratini} />
+                              <span className="h-4 lg:h-8 mt-auto flex items-end" aria-hidden="true">
+                                <span className={`w-1.5 rounded-full ${scelto ? 'bg-blue-600' : voto ? 'bg-[#9cc0ff]' : 'bg-slate-200'}`}
+                                  style={{ height: voto ? `calc(${voto} * var(--passo-voto))` : 4 }} />
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </nav>
           )}

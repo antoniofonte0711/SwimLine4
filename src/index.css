@@ -180,12 +180,3 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
   .addobbi-fiocco, .addobbi-volo { display: none; }
   .addobbi-brilla, .addobbi-dondola { animation: none !important; }
 }
-
-/* Cambio settimana nella striscia dei giorni: la nuova settimana entra dal lato verso cui si scorre */
-@keyframes settimana-da-destra { from { transform: translateX(36%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-@keyframes settimana-da-sinistra { from { transform: translateX(-36%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-.settimana-avanti { animation: settimana-da-destra 260ms cubic-bezier(0.22, 1, 0.36, 1); }
-.settimana-indietro { animation: settimana-da-sinistra 260ms cubic-bezier(0.22, 1, 0.36, 1); }
-@media (prefers-reduced-motion: reduce) {
-  .settimana-avanti, .settimana-indietro { animation: none; }
-}
