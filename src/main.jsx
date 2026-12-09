@@ -5,6 +5,7 @@ import './index.css'
 import { avviaAspetto } from './lib/preferenze'
 import { avviaRegistroErrori } from './lib/registroErrori'
 import ReteDiSicurezza from './components/ReteDiSicurezza'
+import { avviaControlloAggiornamenti } from './lib/aggiornamento'
 
 avviaAspetto()
 avviaRegistroErrori()
@@ -35,6 +36,8 @@ window.addEventListener('vite:preloadError', (e) => {
 window.addEventListener('load', () => {
   setTimeout(() => { try { sessionStorage.removeItem('ricaricato') } catch { /* non disponibile */ } }, 10000)
 })
+
+if (import.meta.env.PROD) avviaControlloAggiornamenti()
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
