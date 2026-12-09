@@ -86,7 +86,9 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
     return d
   })
   const etichette = useEtichette(onGiorno ? squadraEtichette : null, dataLocale(giorni[0]), dataLocale(giorni[6]))
+  const direzione = useRef('')
   const sposta = (n) => {
+    direzione.current = n > 0 ? 'avanti' : 'indietro'
     const d = new Date(centro)
     d.setDate(d.getDate() + n)
     onGiorno(dataLocale(d))
@@ -166,7 +168,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
         </div>
       </header>
 
-      {calAperto && <CalendarioFoglio valore={giorno} squadraEtichette={squadraEtichette} onScegli={onGiorno} onChiudi={() => setCalAperto(false)} />}
+      {calAperto && <CalendarioFoglio valore={giorno} squadraEtichette={squadraEtichette} onScegli={(v) => { direzione.current = v > giorno ? 'avanti' : 'indietro'; onGiorno(v) }} onChiudi={() => setCalAperto(false)} />}
       {guidaAperta && <GuidaPagina onChiudi={chiudiGuida} />}
       {calcAperta && <Calcolatrice onChiudi={chiudiCalc} />}
 
@@ -190,7 +192,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
                 </button>
                 <button onClick={() => sposta(7)} aria-label="Settimana successiva" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-lg font-bold hover:bg-bordo">›</button>
               </div>
-              <div className="grid grid-cols-7 [--passo-voto:1.6px] lg:[--passo-voto:3.2px]">
+              <div key={dataLocale(giorni[0])} className={`grid grid-cols-7 [--passo-voto:1.6px] lg:[--passo-voto:3.2px] ${direzione.current ? `settimana-${direzione.current}` : ''}`}>
                 {giorni.map((d) => {
                   const valore = dataLocale(d)
                   const scelto = valore === giorno
