@@ -1,12 +1,13 @@
-// Prova dei nuovi sfondi d'ingresso (dicembre 2026), in attesa che Antonio scelga.
-// ?sfondo=a vasca dall'alto · ?sfondo=b sott'acqua · ?sfondo=0 torna a quello di sempre.
-// Senza quel pezzo nel link non cambia niente per nessuno.
+// Sfondo delle schermate d'ingresso (dicembre 2026): di serie la vasca sott'acqua, scelta da Antonio il 10/12.
+// Per le prove: ?sfondo=a vasca dall'alto · ?sfondo=0 quello disegnato di prima · ?sfondo=b torna a quello di serie.
 export function sfondoDiProva() {
   try {
     const q = new URLSearchParams(window.location.search).get('sfondo')
     if (q) sessionStorage.setItem('sfondo-prova', q)
-    return { a: 'alto', b: 'sotto' }[sessionStorage.getItem('sfondo-prova')] || null
+    const scelta = sessionStorage.getItem('sfondo-prova')
+    if (scelta === '0') return null
+    return scelta === 'a' ? 'alto' : 'sotto'
   } catch {
-    return null
+    return 'sotto'
   }
 }
