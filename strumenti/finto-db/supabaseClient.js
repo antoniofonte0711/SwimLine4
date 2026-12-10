@@ -102,6 +102,14 @@ const UTENTI = {
 // interruttori del Pannello come sul sito vero: Archivio gare acceso
 tabelle.impostazioni_app = [{ chiave: 'funzioni', valore: { punti: true, archivio: true } }]
 const RPC_FIN = {
+  // migrazione 72: orario di pubblicazione fisso della squadra
+  imposta_orario_squadra({ p_squadra, p_orario }) {
+    const l = (tabelle.impostazioni_squadra ||= [])
+    const r = l.find((x) => x.squadra_id === p_squadra)
+    if (r) r.orario_visibile = p_orario
+    else l.push({ squadra_id: p_squadra, orario_visibile: p_orario, permessi: {} })
+    return null
+  },
   rispondi_gara_fin({ p_squadra, p_gruppo, p_partecipa }) {
     const l = tabelle.partecipazioni_fin
     const i = l.findIndex((r) => r.squadra_id === p_squadra && r.gruppo === p_gruppo)

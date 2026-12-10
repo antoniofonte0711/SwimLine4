@@ -15,6 +15,9 @@ import { useRegole } from '../lib/regole'
 import PianoCard from './PianoCard'
 import Difficolta from './Difficolta'
 import { FormLavoro } from './GestioneLavori'
+import { AvvisoProgrammato, QuandoSiVede } from './Programmazione'
+import { leggiOrario } from '../lib/orarioSquadra'
+import { SUBITO, momentoDa, programmato, sceltaCompleta, sceltaDa, statoPiano } from '../lib/programmazione'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const GG = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab']
@@ -33,7 +36,7 @@ const conId = (lista) => lista.map((r) => ({ ...r, _id: r._id || crypto.randomUU
 // Ripetizioni di un giro di una riga dell'editor (qui sono già per giro: perGiro vale solo sulle righe salvate)
 const ripGiro = (r) => Math.max(1, Number(r.ripetizioni) || 1)
 // Stato del form in forma confrontabile, per capire se ci sono modifiche non salvate
-const fotografia = (titolo, righe, vis, categorie = []) => JSON.stringify({ titolo, vis, categorie, righe: righe.map(({ _id, ...r }) => r) })
+const fotografia = (titolo, righe, vis, categorie = [], quando = SUBITO) => JSON.stringify({ titolo, vis, categorie, quando, righe: righe.map(({ _id, ...r }) => r) })
 // Chiave di un blocco (riga singola o serie a giri) per riordinarli
 // (per la serie si usa la sua prima riga: unica anche se due pezzi avessero lo stesso id di serie)
 const chiaveBlocco = (b) => (b.serie ? 's:' + b.righe[0].riga._id : b.riga._id)
@@ -635,6 +638,9 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
   const [categorie, setCategorie] = useState([])
   const [righe, setRighe] = useState([])
   const [vis, setVis] = useState('squadra')
+  const [quando, setQuando] = useState(SUBITO)      // da quando lo vedono atleti e genitori
+  const [salvatoDal, setSalvatoDal] = useState(null) // il momento salvato nella banca dati
+  const [orarioFisso, setOrarioFisso] = useState(SUBITO)
   const [stato, setStato] = useState('nuovo')
   const [extra, setExtra] = useState([])
   const [errore, setErrore] = useState('')
@@ -671,7 +677,13 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     setRighe(r)
     setIniziali(r)
     setVis(v)
-    setSalvato(fotografia(t, r, v, c))
+    const fisso = await leggiOrario(squadra.id)
+    setOrarioFisso(fisso)
+    // un allenamento nuovo parte con l'orario fisso della squadra, se il coach l'ha impostato
+    const q = data ? sceltaDa(data.visibile_dal, giorno) : fisso
+    setQuando(q)
+    setSalvatoDal(data?.visibile_dal || null)
+    setSalvato(fotografia(t, r, v, c, q))
     setStato(data ? (data.pubblicato ? 'pubblicato' : 'bozza') : 'nuovo')
     return data
   }
@@ -687,7 +699,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     return () => { attivo = false }
   }, [giorno, squadra.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const modificato = extra.length > 0 || fotografia(titolo, righe, vis, categorie) !== salvato
+  const modificato = extra.length > 0 || fotografia(titolo, righe, vis, categorie, quando) !== salvato
 
   // Esce dalla modifica scartando ciò che non hai salvato (chiede conferma se c'è qualcosa da perdere)
   async function esci() {
@@ -832,6 +844,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     setErrore('')
     setOk('')
     if (!righe.length) return setErrore('Aggiungi almeno un lavoro.')
+    if (vis === 'squadra' && !sceltaCompleta(quando)) return setErrore('Quando lo vedono atleti e genitori: scrivi giorno e ora, oppure scegli "Subito".')
     const storta = righe.findIndex((r) => !(Number(r.distanza) >= 25))
     if (storta >= 0) {
       setErrore(`Lavoro ${storta + 1}: scegli la distanza (da 25 metri in su).`)
@@ -927,10 +940,11 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
       })
     }
     const giorni = [giorno, ...extra]
+    const dal = (data) => (vis === 'squadra' ? momentoDa(quando, data) : null)
     const { error } = await supabase.from('allenamenti_squadra').upsert(
       giorni.map((data) => ({
         squadra_id: squadra.id, coach_id: squadra.coach_id || user.id, data, // se entra l'admin il piano risulta del coach della squadra
-        titolo: titolo.trim() || null, categorie, righe: pulite, visibilita: vis, pubblicato: pubblica,
+        titolo: titolo.trim() || null, categorie, righe: pulite, visibilita: vis, pubblicato: pubblica, visibile_dal: dal(data),
       })),
       { onConflict: 'squadra_id,data' }
     )
@@ -944,13 +958,16 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
       }
       caricaTempi()
     }
-    const messaggio = pubblica
-      ? (vis === 'squadra' ? (giorni.length > 1 ? `Pubblicato alla squadra su ${giorni.length} giorni.` : 'Pubblicato alla squadra.') : 'Salvato: lo vedi solo tu.')
-      : 'Bozza salvata.'
+    setSalvatoDal(dal(giorno))
+    const inAttesa = programmato({ pubblicato: pubblica, visibilita: vis, visibile_dal: dal(giorno) })
+    const messaggio = !pubblica ? 'Bozza salvata.'
+      : vis !== 'squadra' ? 'Salvato: lo vedi solo tu.'
+        : inAttesa ? (giorni.length > 1 ? `Programmato su ${giorni.length} giorni.` : 'Allenamento programmato.')
+          : giorni.length > 1 ? `Pubblicato alla squadra su ${giorni.length} giorni.` : 'Pubblicato alla squadra.'
     if (onChiudi) return onChiudi(messaggio)
     setStato(pubblica ? 'pubblicato' : 'bozza')
     setRighe(ordinate)
-    setSalvato(fotografia(titolo, ordinate, vis, categorie))
+    setSalvato(fotografia(titolo, ordinate, vis, categorie, quando))
     setModifica(!pubblica)
     setExtra([])
     setOk(messaggio)
@@ -963,11 +980,16 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     if (onChiudi) return onChiudi('Allenamento eliminato.')
     setTitolo('')
     setRighe([])
-    setSalvato(fotografia('', [], vis))
+    setSalvato(fotografia('', [], vis, [], orarioFisso))
+    setCategorie([])
+    setQuando(orarioFisso)
+    setSalvatoDal(null)
     setStato('nuovo')
     setModifica(true)
     setOk('Allenamento eliminato.')
   }
+
+  const salvatoPiano = { squadra_id: squadra.id, data: giorno, pubblicato: stato === 'pubblicato', visibilita: vis, visibile_dal: salvatoDal }
 
   if (stato !== 'nuovo' && !modifica) {
     return (
@@ -975,9 +997,10 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         <div className="flex items-center justify-between mb-2 px-1">
           <p className="font-bold">Allenamento di {squadra.nome}</p>
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">
-            {stato === 'bozza' ? 'Bozza' : vis === 'coach' ? 'Solo coach' : 'Pubblicato'}
+            {statoPiano(salvatoPiano)}
           </span>
         </div>
+        <AvvisoProgrammato piano={salvatoPiano} onMostrato={() => { carica(); setOk('Ora atleti e genitori lo vedono.') }} />
         <PianoCard piano={{ titolo: titolo || 'Allenamento', righe: righeSalvate(righe) }} />
         {ok && <p className="text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2 mb-3">{ok}</p>}
         <button onClick={() => setModifica(true)} className="w-full font-bold text-blue-600 bg-blue-50 rounded-2xl py-3 mb-3">Modifica</button>
@@ -1016,7 +1039,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
       <div className="flex items-center justify-between gap-3 mb-3 px-1">
         <p className="min-w-0 text-[15px] font-semibold text-slate-600 first-letter:uppercase">
           {dataTesto}
-          <span className="ml-2 align-middle text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">{STATO[stato]}</span>
+          <span className="ml-2 align-middle text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">{programmato(salvatoPiano) ? 'Programmato' : STATO[stato]}</span>
         </p>
         <button onClick={esci} className="cliccabile shrink-0 min-h-[44px] px-4 rounded-full bg-white text-sm font-bold text-slate-600 shadow-card">Chiudi</button>
       </div>
@@ -1060,9 +1083,10 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         </div>
         {righe.length > 0 && <div className="mt-2"><Difficolta righe={righeSalvate(righe)} /></div>}
         <CategoriaGiorno scelte={categorie} onCambia={setCategorie} />
+        {vis === 'squadra' && <QuandoSiVede scelta={quando} onCambia={setQuando} giorno={giorno} copie={extra.length} fisso={orarioFisso} />}
         {!opzioni && (
           <p className="text-xs text-slate-500 mt-2">
-            {vis === 'coach' ? 'Lo vedi solo tu' : 'Lo vede tutta la squadra'}
+            {vis === 'coach' ? 'Lo vedi solo tu' : 'Per tutta la squadra'}
             {extra.length > 0 && ` · copiato su altri ${extra.length} giorni`}
             {titolo.trim() && ` · ${titolo.trim()}`}
           </p>
@@ -1099,7 +1123,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         <div className="grid grid-cols-[1fr_2fr] gap-2">
           <button onClick={() => salva(false)} className="font-bold text-blue-600 bg-schiuma rounded-2xl min-h-[56px]">Bozza</button>
           <button onClick={() => salva(true)} className="font-display text-lg font-extrabold text-white bg-blue-600 rounded-2xl min-h-[56px]">
-            {vis === 'squadra' ? 'Pubblica' : 'Salva'}
+            {vis !== 'squadra' ? 'Salva' : new Date(momentoDa(quando, giorno) || 0) > new Date() ? 'Programma' : 'Pubblica'}
           </button>
         </div>
       ) : (

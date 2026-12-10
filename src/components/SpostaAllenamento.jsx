@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { addGiorni } from '../lib/pianoSquadra'
+import { momentoSpostato, programmato, quandoTesto } from '../lib/programmazione'
+import { dataLocale } from '../lib/lavori'
 
 const GG = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab']
 const giornoBreve = (d) => `${GG[new Date(d + 'T12:00:00').getDay()]} ${Number(d.slice(8))}`
@@ -17,6 +19,9 @@ export default function SpostaAllenamento({ piano, squadra, onSpostato }) {
   const [invio, setInvio] = useState(false)
   const [errore, setErrore] = useState('')
   const da = piano.data
+  // programmato per un momento che cade dopo il giorno scelto: va detto, se no resta nascosto proprio quel giorno
+  const dalNuovo = scelto && programmato(piano) ? momentoSpostato(piano, scelto) ?? piano.visibile_dal : null
+  const nascosto = dalNuovo && dataLocale(new Date(dalNuovo)) > scelto
   // una settimana prima e due dopo: per sistemare un giorno sbagliato o rimandare
   const giorni = [...Array.from({ length: 7 }, (_, k) => addGiorni(da, k - 7)), ...Array.from({ length: 14 }, (_, k) => addGiorni(da, k + 1))]
 
@@ -51,7 +56,8 @@ export default function SpostaAllenamento({ piano, squadra, onSpostato }) {
       const { error } = await supabase.from('allenamenti_squadra').delete().eq('squadra_id', squadra.id).eq('data', scelto)
       if (error) { setInvio(false); return setErrore('Non sono riuscito a togliere l\'allenamento che c\'era: ' + error.message) }
     }
-    const { error } = await supabase.from('allenamenti_squadra').update({ data: scelto }).eq('id', piano.id)
+    const dal = momentoSpostato(piano, scelto) // "la sera prima" resta la sera prima del giorno nuovo
+    const { error } = await supabase.from('allenamenti_squadra').update({ data: scelto, ...(dal && { visibile_dal: dal }) }).eq('id', piano.id)
     if (error) { setInvio(false); return setErrore('Non sono riuscito a spostarlo: ' + error.message) }
     if (tempi.length) {
       const { error: e2 } = await supabase.from('allenamenti').update({ data_allenamento: scelto }).in('id', tempi)
@@ -98,6 +104,11 @@ export default function SpostaAllenamento({ piano, squadra, onSpostato }) {
             {scelto && occupati.has(scelto) && (
               <p className="text-sm font-semibold text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-3">
                 {giornoBreve(scelto)} c'è già un allenamento: verrà sostituito da questo e non si potrà recuperare.
+              </p>
+            )}
+            {nascosto && (
+              <p className="text-sm font-semibold text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mt-3">
+                Attenzione: atleti e genitori lo vedranno solo da {quandoTesto(dalNuovo)}, dopo quel giorno. Dopo averlo spostato tocca "Fallo vedere adesso" o cambia la data.
               </p>
             )}
             {tempi.length > 0 && (

@@ -62,7 +62,8 @@ export function useEtichette(squadraId, da, a) {
   return dati
 }
 
-// I quadratini sotto il numero del giorno: al massimo "max", poi "+n". La bozza è tratteggiata.
+// I quadratini sotto il numero del giorno: al massimo "max", poi "+n". La bozza è tratteggiata in grigio,
+// l'allenamento programmato (che atleti e genitori non vedono ancora) tratteggiato in arancio.
 // suBlu: il giorno scelto nella striscia ha il fondo blu
 export default function Quadratini({ lista = [], max = 1, suBlu = false }) {
   if (!lista.length) return null
@@ -73,6 +74,7 @@ export default function Quadratini({ lista = [], max = 1, suBlu = false }) {
         <span key={x.testo}
           className={`block max-w-full min-w-[30px] px-0.5 rounded-[5px] text-[10px] leading-4 font-bold text-center whitespace-nowrap overflow-hidden ${
             x.bozza ? 'border border-dashed border-slate-400 bg-white text-slate-600'
+              : x.programmato ? 'border border-dashed border-amber-500 bg-amber-50 text-amber-800'
               : `${x.tipo ? coloreLavoro(x.tipo) : 'bg-abisso text-white'} ${suBlu ? 'ring-1 ring-white' : ''}`
           }`}>{x.testo}</span>
       ))}

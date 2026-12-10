@@ -32,6 +32,8 @@ import { ConfermaFin, GareOggi } from '../components/GareFin'
 import { GareGiornoCoach } from '../components/GareCoach'
 import CollegaCalendario from '../components/CollegaCalendario'
 import AvvisoNotifiche from '../components/AvvisoNotifiche'
+import { AvvisoProgrammato } from '../components/Programmazione'
+import { statoPiano } from '../lib/programmazione'
 
 const COLORE_STATO = {
   presente: 'bg-green-100 text-green-700',
@@ -175,6 +177,8 @@ function HomeAtleta() {
         <>
           <EroeAllenamento piano={piano} oggi={giorno === dataLocale()} giorno={giorno} squadra={squadraNome}
             vasca={puoModificare(ruolo) && puo('a_vasca')} registra={registra} onVasca={() => setVasca(true)} />
+          {/* compare solo all'admin: ad atleti e genitori la banca dati non lo manda proprio */}
+          <AvvisoProgrammato piano={piano} />
           {piano.pubblicato && (
             <CondividiAllenamento piano={piano} giorno={giorno} atletaId={ruolo === 'genitore' ? null : user.id}
               testo={ruolo === 'genitore' ? "Condividi l'allenamento" : undefined} />
@@ -280,6 +284,8 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   const [segnati, setSegnati] = useState(0)
   const [certificati, setCertificati] = useState([]) // [{ nome, scadenza }] scaduti o in scadenza entro 30 giorni
   const [gara, setGara] = useState(null)             // { nome, data, atleti } la prossima gara della squadra
+  const [mostrato, setMostrato] = useState(false)    // "Fallo vedere adesso": il messaggio "programmato" non vale più
+  useEffect(() => { setMostrato(false) }, [avviso, giorno])
   const oggi = giorno === dataLocale()
 
   useEffect(() => {
@@ -321,7 +327,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   }, [squadra.id, giorno])
 
   if (piano === undefined) return <p className="text-center text-slate-500 py-8">Carico…</p>
-  const stato = !piano ? null : !piano.pubblicato ? 'Bozza' : piano.visibilita === 'coach' ? 'Solo coach' : 'Pubblicato'
+  const stato = piano ? statoPiano(piano) : null
   const min = piano ? minutiPiano(piano.righe || []) : 0
   // Le cose in sospeso, in ordine di urgenza
   const passato = giorno <= dataLocale()
@@ -348,8 +354,9 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
       <div>
-        {avviso && <p role="status" className="text-sm font-semibold text-green-700 bg-green-50 rounded-2xl px-4 py-3 mb-3">{avviso}</p>}
+        {avviso && !mostrato && <p role="status" className="text-sm font-semibold text-green-700 bg-green-50 rounded-2xl px-4 py-3 mb-3">{avviso}</p>}
         <GareGiornoCoach squadraId={squadra.id} giorno={giorno} />
+        <AvvisoProgrammato piano={piano} onMostrato={() => { setPiano({ ...piano, visibile_dal: null }); setMostrato(true) }} />
         {piano ? (
           <section className="relative overflow-hidden rounded-[28px] bg-blue-600 text-white p-4 lg:p-5 mb-3">
             <Onde />
@@ -378,7 +385,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
             </span>
             <div>
               <p className="font-display text-xl font-extrabold text-abisso mb-1">{oggi ? 'Nessun allenamento oggi' : 'Nessun allenamento'}</p>
-              <p className="text-sm text-slate-500">Scrivilo ora: la squadra lo vede appena lo pubblichi.</p>
+              <p className="text-sm text-slate-500">Scrivilo ora e scegli tu quando la squadra lo vede.</p>
             </div>
             <button onClick={onScrivi}
               className="cliccabile w-full max-w-[320px] min-h-[52px] px-6 font-display text-lg font-extrabold text-white bg-blue-600 hover:bg-blue-700 rounded-campo">

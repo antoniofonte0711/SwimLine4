@@ -9,6 +9,7 @@ import { lunediDi } from '../lib/presenze'
 import { addGiorni, metriPiano, useMiaSquadra } from '../lib/pianoSquadra'
 import { ordinaPersone } from '../lib/persone'
 import { SETTIMANA, useGiorniSquadra } from '../lib/giorni'
+import { statoPiano } from '../lib/programmazione'
 
 const SCELTE = [['presente', 'Presente'], ['assente', 'Assente'], ['non_penale', 'Giustificato']]
 const SIGLA = { presente: 'P', assente: 'A', non_penale: 'G' }
@@ -173,7 +174,7 @@ export default function RiepilogoCoach() {
             </div>
             <Link to={`/allenamenti?data=${p.data}`}
               className="cliccabile inline-flex items-center min-h-[44px] text-xs font-bold px-4 rounded-full bg-blue-50 text-blue-600">
-              {!p.pubblicato ? 'Bozza' : p.visibilita === 'coach' ? 'Solo coach' : 'Pubblicato'} ›
+              {statoPiano(p)} ›
             </Link>
           </div>
         ))}

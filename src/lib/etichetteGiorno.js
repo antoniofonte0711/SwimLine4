@@ -1,15 +1,18 @@
 // I quadratini di un giorno nel calendario del coach: "Gara" e le categorie scelte per l'allenamento.
+import { programmato } from './programmazione.js'
+
 const BREVI = { Riscaldamento: 'Risc.', Attivazione: 'Attiv.', Tecnica: 'Tecn.', Ipossia: 'Ipos.', Defaticamento: 'Defat.', Sciolto: 'Sciol.' }
 export const siglaBreve = (s = '') => (s.startsWith('Passo gara') ? `PG${s.split(' ').pop()}` : BREVI[s] || s)
 
 export const categorieDi = (piano) => (Array.isArray(piano?.categorie) ? piano.categorie.filter(Boolean) : [])
 
-// [{ testo, tipo, bozza }] — tipo '' = gara. Senza categoria scelta non compare nulla (non la si indovina).
+// [{ testo, tipo, bozza, programmato? }] — tipo '' = gara. Senza categoria scelta non compare nulla (non la si indovina).
 export function etichetteGiorno(piano, gara) {
   const bozza = !!piano && !piano.pubblicato
+  const attesa = programmato(piano) ? { programmato: true } : {}
   return [
     gara ? { testo: 'Gara', tipo: '', bozza: false } : null,
-    ...categorieDi(piano).map((tipo) => ({ testo: siglaBreve(tipo), tipo, bozza })),
+    ...categorieDi(piano).map((tipo) => ({ testo: siglaBreve(tipo), tipo, bozza, ...attesa })),
   ].filter(Boolean)
 }
 

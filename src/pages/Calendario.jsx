@@ -10,6 +10,8 @@ import { useMiaSquadra } from '../lib/pianoSquadra'
 import SceltaFiglio, { useAtletaVisto } from '../components/SceltaFiglio'
 import GiorniAllenamento from '../components/GiorniAllenamento'
 import { useGiorniSquadra } from '../lib/giorni'
+import { AvvisoProgrammato } from '../components/Programmazione'
+import OrarioFisso from '../components/OrarioFisso'
 
 const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre']
 const INTEST = [['L', 1], ['M', 2], ['M', 3], ['G', 4], ['V', 5], ['S', 6], ['D', 0]]
@@ -33,6 +35,7 @@ export default function Calendario() {
   const [presenze, setPresenze] = useState([])
   const [nAtleti, setNAtleti] = useState(0)
   const [miei, setMiei] = useState([]) // lavori fatti dall'atleta nel giorno scelto
+  const [giro, setGiro] = useState(0)  // si rilegge dopo aver cambiato l'orario di pubblicazione
 
   const da = dataLocale(new Date(anno, mese, 1, 12))
   const a = dataLocale(new Date(anno, mese + 1, 0, 12))
@@ -68,7 +71,7 @@ export default function Calendario() {
     }
     carica()
     return () => { attivo = false }
-  }, [da, a, squadra?.id, isCoach, atletaId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [da, a, squadra?.id, isCoach, atletaId, giro]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Lavori che l'atleta ha registrato nel giorno scelto
   useEffect(() => {
@@ -169,6 +172,7 @@ export default function Calendario() {
       </div>
 
       {isCoach && squadra && <GiorniAllenamento squadra={squadra} giorni={giorniSquadra} />}
+      {isCoach && squadra && <OrarioFisso squadra={squadra} onApplicato={() => setGiro((g) => g + 1)} />}
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={scelto} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
@@ -177,6 +181,7 @@ export default function Calendario() {
           {info.piano
             ? <>
                 {isCoach && !info.piano.pubblicato && <p className="text-xs font-bold text-amber-700 mb-1 px-1">Bozza, non ancora pubblicata</p>}
+                {isCoach && <AvvisoProgrammato piano={info.piano} />}
                 <PianoCard piano={info.piano} />
               </>
             : <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 text-center shadow-card mb-3">Nessun allenamento in questo giorno.</p>}
