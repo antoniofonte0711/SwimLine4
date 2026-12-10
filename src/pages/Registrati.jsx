@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, Navigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import SfondoVasca from '../components/SfondoVasca'
 import Icona from '../components/Icona'
@@ -41,6 +42,7 @@ export default function Registrati() {
   const [invio, setInvio] = useState(false)
   const [entrato, setEntrato] = useState(false) // account attivo subito (senza conferma email)
   const navigate = useNavigate()
+  const { user, loading } = useAuth()
   // atleta sotto i 14 anni: serve il consenso di un genitore
   const anni = eta(dataNascita)
   const entraComeCoach = role === 'coach' && conAltroCoach
@@ -129,6 +131,9 @@ export default function Registrati() {
     setSuccess(true)
     if (attivo) setTimeout(() => navigate('/dashboard'), 3500)
   }
+
+  // già collegato: dritto nel proprio account (non dopo la registrazione appena fatta, che mostra il suo messaggio)
+  if (!loading && user && !success) return <Navigate to="/dashboard" replace />
 
   if (success) {
     return (

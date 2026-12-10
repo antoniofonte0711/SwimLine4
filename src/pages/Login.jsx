@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, Navigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import SfondoVasca from '../components/SfondoVasca'
 import Icona from '../components/Icona'
@@ -20,6 +21,7 @@ export default function Login() {
   const [invio, setInvio] = useState(false)
   const [recupero, setRecupero] = useState(false) // email "Password dimenticata" partita: schermata del codice
   const navigate = useNavigate()
+  const { user, loading } = useAuth()
 
   async function handleLogin(e) {
     e.preventDefault()
@@ -48,6 +50,9 @@ export default function Login() {
       setError(erroreAuth(error))
     } else setRecupero(true)
   }
+
+  // già collegato (es. l'app sulla Home che si apre qui): dritto nel proprio account
+  if (!loading && user && !recupero) return <Navigate to="/dashboard" replace />
 
   if (recupero) {
     return (
