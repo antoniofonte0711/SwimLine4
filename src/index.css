@@ -203,3 +203,20 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
    I campi (bianchi), i bottoni e gli avvisi restano senza ombra. */
 .su-acqua { text-shadow: 0 1px 8px rgba(2, 14, 45, 0.9), 0 0 2px rgba(2, 14, 45, 0.75); }
 .su-acqua :is(input, select, textarea, button[role='radio'], button[type='submit'], [role='alert'], [role='status'], .bg-amber-50, .senza-ombra) { text-shadow: none; }
+
+/* iPhone e iPad (Safari): due difetti che spostano l'app fuori misura.
+   1) Se un campo ha le lettere più piccole di 16px, toccandolo Safari ingrandisce tutta la pagina e non torna
+      indietro: sembra che le cose escano dallo schermo. Con 16px non ingrandisce.
+   2) Giorno e ora hanno una larghezza minima loro e sbordano dalla colonna: li si fa stare nel loro spazio. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px !important; }
+  input[type='date'], input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    display: block;
+  }
+  input[type='date']::-webkit-date-and-time-value, input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
+}

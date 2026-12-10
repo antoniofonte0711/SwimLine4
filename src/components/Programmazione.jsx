@@ -27,7 +27,7 @@ export function QuandoSiVede({ scelta, onCambia, giorno, copie = 0, fisso }) {
         ))}
       </div>
       {scelta.modo !== 'subito' && (
-        <div className={`grid gap-2 mt-2 ${scelta.modo === 'data' ? 'grid-cols-[3fr_2fr]' : ''}`}>
+        <div className={`grid gap-2 mt-2 ${scelta.modo === 'data' ? 'min-[380px]:grid-cols-[3fr_2fr]' : ''}`}>
           {scelta.modo === 'data' && (
             <label className="min-w-0 text-xs font-semibold text-slate-500">Giorno
               <input type="date" value={scelta.data} onChange={(e) => onCambia({ ...scelta, data: e.target.value })} className={CAMPO} />

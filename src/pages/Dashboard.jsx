@@ -266,7 +266,7 @@ function RigaDaFare({ to, icona, titolo, sotto, urgente }) {
         </span>
         <span className="flex-1 min-w-0">
           <span className="block text-[15px] font-bold text-abisso">{titolo}</span>
-          <span className={`block text-[13px] truncate ${urgente ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>{sotto}</span>
+          <span className={`block text-[13px] leading-snug ${urgente ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>{sotto}</span>
         </span>
         <Icona nome="freccia" className="w-5 h-5 text-slate-400 shrink-0" />
       </Link>

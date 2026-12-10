@@ -117,15 +117,16 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
       {/* Intestazione uguale su tutte le pagine: logo, titolo, (data), campanella e avatar */}
       {/* a Natale un po' più di spazio in alto: il festone non va sopra titolo e pulsanti */}
       <header className={`px-4 lg:px-10 pb-2 ${natale ? 'pt-[calc(env(safe-area-inset-top)+50px)] lg:pt-[72px]' : 'pt-[max(env(safe-area-inset-top),1rem)] lg:pt-8'}`}>
-        <div className="max-w-md sm:max-w-2xl lg:max-w-[1120px] mx-auto flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            {/* il nome dell'app riporta sempre alla pagina principale, come nelle altre app */}
-            <Link to="/dashboard" aria-label="SwimLine4, pagina principale"
-              className="inline-flex items-center gap-1.5 lg:hidden py-1 -my-1"><Marchio className="w-6 h-6" /><Scritta className="h-[20px]" /></Link>
-            <h1 className="font-display text-[30px] lg:text-[40px] font-extrabold leading-tight text-abisso truncate">{titolo}</h1>
+        {/* sul telefono: logo e pulsanti in alto, il titolo sotto a tutta larghezza (così non si taglia) */}
+        <div className="max-w-md sm:max-w-2xl lg:max-w-[1120px] mx-auto grid grid-cols-[minmax(0,1fr)_auto] items-center lg:items-start gap-x-3">
+          {/* il nome dell'app riporta sempre alla pagina principale, come nelle altre app */}
+          <Link to="/dashboard" aria-label="SwimLine4, pagina principale"
+            className="col-start-1 row-start-1 justify-self-start inline-flex items-center gap-1.5 lg:hidden py-1"><Marchio className="w-6 h-6" /><Scritta className="h-[20px]" /></Link>
+          <div className="min-w-0 col-span-2 row-start-2 lg:col-span-1 lg:row-start-1">
+            <h1 className="font-display text-[28px] lg:text-[40px] font-extrabold leading-tight text-abisso truncate">{titolo}</h1>
             {onGiorno && <p className="text-sm lg:text-[15px] text-slate-500 first-letter:uppercase">{dataTesto}</p>}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="col-start-2 row-start-1 flex items-center gap-2 shrink-0">
             {/* "?": la guida dei tasti di questa pagina */}
             {/* calcolatrice dei tempi, sempre a portata di mano */}
             <button type="button" onClick={() => setCalcAperta(true)} aria-label="Calcolatrice dei tempi"
