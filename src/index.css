@@ -198,3 +198,8 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
       #052f6c;
   }
 }
+
+/* Moduli d'ingresso senza riquadro bianco: le scritte stanno sull'acqua, con un'ombra per leggerle sempre.
+   I campi (bianchi), i bottoni e gli avvisi restano senza ombra. */
+.su-acqua { text-shadow: 0 1px 8px rgba(2, 14, 45, 0.9), 0 0 2px rgba(2, 14, 45, 0.75); }
+.su-acqua :is(input, select, textarea, button[role='radio'], button[type='submit'], [role='alert'], [role='status'], .bg-amber-50, .senza-ombra) { text-shadow: none; }

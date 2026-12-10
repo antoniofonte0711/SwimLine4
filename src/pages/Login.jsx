@@ -63,35 +63,35 @@ export default function Login() {
   return (
     <div className="min-h-screen relative overflow-hidden flex items-center justify-center bg-[#0a3fbf] px-4 py-8">
       <SfondoVasca />
-      <form onSubmit={handleLogin} className="w-full max-w-sm relative bg-white rounded-[28px] shadow-[0_24px_60px_rgba(4,26,77,0.35)] p-7">
+      <form onSubmit={handleLogin} className="su-acqua w-full max-w-sm relative px-1 py-2">
         <div className="flex justify-center mb-4">
           <Marchio className="w-16 h-16 shadow-md" />
         </div>
-        <h1 className="flex justify-center mb-2"><Scritta className="h-12" /></h1>
-        <p className="text-sm text-slate-500 text-center mb-6">Bentornato, accedi al tuo account</p>
+        <h1 className="flex justify-center mb-2"><Scritta className="h-14 drop-shadow-[0_6px_18px_rgba(2,14,45,0.65)]" /></h1>
+        <p className="text-base font-semibold text-white/90 text-center mb-6">Bentornato, accedi al tuo account</p>
 
-        <label className="block text-sm font-semibold text-slate-600 mb-1">Email</label>
+        <label className="block text-sm font-bold text-white mb-1">Email</label>
         <input
           type="email"
           autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4"
+          className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4"
           required
         />
 
-        <label className="block text-sm font-semibold text-slate-600 mb-1">Password</label>
+        <label className="block text-sm font-bold text-white mb-1">Password</label>
         <InputPassword
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-2"
+          className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-2"
         />
 
         <button
           type="button"
           onClick={handleResetPassword}
           disabled={invio}
-          className="min-h-[44px] text-sm font-semibold text-blue-600 underline mb-2 block transition disabled:opacity-60"
+          className="min-h-[44px] text-sm font-semibold text-sky-200 underline mb-2 block transition disabled:opacity-60"
         >
           Password dimenticata?
         </button>
@@ -107,12 +107,12 @@ export default function Login() {
           {invio ? 'Entro…' : 'Accedi'}
         </button>
 
-        <p className="text-sm text-slate-500 text-center mt-5">
+        <p className="text-sm text-white/90 text-center mt-5">
           Non hai un account?{' '}
-          <Link to="/registrati" className="text-blue-600 font-bold hover:underline">Registrati</Link>
+          <Link to="/registrati" className="text-sky-200 font-bold underline">Registrati</Link>
         </p>
-        <p className="text-sm text-slate-500 text-center mt-2">
-          Prima volta? <Link to="/guida" className="text-blue-600 font-bold hover:underline">Leggi la guida</Link>
+        <p className="text-sm text-white/90 text-center mt-2">
+          Prima volta? <Link to="/guida" className="text-sky-200 font-bold underline">Leggi la guida</Link>
         </p>
       </form>
     </div>

@@ -32,7 +32,7 @@ export default function BarraPassword({ password }) {
           <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= pieni ? colore : 'bg-slate-200'}`} />
         ))}
       </div>
-      <p className={`text-xs font-semibold mt-1 ${eRubata || livello < 2 ? 'text-red-700' : livello === 2 ? 'text-amber-800' : 'text-emerald-700'}`}>
+      <p className={`senza-ombra inline-block bg-white/95 rounded-lg px-2 py-1 text-xs font-semibold mt-1.5 ${eRubata || livello < 2 ? 'text-red-700' : livello === 2 ? 'text-amber-800' : 'text-emerald-700'}`}>
         Sicurezza: {etichetta}
         {eRubata && <span className="block font-normal text-red-700">Questa password compare tra quelle rubate in altri siti: chi la conosce potrebbe entrare nel tuo account.</span>}
         {!eRubata && livello > 0 && livello < 3 && <span className="font-normal text-slate-500"> · più lunga, con maiuscole, numeri o simboli è meglio</span>}

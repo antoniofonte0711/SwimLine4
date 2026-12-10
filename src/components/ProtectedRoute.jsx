@@ -10,7 +10,7 @@ export default function ProtectedRoute({ children, requireAdmin = false, require
 
   if (loading) return <div className="p-6 text-center text-slate-500">Caricamento...</div>
 
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/" replace /> // chi non è dentro parte dalla pagina Registrati / Accedi
   if (requireAdmin && !isAdmin) return <Navigate to="/dashboard" replace />
   if (requireCoach && !isCoach) return <Navigate to="/dashboard" replace />
   if (!percorsoConsentito(ruolo, pathname)) return <Navigate to="/funzioni" replace />

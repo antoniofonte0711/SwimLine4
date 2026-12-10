@@ -170,30 +170,30 @@ export default function Registrati() {
   return (
     <div className="min-h-screen relative overflow-hidden flex items-center justify-center bg-[#0a3fbf] px-4 py-8">
       <SfondoVasca />
-      <form onSubmit={handleRegister} className="w-full max-w-sm relative bg-white rounded-[28px] shadow-[0_24px_60px_rgba(4,26,77,0.35)] p-7">
+      <form onSubmit={handleRegister} className="su-acqua w-full max-w-sm relative px-1 py-2">
         <div className="flex justify-center mb-4">
           <Marchio className="w-16 h-16 shadow-md" />
         </div>
-        <h1 className="flex justify-center mb-2"><Scritta className="h-12" /></h1>
-        <p className="text-sm text-slate-500 text-center mb-6">Crea il tuo account</p>
+        <h1 className="flex justify-center mb-2"><Scritta className="h-14 drop-shadow-[0_6px_18px_rgba(2,14,45,0.65)]" /></h1>
+        <p className="text-base font-semibold text-white/90 text-center mb-6">Crea il tuo account</p>
 
-        <label className="block text-sm font-semibold text-slate-600 mb-1">Nome</label>
+        <label className="block text-sm font-bold text-white mb-1">Nome</label>
         <input value={nome} onChange={(e) => setNome(e.target.value)}
-          className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
+          className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
 
-        <label className="block text-sm font-semibold text-slate-600 mb-1">Cognome</label>
+        <label className="block text-sm font-bold text-white mb-1">Cognome</label>
         <input value={cognome} onChange={(e) => setCognome(e.target.value)}
-          className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
+          className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
 
-        <label htmlFor="data-nascita" className="block text-sm font-semibold text-slate-600 mb-1">Data di nascita</label>
+        <label htmlFor="data-nascita" className="block text-sm font-bold text-white mb-1">Data di nascita</label>
         <InputData id="data-nascita" valore={dataNascita} required
           onChange={(iso, testo) => { setDataNascita(iso); setDataScritta(testo) }}
-          className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
-        <p id="data-nascita-aiuto" className="text-xs text-slate-500 mt-1 mb-4">Scrivi solo i numeri, es. 05032012: le barre si mettono da sole.</p>
+          className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
+        <p id="data-nascita-aiuto" className="text-xs text-white/85 mt-1 mb-4">Scrivi solo i numeri, es. 05032012: le barre si mettono da sole.</p>
 
-        <label className="block text-sm font-semibold text-slate-600 mb-1">Sei...</label>
+        <label className="block text-sm font-bold text-white mb-1">Sei...</label>
         <select value={role} onChange={(e) => setRole(e.target.value)}
-          className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4">
+          className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4">
           <option value="atleta">Atleta</option>
           <option value="coach">Coach</option>
           <option value="genitore">Genitore</option>
@@ -201,26 +201,26 @@ export default function Registrati() {
 
         {role === 'atleta' && (
           <>
-            <label htmlFor="sesso" className="block text-sm font-semibold text-slate-600 mb-1">Categoria nelle gare</label>
+            <label htmlFor="sesso" className="block text-sm font-bold text-white mb-1">Categoria nelle gare</label>
             <select id="sesso" value={sesso} onChange={(e) => setSesso(e.target.value)} required
-              className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition">
+              className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition">
               <option value="" disabled>Scegli</option>
               {SESSI.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
             </select>
-            <p className="text-xs text-slate-500 mt-1 mb-4">Serve solo a calcolare la tua categoria FIN (maschi e femmine hanno età diverse).</p>
+            <p className="text-xs text-white/85 mt-1 mb-4">Serve solo a calcolare la tua categoria FIN (maschi e femmine hanno età diverse).</p>
 
-            <p id="ps-etichetta" className="block text-sm font-semibold text-slate-600 mb-1">Il tuo proprio stile{psObbligatorio ? '' : ' (facoltativo)'}</p>
+            <p id="ps-etichetta" className="block text-sm font-bold text-white mb-1">Il tuo proprio stile{psObbligatorio ? '' : ' (facoltativo)'}</p>
             <div className="grid gap-2" role="radiogroup" aria-labelledby="ps-etichetta" aria-describedby="ps-aiuto">
               {STILI_PROPRI.map((s) => (
                 <button key={s} type="button" role="radio" aria-checked={proprioStile === s} onClick={() => setProprioStile(psObbligatorio || proprioStile !== s ? s : '')}
                   className={`min-h-[46px] rounded-2xl px-3.5 border-2 flex items-center justify-between gap-2 text-left transition-colors ${
-                    proprioStile === s ? 'border-blue-600 bg-schiuma' : 'border-slate-200 bg-bordo'}`}>
+                    proprioStile === s ? 'border-blue-600 bg-schiuma' : 'border-white/70 bg-white'}`}>
                   <span><b className="text-abisso">{s}</b> <span className="text-sm text-slate-500">· {DESCRIZIONE_PS[s]}</span></span>
                   <span aria-hidden="true" className={`w-5 h-5 rounded-full border-2 shrink-0 ${proprioStile === s ? 'border-blue-600 bg-blue-600 shadow-[inset_0_0_0_3px_white]' : 'border-slate-300'}`} />
                 </button>
               ))}
             </div>
-            <p id="ps-aiuto" className="text-xs text-slate-500 mt-1 mb-4">Quando il coach scrive un lavoro in <b>PS</b>, i tuoi tempi vanno in questo stile. Potrai cambiarlo dal Profilo.</p>
+            <p id="ps-aiuto" className="text-xs text-white/85 mt-1 mb-4">Quando il coach scrive un lavoro in <b>PS</b>, i tuoi tempi vanno in questo stile. Potrai cambiarlo dal Profilo.</p>
           </>
         )}
 
@@ -230,7 +230,7 @@ export default function Registrati() {
               <button key={titolo} type="button" role="radio" aria-checked={conAltroCoach === v}
                 onClick={() => { setConAltroCoach(v); setSquadraScelta('') }}
                 className={`min-h-[56px] rounded-2xl px-3.5 py-2 border-2 flex items-center justify-between gap-2 text-left transition-colors ${
-                  conAltroCoach === v ? 'border-blue-600 bg-schiuma' : 'border-slate-200 bg-bordo'}`}>
+                  conAltroCoach === v ? 'border-blue-600 bg-schiuma' : 'border-white/70 bg-white'}`}>
                 <span><b className="block text-abisso">{titolo}</b><span className="text-sm text-slate-500">{sotto}</span></span>
                 <span aria-hidden="true" className={`w-5 h-5 rounded-full border-2 shrink-0 ${conAltroCoach === v ? 'border-blue-600 bg-blue-600 shadow-[inset_0_0_0_3px_white]' : 'border-slate-300'}`} />
               </button>
@@ -240,33 +240,33 @@ export default function Registrati() {
 
         {role === 'coach' && !conAltroCoach ? (
           <>
-            <label htmlFor="codice-titolare" className="block text-sm font-semibold text-slate-600 mb-1">Codice titolare</label>
+            <label htmlFor="codice-titolare" className="block text-sm font-bold text-white mb-1">Codice titolare</label>
             <input id="codice-titolare" value={codice} onChange={(e) => setCodice(e.target.value.toUpperCase())} required
               maxLength={20} autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck="false" placeholder="Es. K7MP-2QXD"
-              className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold tracking-widest text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-1" />
-            <p className="text-xs text-slate-500 mb-4">Lo ricevi da SwimLine4 quando la tua squadra viene attivata.</p>
+              className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold tracking-widest text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-1" />
+            <p className="text-xs text-white/85 mb-4">Lo ricevi da SwimLine4 quando la tua squadra viene attivata.</p>
           </>
         ) : (
           <>
-            <label className="block text-sm font-semibold text-slate-600 mb-1">{entraComeCoach ? 'La squadra in cui alleni' : 'La tua squadra'}</label>
+            <label className="block text-sm font-bold text-white mb-1">{entraComeCoach ? 'La squadra in cui alleni' : 'La tua squadra'}</label>
             <select value={squadraScelta} onChange={(e) => setSquadraScelta(e.target.value)} required
-              className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4">
+              className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4">
               <option value="" disabled>Scegli la tua squadra</option>
               {squadre.filter((s) => !entraComeCoach || s.conCoach).map((s) => (
                 <option key={s.id} value={s.id}>{s.nome}</option>
               ))}
             </select>
-            <p className="text-xs text-slate-500 -mt-3 mb-4">{entraComeCoach ? 'Il primo coach deve approvarti: finché non lo fa non vedi la squadra.' : 'Entri quando il coach approva la richiesta.'}</p>
+            <p className="text-xs text-white/85 -mt-3 mb-4">{entraComeCoach ? 'Il primo coach deve approvarti: finché non lo fa non vedi la squadra.' : 'Entri quando il coach approva la richiesta.'}</p>
           </>
         )}
 
-        <label className="block text-sm font-semibold text-slate-600 mb-1">Email</label>
+        <label className="block text-sm font-bold text-white mb-1">Email</label>
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-          className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
+          className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
 
-        <label className="block text-sm font-semibold text-slate-600 mb-1">Password (almeno 8 caratteri)</label>
+        <label className="block text-sm font-bold text-white mb-1">Password (almeno 8 caratteri)</label>
         <InputPassword value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
-          className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" />
+          className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" />
         <BarraPassword password={password} />
 
         {minore && (
@@ -279,8 +279,8 @@ export default function Registrati() {
         )}
         <label className="flex items-start gap-3 mb-4 cursor-pointer">
           <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} className="mt-1 w-5 h-5 shrink-0 accent-blue-600" />
-          <span className="text-sm text-slate-600">
-            Ho letto l'<Link to="/privacy" className="text-blue-600 font-bold underline">informativa privacy</Link> e accetto il trattamento dei dati per usare l'app.
+          <span className="text-sm text-white/90">
+            Ho letto l'<Link to="/privacy" className="text-sky-200 font-bold underline">informativa privacy</Link> e accetto il trattamento dei dati per usare l'app.
           </span>
         </label>
 
@@ -291,9 +291,9 @@ export default function Registrati() {
           {invio ? 'Creo l\'account…' : 'Crea account'}
         </button>
 
-        <p className="text-sm text-slate-500 text-center mt-5">
+        <p className="text-sm text-white/90 text-center mt-5">
           Hai già un account?{' '}
-          <Link to="/login" className="text-blue-600 font-bold hover:underline">Accedi</Link>
+          <Link to="/login" className="text-sky-200 font-bold underline">Accedi</Link>
         </p>
       </form>
     </div>
