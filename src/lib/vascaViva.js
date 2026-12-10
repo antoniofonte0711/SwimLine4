@@ -438,6 +438,7 @@ void main() {
 const SOTTO_VIVA = COMUNE + SOTTO_GEOMETRIA + `
 uniform float uTempo;
 uniform float uTuffo;         // l'entrata in acqua: da 0 (appena entrati) a 1 (finita)
+uniform float uBolle;         // forza delle bolle del tuffo (0 sui telefoni che arrancano)
 uniform sampler2D uUno;       // fondo e corde
 uniform sampler2D uReticolo;
 
@@ -579,6 +580,7 @@ void main() {
 
   if (uTuffo < 1.0) {
     for (int i = 0; i < 64; i++) {
+      if (uBolle <= 0.0) break;
       float fi = float(i);
       float vicino = pow(caso(vec2(fi, 13.0)), 2.6);              // 0 = lontana e piccola, 1 = vicinissima
       float parte = caso(vec2(fi, 12.0)) * 0.30;
@@ -597,7 +599,7 @@ void main() {
       if (dentro <= 0.0) continue;
       float bordo = dentro * smoothstep(0.45, 1.0, dd);
       float lampo = smoothstep(0.36 + sfoca, 0.06, length(q + vec2(0.32, 0.38)));
-      float forza = (1.0 - smoothstep(0.65, 1.0, u)) * mix(0.95, 0.70, vicino);
+      float forza = (1.0 - smoothstep(0.65, 1.0, u)) * mix(0.95, 0.70, vicino) * uBolle;
       float macchia = smoothstep(0.35, 0.85, vicino);              // fuori fuoco diventa una macchia di luce
       col = mix(col, col * 1.2 + vec3(0.02, 0.07, 0.10), dentro * 0.5 * forza * (1.0 - macchia));
       col = mix(col, vec3(0.74, 0.94, 1.0), bordo * 0.75 * forza * (1.0 - macchia * 0.75));
@@ -765,7 +767,7 @@ export function creaVasca(tela, scena, { suGuasto, tuffo: conTuffo = false } = {
     strati.forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.tex) })
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D, luce.tex)
-    viva.usa({ ...base, uTempo: t, uTuffo: tuffo, uUno: 0, uDue: 1, uReticolo: 2 })
+    viva.usa({ ...base, uTempo: t, uTuffo: tuffo, uBolle: bolle, uUno: 0, uDue: 1, uReticolo: 2 })
     dipingi()
   }
 
@@ -782,14 +784,16 @@ export function creaVasca(tela, scena, { suGuasto, tuffo: conTuffo = false } = {
   // mentre si scrive in un modulo l'acqua rallenta e si disegna meno spesso: non distrae e consuma meno
   let calma = false
   let velocita = 1
-  const campo = (el) => !!el?.matches?.('input, textarea, select')
-  const suFuoco = (e) => { calma = campo(e.target) }
-  const viaFuoco = () => { calma = false }
-  document.addEventListener('focusin', suFuoco)
-  document.addEventListener('focusout', viaFuoco)
+  const scrive = () => !!document.activeElement?.matches?.('input, textarea, select')
+  // se il telefono arranca già nei primi fotogrammi, niente bolle del tuffo (l'avvicinamento resta)
+  let provaTuffo = 0
+  let sommaTuffo = 0
+  let bolle = 1
+  let spegniBolle = 0
 
   function fotogramma(ora) {
     giro = requestAnimationFrame(fotogramma)
+    calma = scrive()
     const passato = ora - ultimo
     if (passato < (calma ? 48 : 28)) return // circa 30 al secondo (20 mentre si scrive)
     ultimo = ora
@@ -798,6 +802,12 @@ export function creaVasca(tela, scena, { suGuasto, tuffo: conTuffo = false } = {
     if (tuffo < 1) {
       if (!inizioTuffo) inizioTuffo = ora
       tuffo = Math.min(1, (ora - inizioTuffo) / DURATA_TUFFO)
+      if (provaTuffo < 6) {
+        provaTuffo++
+        sommaTuffo += passato
+        if (provaTuffo === 6 && sommaTuffo / 6 > 50) spegniBolle = ora
+      }
+      if (spegniBolle) bolle = Math.max(0, 1 - (ora - spegniBolle) / 450) // sfumano, senza sparire di colpo
     }
     disegna(tempo)
     // in pausa (app in secondo piano) o rallentata apposta: non vuol dire che il telefono arranca
@@ -817,6 +827,7 @@ export function creaVasca(tela, scena, { suGuasto, tuffo: conTuffo = false } = {
     } else {
       congelata = true
       tuffo = 1
+      bolle = 0
       disegna(tempo)
       ferma()
     }
@@ -865,8 +876,6 @@ export function creaVasca(tela, scena, { suGuasto, tuffo: conTuffo = false } = {
     distruggi() {
       ferma()
       occhio.disconnect()
-      document.removeEventListener('focusin', suFuoco)
-      document.removeEventListener('focusout', viaFuoco)
       gl.getExtension('WEBGL_lose_context')?.loseContext()
     },
   }
