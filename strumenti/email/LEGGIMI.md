@@ -36,7 +36,7 @@ Le password le inserisci tu: Claude non può farlo.
 3. **Save**.
 4. Authentication › **Rate Limits** › "Rate limit for sending emails": porta il valore a `100` all'ora (Supabase
    parte da 30) › Save.
-5. Authentication › **URL Configuration**: controlla che "Site URL" sia `https://swim-line4.vercel.app`
+5. Authentication › **URL Configuration**: controlla che "Site URL" sia `https://swimline4.swimline.workers.dev`
    (è l'indirizzo del link dentro le email).
 
 ## 3. Testi delle email in italiano (facoltativo, 3 minuti)

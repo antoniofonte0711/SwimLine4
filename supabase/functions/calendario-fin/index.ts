@@ -13,7 +13,7 @@ import { ricontrolla } from './ricontrollo.js'
 import { nomeDaComunicato, titoloIntero } from './planning.js'
 
 const UA = 'SwimLine (app di squadra)'
-const LETTORE = 'https://swim-line4.vercel.app/api/fin' // il server del sito legge i PDF
+const LETTORE = 'https://swimline4.swimline.workers.dev/api/fin' // il server del sito legge i PDF
 const SITI = ['portale.federnuoto.lombardia.it', 'www.federnuoto.lombardia.it', 'federnuoto.lombardia.it', 'www.finlombardia.net', 'finlombardia.net']
 
 const risposta = (corpo: unknown, status = 200) =>

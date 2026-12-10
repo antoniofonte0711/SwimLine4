@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
 
 type Iscrizione = { id: string, endpoint: string, p256dh: string, auth: string }
 async function invia(k: { pubblica: string, privata: string }, iscrizioni: Iscrizione[], dati: Record<string, string | boolean>) {
-  webpush.setVapidDetails('https://swim-line4.vercel.app', k.pubblica, k.privata)
+  webpush.setVapidDetails('https://swimline4.swimline.workers.dev', k.pubblica, k.privata)
   const messaggio = JSON.stringify(dati)
   let inviate = 0
   const scadute: string[] = []

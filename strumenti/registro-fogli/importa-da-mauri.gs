@@ -14,7 +14,7 @@
  */
 var FOGLIO_MAURI = '1AYieGkYPeYciBNkfYsTOYERqkf0Z-1U5pg2TOcQk-Js';
 var NOSTRO_REGISTRO = '1iYYPd3HIM8OxmMFNjzZW0mgKFekX6kie0jKA4hvf0po';
-var INDIRIZZO = 'https://swim-line4.vercel.app/api/registro-presenze';
+var INDIRIZZO = 'https://swimline4.swimline.workers.dev/api/registro-presenze';
 // Chiave per SCRIVERE le presenze nell'app (registro_fogli.chiave_importa, migrazione 48).
 // È diversa da quella delle formule IMPORTDATA, che chiunque apra il registro vede e che serve solo a leggere.
 // Sta solo qui: non metterla in nessuna cella del foglio.
