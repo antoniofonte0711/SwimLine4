@@ -181,3 +181,20 @@ html.scuro textarea { background-color: #1c3150; color: #e6eef8; border-color: #
   .addobbi-fiocco, .addobbi-volo { display: none; }
   .addobbi-brilla, .addobbi-dondola { animation: none !important; }
 }
+
+/* Sfondo sott'acqua fermo: si vede subito mentre l'animazione si prepara, e resta se l'animazione non parte.
+   Sotto l'immagine vera c'è una sua copia minuscola (già dentro questo file), così non si vede mai una pagina tutta blu. */
+.vasca-ferma-sotto {
+  background:
+    url('/sfondi/vasca-sotto-verticale.webp') center 47% / cover no-repeat,
+    url('data:image/webp;base64,UklGRlwBAABXRUJQVlA4IFABAADwBwCdASoUACsAPtFWqk6oJCQiKrgKAQAaCWwAnTKEgd+rCMY5bYjoinYBtY3yvR8pWlvQWEXbsWIye80tBZDRf/oGtbr23AAA/u0Izck/v5e3zmescNVarqLF6uUXS286pMMkAvuO6CUAxmGsy1T55bbTZc4HbWio/euM/jBVxhAsLTCkgCJ68id1nNjAC8E8GdN5FvzmN5NIR9+LQiRSQTBVeJawW5oN2a8XfqYZ15EgIQ/RuLidaH49q6/AF06xMZE1F/6d7bPfwTtrEzj4Tv5EZw7DXKWZsnZTn1rl1senGoPch+/u/2roCtvgg4Z6YptbLoiJjKscc4+nF3R7rn1zNB+e4QkbxOQ+yegUpTzJRcW1TPq2Y/UVcQgz3vyvmUKjl3+jwx3Fnm2sO9ID/hSmt8xwRhwkK9MS5IcZIjzBcEg9E06ZleK28Cp8AAA=') center 47% / cover no-repeat,
+    #052f6c;
+}
+@media (min-aspect-ratio: 1/1) {
+  .vasca-ferma-sotto {
+    background:
+      url('/sfondi/vasca-sotto-orizzontale.webp') center / cover no-repeat,
+      url('data:image/webp;base64,UklGRn4BAABXRUJQVlA4IHIBAACwCQCdASo1AB4APslQn0unpKKht/VYAPAZCWwAnTKEf9X6tksvtvPn+MFcCz5vIufKODobk794fMbKwS+nav4B4ES0TWvTDpU7pJEkmtaDoPN1+AolAAD++FB8lwQD9n+Kn8ALRa5dGkfcSH7JR2vfJveadMNaokEdnxgp35/H9+BV9g2/GH/dkP2lgpLYElGcf6R4BpFCH1FaB07Jdo6liPshY4NZh/QL8/yjIO/y1APQcIolsD2oGXTLIUEF14dRpM7yqJrmkChEzMCmMLBCyIAH24Bu5AJwWIUYgW9TIAERUYCm6xwAr0CCGsQ86+C6bycjubG24Rh2e1rBgPZn/FSkxmqo36lKTK98slP9ZKdqbMUFCXH0wsANak/C1l60nFj2tLgAGS7DvSv/B/SKAEk0CcWBxOQJTyJS4BMBgs0tkpjUTkM9uEg48LJiWR34gnjjMowNZmu9NWlnFgtYspb19lPTn3pR3yOhmj2PAAAA') center / cover no-repeat,
+      #052f6c;
+  }
+}

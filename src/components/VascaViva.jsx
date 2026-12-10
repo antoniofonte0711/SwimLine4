@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 // colore che si vede per un istante, mentre la vasca si disegna
 const ATTESA = {
   alto: 'linear-gradient(160deg, #1673bd 0%, #0a4a96 55%, #052d6b 100%)',
-  sotto: 'linear-gradient(180deg, #0a4686 0%, #052f6c 47%, #031c48 100%)',
 }
+// per la vasca sott'acqua: la stessa scena ferma, in immagine (vedi index.css)
+const FERMA = { sotto: 'vasca-ferma-sotto' }
+const CORNICE = 'fixed inset-x-0 top-0 h-screen overflow-hidden pointer-events-none'
 
 // il disegno della vasca si scarica a parte, solo da chi apre le schermate d'ingresso (chi è già dentro l'app non lo scarica)
 let modulo = null
@@ -68,9 +70,10 @@ export default function VascaViva({ scena, riserva }) {
     }
   }, [scena])
 
-  if (guasta) return riserva
+  // se l'animazione non parte resta l'immagine ferma (o, per la vasca dall'alto, lo sfondo di sempre)
+  if (guasta) return FERMA[scena] ? <div aria-hidden="true" className={`${CORNICE} ${FERMA[scena]}`} /> : riserva
   return (
-    <div aria-hidden="true" className="fixed inset-x-0 top-0 h-screen overflow-hidden pointer-events-none" style={{ background: ATTESA[scena] }}>
+    <div aria-hidden="true" className={`${CORNICE} ${FERMA[scena] ?? ''}`} style={FERMA[scena] ? undefined : { background: ATTESA[scena] }}>
       <div ref={posto} className="absolute inset-0" />
     </div>
   )
