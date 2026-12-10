@@ -641,7 +641,8 @@ function immagine(gl, w, h, ripetuta) {
 
 // Crea la vasca dentro "tela". Ritorna null se il telefono non la sa disegnare.
 export function creaVasca(tela, scena, { suGuasto } = {}) {
-  const gl = tela.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' })
+  // se il telefono la disegnerebbe senza scheda grafica (lentissimo) meglio lo sfondo di sempre
+  const gl = tela.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true })
   if (!gl) return null
   const ricetta = SCENE[scena]
   let reticolo, ferme, viva
@@ -718,26 +719,32 @@ export function creaVasca(tela, scena, { suGuasto } = {}) {
   let ultimo = 0
   let tempo = 6 // si parte con l'acqua già mossa
   let intervalli = []
+  let somma = 0
   let congelata = false
 
   function fotogramma(ora) {
     giro = requestAnimationFrame(fotogramma)
     const passato = ora - ultimo
-    if (passato < 30) return // circa 30 al secondo
+    if (passato < 28) return // circa 30 al secondo
     ultimo = ora
-    if (passato < 250) {
-      tempo += passato / 1000
-      intervalli.push(passato)
-    }
+    tempo += Math.min(passato, 250) / 1000
     disegna(tempo)
-    // il telefono arranca? meno punti; se non basta, immagine ferma
-    if (intervalli.length >= 60) {
-      const medio = [...intervalli].sort((a, b) => a - b)[30]
-      intervalli = []
-      if (medio > 55) {
-        if (qualita > 0.5) { qualita *= 0.7; prepara(true) }
-        else { congelata = true; ferma() }
-      }
+    if (passato > 1000) return // era in pausa (app in secondo piano): non conta
+    intervalli.push(passato)
+    somma += passato
+    if (somma < 2500) return
+    // ogni due secondi e mezzo: il telefono arranca (meno di 24 al secondo)? meno punti; se non basta, immagine ferma
+    const medio = intervalli.sort((a, b) => a - b)[intervalli.length >> 1]
+    intervalli = []
+    somma = 0
+    if (medio <= 42) return
+    if (qualita > 0.5) {
+      qualita *= 0.7
+      prepara(true)
+      disegna(tempo) // subito, se no la tela appena rimpicciolita lampeggia nera
+    } else {
+      congelata = true
+      ferma()
     }
   }
 
@@ -748,7 +755,7 @@ export function creaVasca(tela, scena, { suGuasto } = {}) {
   function avvia() {
     if (!prepara(false)) return
     disegna(tempo)
-    if (!fermo && !congelata && !giro) { ultimo = performance.now(); intervalli = []; giro = requestAnimationFrame(fotogramma) }
+    if (!fermo && !congelata && !giro) { ultimo = performance.now(); intervalli = []; somma = 0; giro = requestAnimationFrame(fotogramma) }
   }
 
   const occhio = new ResizeObserver(() => { if (prepara(false)) disegna(tempo) })

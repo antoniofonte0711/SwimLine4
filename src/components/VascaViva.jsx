@@ -16,7 +16,7 @@ function prendi(scena) {
   tela.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
   const voce = { tela, suGuasto: null, scadenza: 0 }
   voce.vasca = creaVasca(tela, scena, {
-    suGuasto: () => { delete pronte[scena]; voce.suGuasto?.() },
+    suGuasto: () => { if (pronte[scena] === voce) delete pronte[scena]; voce.suGuasto?.() },
   })
   if (!voce.vasca) return null
   pronte[scena] = voce
@@ -48,7 +48,7 @@ export default function VascaViva({ scena, riserva }) {
       v.vasca.ferma()
       v.tela.remove()
       // dentro l'app non serve più: dopo un minuto si libera la memoria
-      v.scadenza = setTimeout(() => { v.vasca.distruggi(); delete pronte[scena] }, 60000)
+      v.scadenza = setTimeout(() => { v.vasca.distruggi(); if (pronte[scena] === v) delete pronte[scena] }, 60000)
     }
   }, [scena])
 
