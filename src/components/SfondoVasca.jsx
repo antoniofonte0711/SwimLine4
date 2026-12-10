@@ -1,5 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import AddobbiNatale from './AddobbiNatale'
+import VascaViva from './VascaViva'
+import { sfondoDiProva } from '../lib/sfondoDiProva'
 
 // Sfondo della schermata d'ingresso: una vasca vista dall'alto.
 // Acqua profonda, riflessi di luce che si muovono sul fondo, le linee nere sul fondo e le corde delle 4 corsie
@@ -51,7 +53,7 @@ const Strato = ({ className = '', children }) => (
   </svg>
 )
 
-function SfondoVasca() {
+function VascaDisegnata() {
   const vasca = useRef(null)
   const [visibile, setVisibile] = useState(1000)
   useLayoutEffect(() => {
@@ -71,7 +73,6 @@ function SfondoVasca() {
   const t = Math.min(40, corsia * 0.35)
 
   return (
-    <>
     <div ref={vasca} aria-hidden="true" className="fixed inset-x-0 top-0 h-screen overflow-hidden pointer-events-none">
       <Strato>
         <defs>
@@ -108,8 +109,16 @@ function SfondoVasca() {
       {/* velo scuro al centro: il testo resta leggibile */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(4,26,77,0.55)_0%,rgba(4,26,77,0.15)_55%,transparent_80%)]" />
     </div>
-    {/* a Natale gli addobbi: sopra l'acqua, sotto la scheda (che viene dopo nella pagina) */}
-    <AddobbiNatale davanti />
+  )
+}
+
+function SfondoVasca() {
+  const [prova] = useState(sfondoDiProva)
+  return (
+    <>
+      {prova ? <VascaViva scena={prova} riserva={<VascaDisegnata />} /> : <VascaDisegnata />}
+      {/* a Natale gli addobbi: sopra l'acqua, sotto la scheda (che viene dopo nella pagina) */}
+      <AddobbiNatale davanti />
     </>
   )
 }

@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import SfondoVasca from '../components/SfondoVasca'
-import { LogoCompleto } from '../components/Logo'
+import { LogoCompleto, Scritta } from '../components/Logo'
+import { sfondoDiProva } from '../lib/sfondoDiProva'
 
 // Cosa fa l'app, in una riga per chi la usa
 const PER_CHI = [
@@ -14,6 +16,7 @@ const PER_CHI = [
 // Chi ha già una sessione attiva entra direttamente nell'app (Home con il calendario).
 export default function Home() {
   const { user, loading } = useAuth()
+  const [nuovoSfondo] = useState(sfondoDiProva)
 
   if (loading) return <div className="min-h-screen bg-[#0a3fbf]" />
   if (user) return <Navigate to="/dashboard" replace />
@@ -23,8 +26,11 @@ export default function Home() {
       <SfondoVasca />
 
       <div className="relative text-center mb-8">
-        <h1 className="flex justify-center"><LogoCompleto className="w-[min(340px,85vw)]" /></h1>
-        <p className="text-white/90 mt-4 text-base font-semibold">I tuoi tempi, la tua squadra.</p>
+        {/* con i nuovi sfondi basta la scritta: il riquadro con la vasca farebbe una foto dentro la foto */}
+        <h1 className="flex justify-center">
+          {nuovoSfondo ? <Scritta className="h-[min(88px,21vw)] drop-shadow-[0_6px_18px_rgba(2,14,45,0.65)]" /> : <LogoCompleto className="w-[min(340px,85vw)]" />}
+        </h1>
+        <p className={`text-white/90 mt-4 text-base font-semibold ${nuovoSfondo ? '[text-shadow:0_1px_8px_rgba(2,14,45,0.9),0_0_2px_rgba(2,14,45,0.7)]' : ''}`}>I tuoi tempi, la tua squadra.</p>
       </div>
 
       <ul className="relative w-full max-w-xs flex flex-col gap-2 mb-8">
