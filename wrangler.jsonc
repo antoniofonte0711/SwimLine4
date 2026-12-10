@@ -1,0 +1,22 @@
+// Sito su Cloudflare (Workers, piano gratuito). Pubblicazione: vedi cloudflare/LEGGIMI.md
+{
+  "name": "swimline4",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    // ogni pagina dell'app (es. /dashboard) risponde con index.html, come faceva vercel.json
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // lettura dei PDF della FIN (vedi LettoreFin in cloudflare/worker.js)
+  "durable_objects": { "bindings": [{ "name": "LETTORE_FIN", "class_name": "LettoreFin" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LettoreFin"] }],
+  // Sveglia di Supabase ogni mattina alle 6 (ora di Greenwich)
+  "triggers": { "crons": ["0 6 * * *"] },
+  // le variabili impostate dal sito di Cloudflare non vengono cancellate a ogni pubblicazione
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

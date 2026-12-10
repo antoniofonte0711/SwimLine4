@@ -23,3 +23,6 @@ video/public/musica-originale/
 
 # Video di prova per l'analisi video: restano solo sul PC, mai su GitHub
 prove-video/
+
+# Cloudflare (file temporanei)
+.wrangler/
