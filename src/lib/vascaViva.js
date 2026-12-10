@@ -317,9 +317,6 @@ vec3 fondoVasca(vec3 d) {
   nero = max(nero, step(quattro(g), 0.0));
   nero = max(nero, step(abs(x), 0.34) * step(abs(z - (uQuattro + alto4 * 1.36)), alto4 * 0.075)); // la T della corsia
   col = mix(col, vec3(0.012, 0.060, 0.180), nero);
-  // le tacche rosse sulle linee ai lati
-  float tacca = step(abs(dx), 0.115) * step(0.5, abs(k)) * step(abs(k), 1.5) * step(abs(z - uQuattro * 2.4), 0.12);
-  col = mix(col, vec3(0.62, 0.06, 0.05), tacca);
   col = mix(col, mix(vec3(0.07, 0.34, 0.55), vec3(0.04, 0.13, 0.28), nero), fuga * 0.80 * vicino);
   col *= 0.72 + 0.34 * exp(-x * x * 0.16);
   return nebbia(col, d, lontano);
@@ -440,8 +437,15 @@ void main() {
 
 const SOTTO_VIVA = COMUNE + SOTTO_GEOMETRIA + `
 uniform float uTempo;
+uniform float uTuffo;         // l'entrata in acqua: da 0 (appena entrati) a 1 (finita)
 uniform sampler2D uUno;       // fondo e corde
 uniform sampler2D uReticolo;
+
+float luceFondo(vec2 q, float t) {
+  float a = texture2D(uReticolo, q * 0.56 + vec2(t * 0.020, t * 0.026)).b;
+  float b = texture2D(uReticolo, q * 0.47 - vec2(t * 0.022, t * 0.027) + 0.31).b;
+  return a * b * 1.8 + min(a, b) * 0.45;
+}
 
 // pendenza della superficie vista da sotto; le onde piccole spariscono lontano (se no "friggono")
 vec2 onde(vec2 p, float t, float fine) {
@@ -461,7 +465,7 @@ vec3 superficie(vec3 d, float t) {
   float x = d.x * z;
   float lontano = z * length(d);
   float fine = clamp(1.3 - z * 0.28, 0.0, 1.0);
-  vec2 g = onde(vec2(x, z), t, fine);
+  vec2 g = onde(vec2(x, z), t * 0.72, fine);
   vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
   vec3 rd = normalize(d);
   float cosi = dot(rd, N);
@@ -469,6 +473,19 @@ vec3 superficie(vec3 d, float t) {
   vec3 R = reflect(rd, N);
   vec3 specchio = mix(vec3(0.004, 0.085, 0.265), vec3(0.020, 0.300, 0.560), smoothstep(0.06, 0.75, -R.y));
   float fuori = smoothstep(-0.02, 0.30, k);
+  // da sotto, lontano, la superficie fa da specchio perfetto: ci si vede il fondo capovolto, con le sue linee
+  float specchiato = (1.0 - fuori) * smoothstep(2.2, 5.5, z);
+  // (con le onde un po' smorzate: lontano le linee capovolte ondeggiano ma restano linee)
+  vec3 Rm = reflect(rd, normalize(vec3(-g.x * 0.28, 1.0, -g.y * 0.28)));
+  if (Rm.y < -0.01 && specchiato > 0.0) {
+    vec3 P = d * z;                                   // il punto della superficie
+    float s = (SOPRA + SOTTOF) / -Rm.y;
+    vec3 F = P + Rm * s;                              // dove il raggio riflesso tocca il fondo
+    vec2 dove = vec2(uRes.x * 0.5 + F.x / F.z * uFocale, uOrizzonte + SOTTOF / F.z * uFocale);
+    float dentro = step(0.0, dove.x) * step(dove.x, uRes.x) * step(dove.y, uRes.y);
+    vec3 fondo = nebbia(texture2D(uUno, uvDa(dove)).rgb, d, max(0.0, length(P) + s - length(F)));
+    specchio = mix(specchio, fondo, 0.70 * dentro * specchiato);
+  }
   vec3 T = normalize(1.333 * (rd - cosi * N) + sqrt(max(0.0, k)) * N);
   float sole = pow(max(0.0, dot(T, normalize(vec3(0.10, 0.62, 0.78)))), 24.0);
   vec3 cielo = mix(vec3(0.07, 0.40, 0.74), vec3(0.45, 0.80, 0.98), smoothstep(0.35, 1.0, T.y)) + vec3(0.9, 0.98, 1.0) * sole * 0.75;
@@ -476,8 +493,8 @@ vec3 superficie(vec3 d, float t) {
   vec3 col = mix(specchio, cielo, fuori * (0.30 + 0.70 * lume));
   // creste luminose: le righe di luce che corrono sulla superficie
   vec2 q = vec2(x * 0.55, z * 0.85) + g * 0.35;
-  float a = texture2D(uReticolo, q * 0.55 + vec2(t * 0.016, t * 0.027)).r;
-  float b = texture2D(uReticolo, q * 0.43 - vec2(t * 0.022, t * 0.011) + 0.37).r;
+  float a = texture2D(uReticolo, q * 0.55 + vec2(t * 0.012, t * 0.017)).r;
+  float b = texture2D(uReticolo, q * 0.43 - vec2(t * 0.013, t * 0.016) + 0.37).r;
   col += vec3(0.25, 0.72, 1.0) * (a * b * 0.85 + min(a, b) * 0.16) * (0.25 + 0.75 * lume) * (0.35 + 0.65 * fine);
   return nebbia(col, d, lontano * 0.80);
 }
@@ -488,8 +505,8 @@ void main() {
   vec3 d = raggioDi(px);
   vec2 n = px / uRes;
   // tutto quello che si guarda attraverso l'acqua tremola appena
-  vec2 trema = vec2(sin(px.y / (26.0 * uScala) + t * 1.5) + 0.5 * sin(px.y / (11.0 * uScala) - t * 2.3),
-                    sin(px.x / (31.0 * uScala) + t * 1.2)) * uScala;
+  vec2 trema = vec2(sin(px.y / (26.0 * uScala) + t * 0.9) + 0.5 * sin(px.y / (11.0 * uScala) - t * 1.4),
+                    sin(px.x / (31.0 * uScala) + t * 0.75)) * 0.45 * uScala;
   vec3 col;
   if (d.y >= 0.0) {
     col = superficie(d, t);
@@ -502,10 +519,10 @@ void main() {
     float z = SOTTOF / max(0.0005, -d.y);
     float x = d.x * z;
     vec2 q = vec2(x, z);
-    q += 0.05 * vec2(sin(z * 5.0 + t * 1.3), sin(x * 6.0 - t * 1.1));
-    float a = texture2D(uReticolo, q * 0.56 + vec2(t * 0.031, t * 0.047)).b;
-    float b = texture2D(uReticolo, q * 0.47 - vec2(t * 0.040, t * 0.019) + 0.31).b;
-    float luce = (a * b * 1.8 + min(a, b) * 0.45) * exp(-z * 0.27) * (0.45 + 0.55 * exp(-x * x * 0.2));
+    q += 0.05 * vec2(sin(z * 5.0 + t * 0.9), sin(x * 6.0 - t * 0.8));
+    vec2 arcobaleno = vec2(0.012, 0.007);
+    vec3 luce = vec3(luceFondo(q - arcobaleno, t), luceFondo(q, t), luceFondo(q + arcobaleno, t));
+    luce *= exp(-z * 0.27) * (0.45 + 0.55 * exp(-x * x * 0.2));
     col += luce * (col * 1.7 + vec3(0.035, 0.17, 0.24));
   }
   // la linea dell'orizzonte si perde nell'acqua
@@ -515,18 +532,18 @@ void main() {
   // raggi di sole che scendono dalla superficie
   vec2 v = px - vec2(uRes.x * 0.56, -uRes.y * 0.16);
   float ang = atan(v.x, v.y);
-  float r1 = 0.5 + 0.5 * sin(ang * 31.0 + t * 0.50);
-  float r2 = 0.5 + 0.5 * sin(ang * 19.0 - t * 0.33 + 2.0);
-  float r3 = 0.5 + 0.5 * sin(ang * 53.0 + t * 0.85 + 4.0);
+  float r1 = 0.5 + 0.5 * sin(ang * 31.0 + t * 0.30);
+  float r2 = 0.5 + 0.5 * sin(ang * 19.0 - t * 0.20 + 2.0);
+  float r3 = 0.5 + 0.5 * sin(ang * 53.0 + t * 0.50 + 4.0);
   float raggi = pow(r1 * r2, 2.5) * 0.85 + pow(r2 * r3, 4.0) * 0.65 + pow(r1 * r3, 8.0) * 0.5;
   float dove = exp(-length(v) / (uRes.y * 0.50)) * smoothstep(0.95, 0.15, abs(ang));
-  col += vec3(0.28, 0.68, 1.0) * raggi * dove * 0.50;
+  col += vec3(0.28, 0.68, 1.0) * raggi * dove * 0.50 * (0.55 + 0.45 * smoothstep(0.0, 0.7, uTuffo));
   // il bagliore del sole in alto
   vec2 s = (n - vec2(0.55, -0.02)) * vec2(2.3 * max(1.0, uRes.x / uRes.y), 4.2);
   col += vec3(0.45, 0.80, 1.0) * exp(-dot(s, s)) * 0.40;
 
   // pulviscolo in sospensione
-  vec2 cella = (px + vec2(sin(t * 0.3) * 9.0, -t * 5.0) * uScala) / (34.0 * uScala);
+  vec2 cella = (px + vec2(sin(t * 0.2) * 7.0, -t * 2.4) * uScala) / (34.0 * uScala);
   vec2 id = floor(cella);
   if (caso(id) > 0.86) {
     vec2 centro = 0.2 + 0.6 * caso2(id + 3.0);
@@ -558,6 +575,36 @@ void main() {
         col += (lampo * 0.95 + sotto) * dentro * svanisce;
       }
     }
+  }
+
+  if (uTuffo < 1.0) {
+    for (int i = 0; i < 64; i++) {
+      float fi = float(i);
+      float vicino = pow(caso(vec2(fi, 13.0)), 2.6);              // 0 = lontana e piccola, 1 = vicinissima
+      float parte = caso(vec2(fi, 12.0)) * 0.30;
+      float u = (uTuffo - parte) / (1.0 - parte);
+      if (u <= 0.0 || u >= 1.0) continue;
+      float r = mix(3.0, 34.0, vicino) * uScala;
+      float sale = 1.0 - pow(1.0 - u, 1.7);                        // parte veloce, poi rallenta
+      float cy = uRes.y + r * 1.5 - (uRes.y + r * 3.0) * sale * (0.75 + 0.55 * vicino);
+      if (abs(px.y - cy) > r * 1.3) continue;
+      float cx = caso(vec2(fi, 11.0)) * uRes.x + sin(u * 9.0 + fi) * r * 0.35;
+      vec2 q = (px - vec2(cx, cy)) / r;
+      q.x *= 1.0 + 0.10 * sin(u * 23.0 + fi);                      // le bolle grandi tremano mentre salgono
+      float dd = length(q);
+      float sfoca = mix(0.06, 0.45, vicino);                       // quelle vicine sono fuori fuoco
+      float dentro = smoothstep(1.0 + sfoca, 1.0 - sfoca, dd);
+      if (dentro <= 0.0) continue;
+      float bordo = dentro * smoothstep(0.45, 1.0, dd);
+      float lampo = smoothstep(0.36 + sfoca, 0.06, length(q + vec2(0.32, 0.38)));
+      float forza = (1.0 - smoothstep(0.65, 1.0, u)) * mix(0.95, 0.70, vicino);
+      float macchia = smoothstep(0.35, 0.85, vicino);              // fuori fuoco diventa una macchia di luce
+      col = mix(col, col * 1.2 + vec3(0.02, 0.07, 0.10), dentro * 0.5 * forza * (1.0 - macchia));
+      col = mix(col, vec3(0.74, 0.94, 1.0), bordo * 0.75 * forza * (1.0 - macchia * 0.75));
+      col += vec3(0.40, 0.78, 1.0) * dentro * 0.30 * forza * macchia;
+      col += lampo * dentro * 0.85 * forza * (1.0 - macchia * 0.6);
+    }
+    col *= mix(0.62, 1.0, smoothstep(0.0, 0.55, uTuffo));            // gli occhi si abituano alla luce
   }
 
   vec2 m = (n - vec2(0.5, 0.53)) * vec2(1.5, 2.3);
@@ -640,10 +687,18 @@ function immagine(gl, w, h, ripetuta) {
 }
 
 // Crea la vasca dentro "tela". Ritorna null se il telefono non la sa disegnare.
-export function creaVasca(tela, scena, { suGuasto } = {}) {
+const DURATA_TUFFO = 2800
+
+export function creaVasca(tela, scena, { suGuasto, tuffo: conTuffo = false } = {}) {
   // se il telefono la disegnerebbe senza scheda grafica (lentissimo) meglio lo sfondo di sempre
   const gl = tela.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true })
   if (!gl) return null
+  // i telefoni vecchi senza calcoli precisi disegnerebbero macchie: meglio lo sfondo di sempre
+  const precisione = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)
+  if (!precisione || precisione.precision === 0) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return null
+  }
   const ricetta = SCENE[scena]
   let reticolo, ferme, viva
   try {
@@ -710,7 +765,7 @@ export function creaVasca(tela, scena, { suGuasto } = {}) {
     strati.forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.tex) })
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D, luce.tex)
-    viva.usa({ ...base, uTempo: t, uUno: 0, uDue: 1, uReticolo: 2 })
+    viva.usa({ ...base, uTempo: t, uTuffo: tuffo, uUno: 0, uDue: 1, uReticolo: 2 })
     dipingi()
   }
 
@@ -721,20 +776,37 @@ export function creaVasca(tela, scena, { suGuasto } = {}) {
   let intervalli = []
   let somma = 0
   let congelata = false
+  // il tuffo: alla prima entrata la scena si apre con una nuvola di bolle (mai per chi chiede meno animazioni)
+  let tuffo = conTuffo && !fermo ? 0 : 1
+  let inizioTuffo = 0
+  // mentre si scrive in un modulo l'acqua rallenta e si disegna meno spesso: non distrae e consuma meno
+  let calma = false
+  let velocita = 1
+  const campo = (el) => !!el?.matches?.('input, textarea, select')
+  const suFuoco = (e) => { calma = campo(e.target) }
+  const viaFuoco = () => { calma = false }
+  document.addEventListener('focusin', suFuoco)
+  document.addEventListener('focusout', viaFuoco)
 
   function fotogramma(ora) {
     giro = requestAnimationFrame(fotogramma)
     const passato = ora - ultimo
-    if (passato < 28) return // circa 30 al secondo
+    if (passato < (calma ? 48 : 28)) return // circa 30 al secondo (20 mentre si scrive)
     ultimo = ora
-    tempo += Math.min(passato, 250) / 1000
+    velocita += ((calma ? 0.3 : 1) - velocita) * Math.min(1, passato / 700)
+    tempo += (Math.min(passato, 250) / 1000) * velocita
+    if (tuffo < 1) {
+      if (!inizioTuffo) inizioTuffo = ora
+      tuffo = Math.min(1, (ora - inizioTuffo) / DURATA_TUFFO)
+    }
     disegna(tempo)
-    if (passato > 1000) return // era in pausa (app in secondo piano): non conta
+    // in pausa (app in secondo piano) o rallentata apposta: non vuol dire che il telefono arranca
+    if (passato > 1000 || calma) return
     intervalli.push(passato)
     somma += passato
     if (somma < 2500) return
     // ogni due secondi e mezzo: il telefono arranca (meno di 24 al secondo)? meno punti; se non basta, immagine ferma
-    const medio = intervalli.sort((a, b) => a - b)[intervalli.length >> 1]
+    const medio = intervalli.sort((x, y) => x - y)[intervalli.length >> 1]
     intervalli = []
     somma = 0
     if (medio <= 42) return
@@ -744,6 +816,8 @@ export function creaVasca(tela, scena, { suGuasto } = {}) {
       disegna(tempo) // subito, se no la tela appena rimpicciolita lampeggia nera
     } else {
       congelata = true
+      tuffo = 1
+      disegna(tempo)
       ferma()
     }
   }
@@ -754,7 +828,21 @@ export function creaVasca(tela, scena, { suGuasto } = {}) {
   }
   function avvia() {
     if (!prepara(false)) return
+    const primaVolta = tuffo === 0 && !inizioTuffo && !tela.style.transition
+    if (primaVolta) {
+      // la telecamera "scende" in acqua: parte un filo più vicina e sfumata, poi si assesta
+      tela.style.transformOrigin = '50% 47%'
+      tela.style.transform = 'scale(1.09)'
+      tela.style.opacity = '0'
+    }
     disegna(tempo)
+    if (primaVolta) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        tela.style.transition = `transform ${DURATA_TUFFO}ms cubic-bezier(.17,.84,.26,1), opacity 700ms ease-out`
+        tela.style.transform = 'none'
+        tela.style.opacity = '1'
+      }))
+    }
     if (!fermo && !congelata && !giro) { ultimo = performance.now(); intervalli = []; somma = 0; giro = requestAnimationFrame(fotogramma) }
   }
 
@@ -766,10 +854,19 @@ export function creaVasca(tela, scena, { suGuasto } = {}) {
     avvia,
     ferma,
     // per le prove e le registrazioni: disegna un istante preciso
-    disegnaIstante(t) { ferma(); prepara(false); disegna(t) },
+    disegnaIstante(t, momentoTuffo = 1) {
+      ferma()
+      prepara(false)
+      const prima = tuffo
+      tuffo = momentoTuffo
+      disegna(t)
+      tuffo = prima
+    },
     distruggi() {
       ferma()
       occhio.disconnect()
+      document.removeEventListener('focusin', suFuoco)
+      document.removeEventListener('focusout', viaFuoco)
       gl.getExtension('WEBGL_lose_context')?.loseContext()
     },
   }

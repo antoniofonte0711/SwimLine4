@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { creaVasca } from '../lib/vascaViva'
 
 // colore che si vede per un istante, mentre la vasca si disegna
 const ATTESA = {
@@ -7,15 +6,28 @@ const ATTESA = {
   sotto: 'linear-gradient(180deg, #0a4686 0%, #052f6c 47%, #031c48 100%)',
 }
 
+// il disegno della vasca si scarica a parte, solo da chi apre le schermate d'ingresso (chi è già dentro l'app non lo scarica)
+let modulo = null
+const carica = () => (modulo ??= import('../lib/vascaViva'))
+
 // una tela per scena, riusata passando da una schermata all'altra (ingresso → registrazione): niente stacco
 const pronte = {}
 
-function prendi(scena) {
+function prendi(creaVasca, scena) {
   if (pronte[scena]) return pronte[scena]
   const tela = document.createElement('canvas')
   tela.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
   const voce = { tela, suGuasto: null, scadenza: 0 }
+  // il tuffo d'entrata si vede una volta sola per visita
+  let tuffo = false
+  if (scena === 'sotto') {
+    try {
+      tuffo = !sessionStorage.getItem('vasca-tuffo')
+      sessionStorage.setItem('vasca-tuffo', '1')
+    } catch { /* senza memoria della scheda: niente tuffo */ }
+  }
   voce.vasca = creaVasca(tela, scena, {
+    tuffo,
     suGuasto: () => { if (pronte[scena] === voce) delete pronte[scena]; voce.suGuasto?.() },
   })
   if (!voce.vasca) return null
@@ -30,18 +42,22 @@ export default function VascaViva({ scena, riserva }) {
 
   useEffect(() => {
     let voce = null
-    // un giro dopo: prima compaiono scritte e pulsanti, poi l'acqua
-    const attesa = setTimeout(() => {
-      voce = prendi(scena)
+    let spento = false
+    carica().then(({ creaVasca }) => {
+      if (spento) return
+      voce = prendi(creaVasca, scena)
       if (!voce || !posto.current) { setGuasta(true); return }
       clearTimeout(voce.scadenza)
       voce.suGuasto = () => setGuasta(true)
       posto.current.appendChild(voce.tela)
       voce.vasca.avvia()
       if (import.meta.env.DEV) window.__vasca = voce.vasca
-    }, 0)
+    }).catch(() => {
+      modulo = null // la prossima volta si riprova a scaricarlo
+      if (!spento) setGuasta(true)
+    })
     return () => {
-      clearTimeout(attesa)
+      spento = true
       if (!voce) return
       const v = voce
       v.suGuasto = null
