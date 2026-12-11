@@ -64,7 +64,7 @@ function ProgressiAtleta() {
       <SchedeTempi />
       {ruolo === 'atleta' && puo('a_punti') && <CardPunti />}
       <SceltaFiglio visto={visto} cosa="i suoi progressi" />
-      {visto.atletaId && <SchedaProgressi key={visto.atletaId} atletaId={visto.atletaId} />}
+      {visto.atletaId && <SchedaProgressi key={visto.atletaId} atletaId={visto.atletaId} soloGare={visto.genitore} />}
     </AppShell>
   )
 }

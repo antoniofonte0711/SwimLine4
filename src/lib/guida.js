@@ -60,11 +60,10 @@ export const GUIDA = [
     passi: [
       ['Collega tuo figlio', 'Se non vedi niente, vai nel Profilo › "Chi sono i tuoi figli?" e chiedi di collegarti: tuo figlio approva dal suo Profilo.'],
       ['Nomi in alto', 'Se hai più figli, tocca il nome di quello che vuoi guardare.'],
-      ['Numeri del mese', 'Allenamenti fatti, nuovi record e il miglioramento più grande.'],
-      ['Mini grafico', 'L\'andamento dei tempi nella prova più nuotata: più la linea sale, più è veloce.'],
-      ['Ultimi risultati', 'I tempi più recenti; "Record!" se è il suo miglior tempo.'],
+      ['Record in gara', 'Quando tuo figlio migliora in gara lo vedi qui, con il tempo.'],
+      ['Ultimi tempi', 'I tempi delle sue gare più recenti; "Record!" se è il suo miglior tempo.'],
       ['Cuore e pollice', 'Manda un cuore o un "Bravo!" su un risultato: a tuo figlio arriva una notifica.'],
-      ['Allenamento e giorni', 'Sotto trovi l\'allenamento del giorno della squadra e com\'è andata.'],
+      ['Presenza e gare del giorno', 'Se era presente o assente e se c\'è una gara. Gli allenamenti non si vedono: sono per atleti e coach.'],
     ],
   },
   {
@@ -126,7 +125,7 @@ export const GUIDA = [
       ['Nuovi record · lavori con tempi · punti', 'I numeri della settimana.'],
       ['I record della settimana', 'Ogni record con il tempo e di quanto è migliorato (in verde).'],
       ['Presenze · ultime 4 settimane', 'La percentuale di allenamenti fatti.'],
-      ['Genitore', 'Vedi la settimana del figlio scelto; con più figli tocca il nome in alto.'],
+      ['Genitore', 'Vedi solo le presenze del figlio scelto (i sette cerchi e la percentuale); chilometri, record e lavori sono per atleta e coach. Con più figli tocca il nome in alto.'],
     ],
   },
   {
@@ -159,10 +158,10 @@ export const GUIDA = [
   },
   {
     id: 'altro-genitore', titolo: 'Altro (genitore)', pagine: ['/funzioni'], per: ['genitore'],
-    intro: 'Sotto ogni voce c\'è scritto a cosa serve. In basso hai già Oggi, Settimana e Gare di tuo figlio.',
+    intro: 'Sotto ogni voce c\'è scritto a cosa serve. In basso hai già Oggi, Presenze e Gare di tuo figlio.',
     passi: [
-      ['Come va tuo figlio', 'Progressi (grafico dei tempi), Record, Previsioni a fine stagione, Storico degli allenamenti.'],
-      ['La squadra', 'Calendario del mese e Compagni con le loro gare.'],
+      ['Come va tuo figlio', 'Progressi (grafico dei tempi in gara) e Record in gara.'],
+      ['La squadra', 'Calendario del mese (gare e presenze) e Compagni con le loro gare.'],
       ['Come si usa l\'app?', 'In fondo: apre la guida completa.'],
     ],
   },

@@ -50,7 +50,8 @@ function scalaTempi(valori) {
 
 // Scheda di un atleta: tutti i suoi tempi (gare + lavori), filtrabili a scelta.
 // Il coach può anche aggiungere o togliere tempi (coach = true).
-export default function SchedaProgressi({ atletaId, coach = false }) {
+// soloGare (genitore): niente tempi di allenamento
+export default function SchedaProgressi({ atletaId, coach = false, soloGare = false }) {
   const [punti, setPunti] = useState([])
   const [lavoro, setLavoro] = useState('')
   const [vasca, setVasca] = useState(25)
@@ -66,7 +67,7 @@ export default function SchedaProgressi({ atletaId, coach = false }) {
   // nuova: { distanza, stile } del tempo appena aggiunto, da mostrare subito
   const carica = useCallback(async (nuova) => {
     const [{ data: a }, { data: g }] = await Promise.all([
-      caricaTutto(() => supabase.from('allenamenti').select('*').eq('atleta_id', atletaId)),
+      soloGare ? Promise.resolve({ data: [] }) : caricaTutto(() => supabase.from('allenamenti').select('*').eq('atleta_id', atletaId)),
       caricaTutto(() => supabase.from('gare').select('*').eq('atleta_id', atletaId)),
     ])
     const lista = []
@@ -104,7 +105,7 @@ export default function SchedaProgressi({ atletaId, coach = false }) {
     scelta.current = prossima
     setDistanza(prossima.distanza)
     setStile(prossima.stile)
-  }, [atletaId])
+  }, [atletaId, soloGare])
 
   useEffect(() => { carica() }, [carica])
 

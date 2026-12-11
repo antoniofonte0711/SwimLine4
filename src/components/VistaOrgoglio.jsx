@@ -48,8 +48,7 @@ export default function VistaOrgoglio({ giorno = dataLocale() }) {
     da.setMonth(da.getMonth() - 6)
     const inizio = dataLocale(da)
     Promise.all([
-      supabase.from('allenamenti').select('id, tipo_lavoro, distanza, stile, passaggi, data_allenamento')
-        .eq('atleta_id', figlio.atleta_id).gte('data_allenamento', inizio),
+      Promise.resolve({ data: [] }), // il genitore non vede gli allenamenti
       supabase.from('gare').select('id, nome_gara, distanza, stile, vasca, tempo, data_gara')
         .eq('atleta_id', figlio.atleta_id).not('tempo', 'is', null).eq('da_confermare', false).gte('data_gara', inizio),
       supabase.from('presenze').select('data, stato').eq('atleta_id', figlio.atleta_id).gte('data', inizio),
@@ -173,10 +172,9 @@ export default function VistaOrgoglio({ giorno = dataLocale() }) {
         </details>
       )}
 
-      {dati && (dati.allenamentiMese > 0 || dati.recordMese > 0) && (
+      {dati && dati.recordMese > 0 && (
         <p className="text-sm text-slate-500 px-1 mb-3">
-          A {mese}: {dati.allenamentiMese} allenament{dati.allenamentiMese === 1 ? 'o' : 'i'}
-          {dati.recordMese > 0 && ` e ${dati.recordMese} record`}.
+          A {mese}: {dati.recordMese} record in gara.
         </p>
       )}
     </section>

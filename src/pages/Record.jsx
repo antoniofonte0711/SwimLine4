@@ -42,7 +42,7 @@ export default function Record() {
 
       const [g, a] = await Promise.all([
         caricaTutto(() => supabase.from('gare').select('id, atleta_id, distanza, stile, vasca, tempo, nome_gara, data_gara, created_at, da_confermare')),
-        caricaTutto(() => supabase.from('allenamenti').select('id, atleta_id, tipo_lavoro, distanza, stile, tempo_totale, passaggi, data_allenamento, created_at')),
+        visto.genitore ? Promise.resolve({ data: [] }) : caricaTutto(() => supabase.from('allenamenti').select('id, atleta_id, tipo_lavoro, distanza, stile, tempo_totale, passaggi, data_allenamento, created_at')),
       ])
       setGare(g.data || [])
       setAllenamenti(a.data || [])
@@ -95,13 +95,13 @@ export default function Record() {
       <SceltaFiglio visto={visto} cosa="i suoi record" />
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
         <div className="grid grid-cols-2 gap-3 mb-3">
-          <div>
+          {!visto.genitore && <div>
             <label className="block text-xs text-slate-500 mb-1">Fonte</label>
             <select value={fonte} onChange={(e) => setFonte(e.target.value)} className={CAMPO}>
               <option>Gare</option>
               <option>Allenamenti</option>
             </select>
-          </div>
+          </div>}
           <div>
             <label className="block text-xs text-slate-500 mb-1">Di chi</label>
             <select value={ambito} onChange={(e) => setAmbito(e.target.value)} className={CAMPO}>

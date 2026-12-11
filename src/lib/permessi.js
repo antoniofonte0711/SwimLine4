@@ -18,8 +18,8 @@ const PERMESSI = {
   admin: [...TUTTE, ...SOLO_COACH],
   coach: [...TUTTE, ...SOLO_COACH],
   atleta: TUTTE,
-  // Il genitore guarda soltanto: niente inserimento di lavori
-  genitore: TUTTE.filter((p) => p !== '/allenamenti' && p !== '/punti'),
+  // Il genitore guarda soltanto gare e presenze (11/12): niente allenamenti, storico, previsioni né punti
+  genitore: TUTTE.filter((p) => !['/allenamenti', '/punti', '/storico', '/previsioni'].includes(p)),
 }
 
 // In costruzione: solo in sviluppo e nell'anteprima Vercel, mai agli utenti veri (nemmeno se acceso dal Pannello)

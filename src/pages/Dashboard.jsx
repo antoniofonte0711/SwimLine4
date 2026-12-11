@@ -173,7 +173,8 @@ function HomeAtleta() {
       {ruolo !== 'genitore' && <ConfermaFin atletaId={user.id} />}
       {ruolo !== 'genitore' && <GareOggi atletaId={user.id} giorno={giorno} />}
       {ruolo !== 'genitore' && <RiscaldamentoOggi atletaId={user.id} giorno={giorno} />}
-      {ruolo === 'genitore' && !puo('g_allenamento') ? null : piano ? (
+      {/* il genitore non vede mai gli allenamenti (11/12): solo gare e presenze */}
+      {ruolo === 'genitore' ? <AvvisoNotifiche /> : piano ? (
         <>
           <EroeAllenamento piano={piano} oggi={giorno === dataLocale()} giorno={giorno} squadra={squadraNome}
             vasca={puoModificare(ruolo) && puo('a_vasca')} registra={registra} onVasca={() => setVasca(true)} />
@@ -201,7 +202,7 @@ function HomeAtleta() {
           </div>
         </div>
       )}
-      {!piano && <AvvisoNotifiche />}
+      {!piano && ruolo !== 'genitore' && <AvvisoNotifiche />}
       {vasca && piano && <ModalitaVasca righe={piano.righe} onChiudi={() => setVasca(false)} />}
       </div>
 

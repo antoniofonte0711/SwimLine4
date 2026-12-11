@@ -128,7 +128,7 @@ const weekend = (g) => [0, 6].includes(new Date(g + 'T12:00:00').getDay())
 
 // Schermata Oggi: sabato e domenica la card della settimana (si aggiunge a gara o allenamento, si chiude con la X)
 // e, per ogni giorno passato o di oggi, il riassunto del giorno
-export function RecapOggi({ atletaId, squadraId, giorno, nome }) {
+export function RecapOggi({ atletaId, squadraId, giorno, nome, soloGare = false }) {
   const oggi = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
   const d = new Date(giorno + 'T12:00:00')
   const lunedi = addGiorni(giorno, -((d.getDay() + 6) % 7))
@@ -139,7 +139,7 @@ export function RecapOggi({ atletaId, squadraId, giorno, nome }) {
     try { setChiuso(localStorage.getItem(CHIAVE_CHIUSO + lunedi) === '1') } catch { setChiuso(false) }
   }, [lunedi])
   const passato = giorno <= oggi
-  const mostraSettimana = passato && weekend(giorno) && !chiuso
+  const mostraSettimana = !soloGare && passato && weekend(giorno) && !chiuso
   const settimana = useRecap(mostraSettimana ? atletaId : null, squadraId, lunedi, addGiorni(lunedi, 6))
   const delGiorno = useRecap(passato ? atletaId : null, squadraId, giorno, giorno)
 
@@ -150,7 +150,7 @@ export function RecapOggi({ atletaId, squadraId, giorno, nome }) {
 
   return (
     <>
-      {passato && <CardGiorno recap={delGiorno} oggi={giorno === oggi} />}
+      {passato && <CardGiorno recap={delGiorno} oggi={giorno === oggi} soloGare={soloGare} />}
       {mostraSettimana && <CardSettimana recap={settimana} nome={nome} compatta onChiudi={chiudi} />}
     </>
   )
@@ -161,15 +161,32 @@ export function RecapOggiFiglio({ squadraId, giorno }) {
   const { approvati } = useFigli()
   const [figlio] = useFiglioScelto(approvati)
   if (!figlio) return null
-  return <RecapOggi atletaId={figlio.atleta_id} squadraId={squadraId} giorno={giorno} nome={figlio.nome} />
+  return <RecapOggi atletaId={figlio.atleta_id} squadraId={squadraId} giorno={giorno} nome={figlio.nome} soloGare />
 }
 
 // A fine giornata: com'è andato oggi (solo se c'era qualcosa da raccontare)
-export function CardGiorno({ recap, oggi }) {
+// soloGare (genitore): niente chilometri, lavori, punti: solo presenza e gare
+export function CardGiorno({ recap, oggi, soloGare = false }) {
   if (!recap) return null
   const g = recap.giorni[0]
   if (!g || (!g.stato && !g.tempi && !g.gare && !g.extra)) return null
   const pezzi = []
+  if (soloGare) {
+    if (g.stato === 'presente') pezzi.push('presente')
+    if (g.stato === 'assente') pezzi.push('assente')
+    if (g.stato === 'non_penale') pezzi.push('assenza giustificata')
+    if (g.gare) pezzi.push(`${g.gare} ${g.gare === 1 ? 'gara' : 'gare'}`)
+    if (!pezzi.length) return null
+    return (
+      <section className="bg-white rounded-3xl p-4 mb-3 flex items-center gap-3" aria-label="Com'è andata oggi">
+        <span aria-hidden="true" className={`w-3 h-3 shrink-0 rounded-full ${COLORE_STATO[g.stato] || 'bg-blue-500'}`} />
+        <div className="min-w-0">
+          <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">{oggi ? 'Oggi' : 'Quel giorno'}</p>
+          <p className="text-[15px] font-semibold text-abisso mt-0.5 first-letter:uppercase">{pezzi.join(' · ')}</p>
+        </div>
+      </section>
+    )
+  }
   if (g.stato === 'presente' && g.metri) pezzi.push(`${km(g.metri)} km nuotati`)
   if (g.extra) pezzi.push(`${km(g.extra)} km fuori piano`)
   if (g.stato === 'assente') pezzi.push('assente all\'allenamento')

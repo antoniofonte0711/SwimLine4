@@ -45,7 +45,7 @@ export default function Calendario() {
     async function carica() {
       const [{ data: g }, pianiRes] = await Promise.all([
         supabase.from('gare').select('id, atleta_id, nome_gara, data_gara, distanza, stile').gte('data_gara', da).lte('data_gara', a),
-        squadra
+        squadra && !visto.genitore
           ? supabase.from('allenamenti_squadra').select('*').eq('squadra_id', squadra.id).gte('data', da).lte('data', a)
           : Promise.resolve({ data: [] }),
       ])
@@ -75,7 +75,7 @@ export default function Calendario() {
 
   // Lavori che l'atleta ha registrato nel giorno scelto
   useEffect(() => {
-    if (isCoach || !atletaId) return setMiei([])
+    if (isCoach || !atletaId || visto.genitore) return setMiei([])
     let attivo = true
     supabase.from('allenamenti').select('*').eq('atleta_id', atletaId).eq('data_allenamento', scelto).order('created_at')
       .then(({ data }) => { if (attivo) setMiei(data || []) })
@@ -127,7 +127,7 @@ export default function Calendario() {
 
         <div className="grid grid-cols-7 text-center text-xs text-slate-500 mb-1">
           {/* blu = giorno di allenamento fisso, azzurro = a volte, grigio = riposo */}
-          {INTEST.map(([l, n]) => <span key={n} className={squadra ? COLORE_INTEST[giorniSquadra[n] || 'no'] : ''}>{l}</span>)}
+          {INTEST.map(([l, n]) => <span key={n} className={squadra && !visto.genitore ? COLORE_INTEST[giorniSquadra[n] || 'no'] : ''}>{l}</span>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {celle.map((g, i) => {
@@ -162,7 +162,7 @@ export default function Calendario() {
           <p className="text-xs text-slate-500 mt-3">12/15 = allenamento, presenti su atleti · 🏆 gara</p>
         ) : (
           <ul className="text-xs text-slate-500 mt-3 flex flex-wrap gap-x-3 gap-y-1.5" aria-label="Legenda">
-            <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />allenamento</li>
+            {!visto.genitore && <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />allenamento</li>}
             <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" />presente</li>
             <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" />assente</li>
             <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400" />assenza giustificata</li>
@@ -178,7 +178,13 @@ export default function Calendario() {
         <motion.div key={scelto} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           <p className="text-sm font-semibold text-slate-500 capitalize mb-2 px-1">{scelto === oggi ? 'Oggi · ' : ''}{formattaGiorno(scelto)}</p>
 
-          {info.piano
+          {visto.genitore ? (
+            info.stato && (
+              <p className="text-sm font-semibold bg-white rounded-3xl p-5 text-center shadow-card mb-3">
+                {{ presente: 'Presente', assente: 'Assente', non_penale: 'Assenza giustificata' }[info.stato] || info.stato}
+              </p>
+            )
+          ) : info.piano
             ? <>
                 {isCoach && !info.piano.pubblicato && <p className="text-xs font-bold text-amber-700 mb-1 px-1">Bozza, non ancora pubblicata</p>}
                 {isCoach && <AvvisoProgrammato piano={info.piano} />}

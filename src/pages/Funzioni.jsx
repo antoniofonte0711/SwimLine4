@@ -65,13 +65,11 @@ const GRUPPI_ATLETA = [
 // Genitore: Oggi, Settimana e Gare sono nella barra in basso; qui come va il figlio e la squadra
 const GRUPPI_GENITORE = [
   ['Come va tuo figlio', [
-    ['/progressi', 'grafico', 'Progressi', 'Il grafico dei suoi tempi'],
-    ['/record', 'medaglia', 'Record', 'I suoi tempi migliori'],
-    ['/previsioni', 'futuro', 'Previsioni', 'Che tempi può fare a fine stagione'],
-    ['/storico', 'libro', 'Storico', 'Gli allenamenti già fatti'],
+    ['/progressi', 'grafico', 'Progressi', 'Il grafico dei suoi tempi in gara'],
+    ['/record', 'medaglia', 'Record', 'I suoi tempi migliori in gara'],
   ]],
   ['La squadra', [
-    ['/calendario', 'calendario', 'Calendario', 'Il mese: allenamenti, gare e presenze'],
+    ['/calendario', 'calendario', 'Calendario', 'Il mese: gare e presenze'],
     ['/squadra', 'gruppo', 'Compagni', 'La squadra e le loro gare'],
   ]],
 ]

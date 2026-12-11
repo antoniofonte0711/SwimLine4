@@ -41,7 +41,7 @@ const VOCI_ATLETA = [
 // Il genitore: la giornata e la settimana del figlio, le gare; il resto in Altro
 const VOCI_GENITORE = [
   ['home', '/dashboard', 'onde', 'Oggi'],
-  ['riepilogo', '/riepilogo', 'grafico', 'Settimana'],
+  ['riepilogo', '/riepilogo', 'grafico', 'Presenze'],
   ['gare', '/gare', 'coppa', 'Gare'],
   ['funzioni', '/funzioni', 'griglia', 'Altro'],
   ['profilo', '/profilo', 'persona', 'Profilo'],
