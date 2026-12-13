@@ -281,6 +281,8 @@ declare
   v_riga text; v_nome text; v_testo text;
 begin
   if (now() at time zone 'Europe/Rome')::date > date '2027-02-18' then return; end if;
+  -- avvisi delle gare spenti dall'admin: non si segna niente, cosi' si dira' quando tornano accesi
+  if not notifica_attiva('gara_regionali') then return; end if;
 
   select p.nome, p.cognome, p.sesso, p.data_nascita, p.squadra_id into a
   from profiles p join squadre s on s.id = p.squadra_id

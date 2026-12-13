@@ -68,6 +68,23 @@ prova('l\'app non legge le due tabelle nuove', !!(await come('a1', `select * fro
 // limite di tempo Cadetti 800
 prova('800 F Cadetti sotto il tempo limite', (await root(`select count(*)::int n from soglie_regionali where distanza=800 and sesso='F' and gruppo='Cadetti' and quasi < 610`))[0].n === 1)
 
+// Seniores (categoria, non eta') e 100 misti (per categoria anche tra i Ragazzi)
+const perCategoria = async (nome, nascita, dist, stile, gruppo) => {
+  await pulisci()
+  await root(`update profiles set data_nascita=$1 where id=$2`, [nascita, P.a1])
+  const d = (await root(`select dentro::float d from soglie_regionali where sesso='M' and distanza=$1 and stile=$2 and gruppo=$3`, [dist, stile, gruppo]))[0].d
+  await gara('a1', d >= 60 ? testo(d) : d.toFixed(2).replace('.', '"'), { dist, stile })
+  prova(nome, await quanti('a1') === 1, (await avvisi('a1'))[0]?.testo)
+}
+await perCategoria('Seniores 50 SL: soglia di categoria', '2006-05-05', 50, 'Stile libero', 'Seniores')
+await perCategoria('Ragazzi 100 misti: soglia di categoria', '2012-03-03', 100, 'Misti', 'Ragazzi')
+await root(`update profiles set data_nascita='2012-03-03' where id=$1`, [P.a1])
+await pulisci()
+await root(`insert into impostazioni_app(chiave,valore) values('notifiche','{"gare":false}') on conflict(chiave) do update set valore=excluded.valore`)
+await gara('a1', testo(s.d - 3))
+prova('avvisi gare spenti: niente, e niente segnato', await quanti('a1') === 0 && (await root(`select 1 from avvisi_regionali`)).length === 0)
+await root(`delete from impostazioni_app where chiave='notifiche'`)
+
 // migrazione rieseguita con tempi gia' presenti: un avviso per atleta, e la seconda volta nessuno
 await pulisci()
 await root(`set session_replication_role=replica`)

@@ -245,10 +245,10 @@ await gruppo('QUANTITÀ', async ({ root, fa, si, no, conta, avvisi }) => {
   await fa('a1', `select registra_errore('errore vero','d','/p','t','1')`)
   prova('250 errori finti da fuori: quello vero si registra', (await root(`select 1 from errori_app where messaggio='errore vero'`)).length === 1)
   prova('e quelli finti sono pochi', (await root(`select count(*)::int n from errori_app`))[0].n <= 40)
-  const x = (await root(`select copie.fai_copia() t`))[0].t; prova('la copia notturna riesce', /33 tabelle$/.test(x), x)
+  const x = (await root(`select copie.fai_copia() t`))[0].t; prova('la copia notturna riesce', /35 tabelle$/.test(x), x)
   await root(`alter table video rename to video_x`); await root(`create view video as select 1/0 as rotto`)
   await root(`delete from notifiche`)
-  const y = (await root(`select copie.fai_copia() t`))[0].t; prova('una tabella rotta non ferma le altre e l\'admin lo sa', /32 tabelle, saltate: video/.test(y) && await avvisi('admin') === 1, y)
+  const y = (await root(`select copie.fai_copia() t`))[0].t; prova('una tabella rotta non ferma le altre e l\'admin lo sa', /34 tabelle, saltate: video/.test(y) && await avvisi('admin') === 1, y)
   prova('nessuno legge il contatore', await conta('a1', 'scritture_giorno') === 0 && await conta('coach1', 'coach_rifiutati') === 0)
 })
 
