@@ -35,8 +35,11 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   for (const g of (giornate || []) as any[]) {
     // gli atleti di tutti i gruppi della stessa società: chi ha un account in un altro gruppo non è "fuori dall'app"
+    // due richieste separate: tra profiles e squadre ci sono due collegamenti, uno solo non basterebbe a dire quale
+    const { data: gruppi, error: e0 } = await admin.from('squadre').select('id').eq('societa_uisp', g.squadra.societa_uisp)
+    if (e0) return risposta({ errore: e0.message }, 500)
     const { data: atleti, error: e1 } = await admin.from('profiles')
-      .select('id, nome, cognome, squadra:squadre!inner(societa_uisp)').eq('squadra.societa_uisp', g.squadra.societa_uisp)
+      .select('id, nome, cognome').in('squadra_id', (gruppi || []).map((x) => x.id))
       .in('role', ['atleta', 'admin']).is('eliminato_il', null)
     if (e1) return risposta({ errore: e1.message }, 500)
     const { data: esistenti, error: e2 } = await admin.from('gare')

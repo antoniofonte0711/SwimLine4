@@ -141,7 +141,11 @@ export async function cercaGiornata({ data, societa, regione, citta = [] }, legg
   const ids = [...new Set(elenco.filter((e) => !e.giorno || (e.giorno.m === mese && e.giorno.g <= giorno && giorno - e.giorno.g < 5)).map((e) => e.id))]
   const nostre = new Set(societa.map(solo).filter(Boolean))
   const righe = []
+  // le nazionali per ultime, e solo se nelle altre non c'è nessuno dei nostri: sono enormi
+  const nazionale = (id) => /\bNazionale\b/.test(elenco.find((e) => e.id === id).testo)
+  ids.sort((a, b) => Number(nazionale(a)) - Number(nazionale(b)))
   for (const id of ids) {
+    if (nazionale(id) && righe.length) break
     const base = `/gare/evento/${id}/live/`
     let evento = leggiEvento(await prova(base))
     if (!contiene(evento.date, data)) continue
