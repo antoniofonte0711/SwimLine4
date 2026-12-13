@@ -15,11 +15,11 @@ export default function Login() {
   const [password, setPassword] = useState('')
   // arrivo da un link email scaduto o già usato (vedi AuthContext)
   const [error, setError] = useState(() => (new URLSearchParams(window.location.search).get('link') === 'scaduto'
-    ? 'Il link dell\'email è scaduto o è già stato usato. Ogni nuova richiesta annulla i link precedenti: scrivi la tua email e premi "Password dimenticata" per riceverne uno nuovo, poi apri l\'email più recente.'
+    ? 'Il link dell\'email è scaduto o è già stato usato. Se stavi confermando l\'iscrizione, scrivi email e password e premi "Accedi": se serve te ne mandiamo un altro. Per la password, scrivi la tua email e premi "Password dimenticata", poi apri l\'email più recente.'
     : ''))
   const [ok, setOk] = useState('')
   const [invio, setInvio] = useState(false)
-  const [recupero, setRecupero] = useState(false) // email "Password dimenticata" partita: schermata del codice
+  const [recupero, setRecupero] = useState('') // email partita ('recovery' o 'signup'): schermata "Controlla la tua email"
   const navigate = useNavigate()
   const { user, loading } = useAuth()
 
@@ -29,6 +29,13 @@ export default function Login() {
     setOk('')
     setInvio(true)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
+    // password giusta ma email mai confermata: si rimanda subito il messaggio
+    if (error?.code === 'email_not_confirmed') {
+      const { error: errInvio } = await supabase.auth.resend({ type: 'signup', email })
+      setInvio(false)
+      if (errInvio) return setError(erroreAuth(error))
+      return setRecupero('signup')
+    }
     setInvio(false)
     if (error) setError(erroreAuth(error))
     else navigate('/dashboard')
@@ -48,7 +55,7 @@ export default function Login() {
     if (error) {
       if (/sending|not authorized|smtp/i.test(error.message || '')) registraErrore(error, 'Password dimenticata: email non inviata')
       setError(erroreAuth(error))
-    } else setRecupero(true)
+    } else setRecupero('recovery')
   }
 
   // già collegato (es. l'app sulla Home che si apre qui): dritto nel proprio account
@@ -59,7 +66,7 @@ export default function Login() {
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center bg-[#0a3fbf] px-4 py-8">
         <SfondoVasca />
         <div className="w-full max-w-sm relative bg-white rounded-[28px] shadow-[0_24px_60px_rgba(4,26,77,0.35)] p-7">
-          <ControllaEmail email={email} tipo="recovery" onFatto={() => navigate('/nuova-password')} onIndietro={() => setRecupero(false)} />
+          <ControllaEmail email={email} tipo={recupero} onFatto={() => navigate(recupero === 'recovery' ? '/nuova-password' : '/dashboard')} onIndietro={() => setRecupero('')} />
         </div>
       </div>
     )

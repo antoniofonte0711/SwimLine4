@@ -94,9 +94,6 @@ const UTENTI = {
     { id: 'u1', squadra_id: tabelle.squadre[0]?.id, data: g(8), ente: 'UISP', nome: '2ª Giornata Gare UISP', luogo: 'Monza', nota: 'Esclusi partecipanti Distanze Speciali' },
     { id: 'u2', squadra_id: tabelle.squadre[0]?.id, data: g(40), ente: 'UISP', nome: '4ª Giornata Gare UISP', luogo: null, nota: null },
   ]
-  // migrazione 76: tempi UISP di chi non ha un account (nomi inventati)
-  tabelle.tempi_uisp = [['Prova Anna', 25, 'Stile libero', '22"55', 'Esordienti C · Femminile', 4], ['Esempio Luca', 50, 'Rana', '46"11', 'Esordienti A · Maschile', 5], ['Prova Anna', 25, 'Dorso', '25"41', 'Esordienti C · Femminile', 8]]
-    .map(([atleta, distanza, stile, tempo, categoria, posizione], i) => ({ id: 't' + i, squadra_id: tabelle.squadre[0]?.id, data: g(-1), manifestazione: '1ª Giornata Gare UISP', atleta, distanza, stile, tempo, categoria, posizione, classificati: 20 }))
   tabelle.partecipazioni_fin = [{ squadra_id: tabelle.squadre[0]?.id, gruppo: `distanzelunghecategoria|${g(8)}`, partecipa: true, stato: 'in_attesa_programma' }]
   tabelle.profiles.push({ id: 'coach-attesa', nome: 'Coach', cognome: 'Attesa', role: 'coach_in_attesa', squadra_id: null })
   tabelle.coach_squadra = [{ squadra_id: tabelle.squadre.find((s) => s.coach_id === '354b286b-f344-4717-95c4-b698863bd3b2')?.id, coach_id: 'vice-finto', nome: 'Laura', cognome: 'Vice', stato: 'in_attesa' }]
@@ -397,7 +394,9 @@ export const supabase = {
     updateUser: async () => ({ data: { user: utente }, error: null }),
     // registrazione e codici dell'email: il codice giusto è 123456
     signUp: async () => ({ data: { user: utente, session: null }, error: null }),
-    signInWithPassword: async () => ({ data: { session: { user: utente } }, error: null }),
+    signInWithPassword: async ({ email } = {}) => (String(email).startsWith('nonconfermato')
+      ? { data: {}, error: { code: 'email_not_confirmed', message: 'Email not confirmed' } }
+      : { data: { session: { user: utente } }, error: null }),
     resetPasswordForEmail: async () => ({ data: {}, error: null }),
     resend: async () => ({ data: {}, error: null }),
     verifyOtp: async ({ token }) => (token === '123456'
