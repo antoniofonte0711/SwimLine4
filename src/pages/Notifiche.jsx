@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 
 const ICONA = {
-  record: '🏅', gara_nuova: '📅', gara_modificata: '✏️', gara_cancellata: '❌',
+  record: '🏅', gara_nuova: '📅', gara_modificata: '✏️', gara_cancellata: '❌', gara_regionali: '🎯',
   richiesta_genitore: '👨‍👩‍👧', risposta_genitore: '👨‍👩‍👧', incoraggiamento: '❤️',
   domanda_squadra: '📩', squadra: '👥', tempi: '⏱️', fuori_piano: '🏊', fuori_piano_esito: '🏊',
   segnalazione: '🛠️', email: '✉️', avviso: '📣',
