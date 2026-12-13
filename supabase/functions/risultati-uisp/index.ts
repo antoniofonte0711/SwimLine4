@@ -1,0 +1,77 @@
+// Edge Function "risultati-uisp": nei giorni di gara UISP (tabella gare_squadra) legge i tempi ufficiali da
+// gestionalenuoto.uisp.it e li mette agli atleti della squadra. La chiama il database ogni 30 minuti
+// (chiama_risultati_uisp, migrazione 76), il giorno della gara e i due dopo.
+// POST { interno }                  -> cerca e scrive
+// POST { interno, soloProva: true } -> cerca e dice cosa scriverebbe, senza scrivere
+// Pubblicata con verify_jwt = false: il database la chiama senza utente; controlla da sé la chiave interna.
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { cercaGiornata, decidi, lettore } from './uisp.js'
+
+const risposta = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } })
+
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+const giorno = (indietro: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(Date.now() - indietro * 86400000))
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return risposta({ errore: 'Metodo non valido' }, 405)
+  const corpo = (await req.json().catch(() => null)) || {}
+  const { data: s } = await admin.from('segreti').select('valore').eq('chiave', 'chiave_interna').maybeSingle()
+  if (!s?.valore || s.valore !== corpo.interno) return risposta({ errore: 'Non autorizzato' }, 403)
+
+  const { data: giornate, error } = await admin.from('gare_squadra')
+    .select('squadra_id, data, nome, luogo, squadra:squadre!inner(regione, societa_uisp)')
+    .eq('ente', 'UISP').gte('data', giorno(2)).lte('data', giorno(0))
+    .not('squadra.societa_uisp', 'is', null)
+  if (error) return risposta({ errore: error.message }, 500)
+
+  const leggi = lettore()
+  const esiti = []
+  // deno-lint-ignore no-explicit-any
+  for (const g of (giornate || []) as any[]) {
+    const { data: atleti, error: e1 } = await admin.from('profiles')
+      .select('id, nome, cognome').eq('squadra_id', g.squadra_id).in('role', ['atleta', 'admin']).is('eliminato_il', null)
+    if (e1) return risposta({ errore: e1.message }, 500)
+    if (!atleti?.length) continue
+    const { data: esistenti, error: e2 } = await admin.from('gare')
+      .select('id, atleta_id, distanza, stile, tempo, piazzamento')
+      .eq('data_gara', g.data).in('atleta_id', atleti.map((a) => a.id))
+    if (e2) return risposta({ errore: e2.message }, 500)
+
+    const sito = await cercaGiornata({
+      data: g.data, societa: [g.squadra.societa_uisp], regione: g.squadra.regione,
+      citta: g.luogo ? [g.luogo.split(/[·,(-]/)[0]] : [],
+    }, leggi)
+    const piano = decidi({
+      righe: sito.righe, esistenti: esistenti || [], giornata: g,
+      atleti: atleti.map((a) => ({ ...a, societa: g.squadra.societa_uisp })),
+    })
+    const errori = [...sito.errori]
+    let scritte = 0
+    if (!corpo.soloProva) {
+      // una alla volta: se una gara non entra (es. inserita nel frattempo), le altre entrano lo stesso
+      for (const x of piano.inserire) {
+        const { error: e } = await admin.from('gare').insert(x)
+        if (e) errori.push(e.message)
+        else scritte++
+      }
+      for (const x of piano.aggiornare) {
+        const q = admin.from('gare').update(x.cambi).eq('id', x.id)
+        const { data, error: e } = await (x.tempoPrima ? q.eq('tempo', x.tempoPrima) : q.is('tempo', null)).select('id')
+        if (e) errori.push(e.message)
+        else scritte += data?.length || 0
+      }
+      // lo legge il guardiano del database; niente nomi qui: la tabella è leggibile dagli utenti
+      const chiave = `uisp:${g.data}`
+      const { data: prima } = await admin.from('controlli_fin').select('esito').eq('chiave', chiave).maybeSingle()
+      const trovate = sito.righe.length > 0 || String(prima?.esito || '').includes('"trovate":true')
+      await admin.from('controlli_fin').upsert({
+        chiave, ultimo: new Date().toISOString(),
+        esito: JSON.stringify({ trovate, righe: sito.righe.length, scritte, errori: errori.length }),
+      })
+    }
+    esiti.push({ data: g.data, righe: sito.righe.length, scritte, errori, ...(corpo.soloProva ? piano : {}) })
+  }
+  return risposta({ esiti })
+})

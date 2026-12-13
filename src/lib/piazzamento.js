@@ -4,6 +4,7 @@ export function testoPiazzamento(p) {
   const righe = []
   if (p.batteria && p.posto_batteria) righe.push(`Batteria ${p.batteria}: ${p.posto_batteria}° posto`)
   if (p.posizione) righe.push(`${p.categoria || 'Classifica'}: ${p.posizione}°${p.classificati ? ` su ${p.classificati}` : ''}`)
+  if (p.ente === 'UISP') righe.push('Gara UISP: tempo preso a mano')
   return righe
 }
 
