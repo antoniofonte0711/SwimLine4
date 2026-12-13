@@ -34,10 +34,11 @@ Deno.serve(async (req) => {
   const esiti = []
   // deno-lint-ignore no-explicit-any
   for (const g of (giornate || []) as any[]) {
+    // gli atleti di tutti i gruppi della stessa società: chi ha un account in un altro gruppo non è "fuori dall'app"
     const { data: atleti, error: e1 } = await admin.from('profiles')
-      .select('id, nome, cognome').eq('squadra_id', g.squadra_id).in('role', ['atleta', 'admin']).is('eliminato_il', null)
+      .select('id, nome, cognome, squadra:squadre!inner(societa_uisp)').eq('squadra.societa_uisp', g.squadra.societa_uisp)
+      .in('role', ['atleta', 'admin']).is('eliminato_il', null)
     if (e1) return risposta({ errore: e1.message }, 500)
-    if (!atleti?.length && !p) continue
     const { data: esistenti, error: e2 } = await admin.from('gare')
       .select('id, atleta_id, distanza, stile, tempo, piazzamento')
       .eq('data_gara', g.data).in('atleta_id', (atleti || []).map((a) => a.id))
@@ -65,6 +66,13 @@ Deno.serve(async (req) => {
         const { data, error: e } = await (x.tempoPrima ? q.eq('tempo', x.tempoPrima) : q.is('tempo', null)).select('id')
         if (e) errori.push(e.message)
         else scritte += data?.length || 0
+      }
+      // chi non ha un account: elenco che vede solo il coach
+      if (piano.fuoriApp.length) {
+        const { error: e } = await admin.from('tempi_uisp').upsert(
+          piano.fuoriApp.map((x) => ({ ...x, squadra_id: g.squadra_id, data: g.data, manifestazione: g.nome })),
+          { onConflict: 'squadra_id,data,atleta,distanza,stile' })
+        if (e) errori.push(e.message)
       }
       // lo legge il guardiano del database; niente nomi qui: la tabella è leggibile dagli utenti
       const chiave = `uisp:${g.data}`

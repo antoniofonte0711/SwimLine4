@@ -11,6 +11,54 @@
 alter table public.squadre add column if not exists societa_uisp text check (length(societa_uisp) <= 100);
 update public.squadre set societa_uisp = 'Centro sportivo di Corsico' where nome like 'C.S.D.C%' and societa_uisp is null;
 
+-- la società la decide solo chi amministra la banca dati: dall'app non si cambia
+create or replace function public.trg_societa_uisp()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if auth.uid() is not null then
+    new.societa_uisp := case when tg_op = 'UPDATE' then old.societa_uisp end;
+  end if;
+  return new;
+end $$;
+revoke all on function public.trg_societa_uisp() from public, anon, authenticated;
+drop trigger if exists societa_uisp on public.squadre;
+create trigger societa_uisp before insert or update on public.squadre for each row execute function public.trg_societa_uisp();
+
+-- tempi di chi è della società ma non ha un account (i piccoli): solo nome, gara e tempo, li vedono i coach.
+-- Sono dati di minorenni presi da una pagina pubblica: li scrive solo la funzione, niente si inventa dall'app.
+create table if not exists public.tempi_uisp (
+  id uuid default gen_random_uuid() primary key,
+  squadra_id uuid not null references public.squadre(id) on delete cascade,
+  data date not null,
+  manifestazione text not null check (length(manifestazione) <= 200),
+  atleta text not null check (length(atleta) <= 100),
+  distanza integer not null,
+  stile text not null check (length(stile) <= 30),
+  tempo text not null check (length(tempo) <= 12),
+  categoria text check (length(categoria) <= 60),
+  posizione integer,
+  classificati integer,
+  created_at timestamptz not null default now(),
+  unique (squadra_id, data, atleta, distanza, stile)
+);
+alter table public.tempi_uisp enable row level security;
+revoke all on public.tempi_uisp from anon, authenticated;
+grant select on public.tempi_uisp to authenticated;
+drop policy if exists "tempi uisp coach" on public.tempi_uisp;
+create policy "tempi uisp coach" on public.tempi_uisp for select to authenticated
+  using (sono_coach_squadra(squadra_id));
+
+-- copia notturna: aggiunge la tabella all'elenco di fai_copia (come la migrazione 67)
+do $$
+declare d text;
+begin
+  if to_regprocedure('copie.fai_copia()') is null then return; end if;
+  select pg_get_functiondef('copie.fai_copia()'::regprocedure) into d;
+  if position('''tempi_uisp''' in d) = 0 and position('''gare_squadra''' in d) > 0 then
+    execute replace(d, '''gare_squadra''', '''gare_squadra'', ''tempi_uisp''');
+  end if;
+end $$;
+
 create or replace function public.chiama_risultati_uisp()
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare v_url text; v_chiave text; v_ora timestamp := now() at time zone 'Europe/Rome'; v_oggi date := v_ora::date; v_admin uuid;

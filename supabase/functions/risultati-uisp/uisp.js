@@ -173,13 +173,16 @@ export function decidi({ righe, atleti, esistenti, giornata }) {
   const inserire = []
   const aggiornare = []
   const saltate = []
-  const fuori = new Set() // nomi della società che nell'app non ci sono
+  const fuori = new Map() // gare di chi è della società ma nell'app non c'è
   const trovate = new Map()
   for (const r of righe) {
     const suoi = atleti.filter((a) => solo(a.societa) === solo(r.societa) && stessoAtleta(a, r.atleta))
     if (suoi.length !== 1) {
       if (suoi.length) saltate.push({ atleta: r.atleta, motivo: 'due atleti con lo stesso nome nell\'app' })
-      else fuori.add(r.atleta)
+      else {
+        const { atleta, distanza, stile, tempo, categoria, posizione, classificati } = r
+        fuori.set(`${atleta}|${distanza}|${stile}`, { atleta, distanza, stile, tempo, categoria: categoria || null, posizione, classificati })
+      }
       continue
     }
     const k = chiaveGara(suoi[0].id, r)
@@ -201,5 +204,5 @@ export function decidi({ righe, atleti, esistenti, giornata }) {
       aggiornare.push({ id: gia.id, tempoPrima: gia.tempo, cambi: { piazzamento, da_confermare: false } })
     }
   }
-  return { inserire, aggiornare, saltate, fuoriApp: [...fuori].sort() }
+  return { inserire, aggiornare, saltate, fuoriApp: [...fuori.values()] }
 }

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { cercaGiornata, decidi, leggiElenco, leggiRisultati, stessoAtleta } from '../../supabase/functions/risultati-uisp/uisp'
 import { testoPiazzamento } from './piazzamento'
+import { perManifestazione } from './tempiUisp'
 
 const riga = (pos, nome, societa, tempo) => `<tr class=""><td class="lr-col-pos"> ${pos} </td>
   <td class="lr-col-name"><strong>${nome}</strong></td><td class="lr-col-society">${societa}</td>
@@ -69,7 +70,7 @@ describe('cosa scrivere', () => {
     expect(inserire).toHaveLength(1)
     expect(inserire[0]).toMatchObject({ atleta_id: 'a1', nome_gara: '2ª Giornata Gare UISP', tempo: '1\'05"31', vasca: 25, luogo: 'Monza' })
     expect(testoPiazzamento(inserire[0].piazzamento)).toEqual(['Esordienti A · Femminile: 1° su 12', 'Gara UISP: tempo preso a mano'])
-    expect(fuoriApp).toEqual(["D'Esempio Sara"])
+    expect(fuoriApp).toEqual([{ atleta: "D'Esempio Sara", distanza: 100, stile: 'Stile libero', tempo: '1\'07"00', categoria: 'Esordienti A · Femminile', posizione: 2, classificati: 12 }])
   })
 
   it('stesso nome ma società diversa: non è il nostro atleta', () => {
@@ -82,5 +83,14 @@ describe('cosa scrivere', () => {
     expect(piano({ esistenti: [{ ...gia, tempo: null }] }).aggiornare[0].cambi.tempo).toBe('1\'05"31')
     const uguale = piano({ esistenti: [{ ...gia, tempo: '1\'05"31', piazzamento: { ente: 'UISP' } }] })
     expect([uguale.inserire, uguale.aggiornare]).toEqual([[], []])
+  })
+})
+
+describe('elenco del coach', () => {
+  it('per manifestazione (la più recente prima), atleti in ordine alfabetico', () => {
+    const r = (data, atleta, distanza) => ({ data, manifestazione: 'M ' + data, atleta, distanza, stile: 'Dorso' })
+    const e = perManifestazione([r('2026-12-13', 'Zeta', 50), r('2027-01-17', 'Beta', 100), r('2027-01-17', 'Alfa', 50), r('2027-01-17', 'Beta', 50)])
+    expect(e.map((m) => m.data)).toEqual(['2027-01-17', '2026-12-13'])
+    expect(e[0].atleti.map((a) => [a.nome, a.gare.map((g) => g.distanza)])).toEqual([['Alfa', [50]], ['Beta', [50, 100]]])
   })
 })
