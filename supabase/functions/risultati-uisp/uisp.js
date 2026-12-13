@@ -64,6 +64,15 @@ export function giornataDi(evento, data) {
 
 const MEDAGLIE = { '🥇': 1, '🥈': 2, '🥉': 3 }
 
+const link = (href) => href.replace(/&amp;/g, '&')
+
+// Con più categorie la pagina della gara ne mostra una sola: le altre sono nelle linguette in alto.
+// Si aprono solo quelle segnate ufficiali.
+export function leggiLinguette(html) {
+  return [...html.matchAll(/<a[^>]*href="(\?gara=\d+[^"]*)"[^>]*class="lv-tab(?![\w-])[^"]*"[^>]*>([\s\S]*?)<\/a>/g)]
+    .filter((x) => x[2].includes('lv-s-ufficiale')).map((x) => link(x[1]))
+}
+
 // Le righe delle sole classifiche ufficiali di una pagina di gara
 export function leggiRisultati(html) {
   const righe = []
@@ -115,6 +124,13 @@ export function lettore(scarica = fetch) {
   }
 }
 
+// Quattro pagine alla volta: abbastanza veloce senza pesare sul sito
+async function aGruppi(lista, f) {
+  const esiti = []
+  for (let i = 0; i < lista.length; i += 4) esiti.push(...await Promise.all(lista.slice(i, i + 4).map(f)))
+  return esiti
+}
+
 // Tutte le righe ufficiali delle società cercate, nelle manifestazioni di nuoto di quel giorno.
 // giornata: { data, societa: [..], regione, citta: [..] }
 export async function cercaGiornata({ data, societa, regione, citta = [] }, leggi = lettore()) {
@@ -137,11 +153,13 @@ export async function cercaGiornata({ data, societa, regione, citta = [] }, legg
     const giornata = giornataDi(evento, data)
     if (evento.giornate.length > 1 && !giornata) continue
     if (giornata) evento = leggiEvento(await prova(`${base}?giorno=${giornata}`))
-    for (const link of evento.gare) {
-      if (giornata && !link.includes(`giorno=${giornata}`)) continue
-      for (const r of leggiRisultati(await prova(base + link))) {
-        if (nostre.has(solo(r.societa))) righe.push({ ...r, evento: id })
-      }
+    const gare = evento.gare.filter((l) => !giornata || l.includes(`giorno=${giornata}`))
+    const pagine = await aGruppi(gare, (l) => prova(base + l))
+    const viste = new Set(gare)
+    const altre = [...new Set(pagine.flatMap(leggiLinguette))].filter((l) => !viste.has(l))
+    pagine.push(...await aGruppi(altre, (l) => prova(base + l)))
+    for (const r of pagine.flatMap(leggiRisultati)) {
+      if (nostre.has(solo(r.societa))) righe.push({ ...r, evento: id })
     }
   }
   return { righe, errori: [...new Set(errori)] }
@@ -164,7 +182,6 @@ export function decidi({ righe, atleti, esistenti, giornata }) {
       else fuori.add(r.atleta)
       continue
     }
-    if (r.distanza < 50) { saltate.push({ atleta: r.atleta, motivo: 'gara da 25 m: l\'app non la gestisce' }); continue }
     const k = chiaveGara(suoi[0].id, r)
     if (!trovate.has(k)) trovate.set(k, { atleta: suoi[0], righe: [] })
     trovate.get(k).righe.push(r)

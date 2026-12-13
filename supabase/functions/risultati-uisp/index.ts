@@ -3,6 +3,7 @@
 // (chiama_risultati_uisp, migrazione 76), il giorno della gara e i due dopo.
 // POST { interno }                  -> cerca e scrive
 // POST { interno, soloProva: true } -> cerca e dice cosa scriverebbe, senza scrivere
+//   con anche { prova: { squadra_id, data, regione, societa } } prova un giorno qualsiasi (mai in scrittura)
 // Pubblicata con verify_jwt = false: il database la chiama senza utente; controlla da sé la chiave interna.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { cercaGiornata, decidi, lettore } from './uisp.js'
@@ -20,10 +21,13 @@ Deno.serve(async (req) => {
   const { data: s } = await admin.from('segreti').select('valore').eq('chiave', 'chiave_interna').maybeSingle()
   if (!s?.valore || s.valore !== corpo.interno) return risposta({ errore: 'Non autorizzato' }, 403)
 
-  const { data: giornate, error } = await admin.from('gare_squadra')
-    .select('squadra_id, data, nome, luogo, squadra:squadre!inner(regione, societa_uisp)')
-    .eq('ente', 'UISP').gte('data', giorno(2)).lte('data', giorno(0))
-    .not('squadra.societa_uisp', 'is', null)
+  const p = corpo.soloProva ? corpo.prova : null
+  const { data: giornate, error } = p
+    ? { data: [{ squadra_id: p.squadra_id, data: p.data, nome: 'prova', luogo: null, squadra: { regione: p.regione, societa_uisp: p.societa } }], error: null }
+    : await admin.from('gare_squadra')
+      .select('squadra_id, data, nome, luogo, squadra:squadre!inner(regione, societa_uisp)')
+      .eq('ente', 'UISP').gte('data', giorno(2)).lte('data', giorno(0))
+      .not('squadra.societa_uisp', 'is', null)
   if (error) return risposta({ errore: error.message }, 500)
 
   const leggi = lettore()
@@ -33,10 +37,10 @@ Deno.serve(async (req) => {
     const { data: atleti, error: e1 } = await admin.from('profiles')
       .select('id, nome, cognome').eq('squadra_id', g.squadra_id).in('role', ['atleta', 'admin']).is('eliminato_il', null)
     if (e1) return risposta({ errore: e1.message }, 500)
-    if (!atleti?.length) continue
+    if (!atleti?.length && !p) continue
     const { data: esistenti, error: e2 } = await admin.from('gare')
       .select('id, atleta_id, distanza, stile, tempo, piazzamento')
-      .eq('data_gara', g.data).in('atleta_id', atleti.map((a) => a.id))
+      .eq('data_gara', g.data).in('atleta_id', (atleti || []).map((a) => a.id))
     if (e2) return risposta({ errore: e2.message }, 500)
 
     const sito = await cercaGiornata({
@@ -45,7 +49,7 @@ Deno.serve(async (req) => {
     }, leggi)
     const piano = decidi({
       righe: sito.righe, esistenti: esistenti || [], giornata: g,
-      atleti: atleti.map((a) => ({ ...a, societa: g.squadra.societa_uisp })),
+      atleti: (atleti || []).map((a) => ({ ...a, societa: g.squadra.societa_uisp })),
     })
     const errori = [...sito.errori]
     let scritte = 0

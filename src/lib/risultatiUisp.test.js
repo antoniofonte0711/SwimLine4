@@ -23,7 +23,9 @@ const SITO = {
   '/risultati/manifestazioni/': `<a class="rs-man" href="/gare/evento/7/live/"><span class="rs-data"><span class="rs-data-g">29</span><span class="rs-data-m">nov</span></span><span class="lv-chip">Lombardia</span><span class="lv-chip">Nuoto</span></a>`,
   '/gare/evento/9/live/': `<h1 class="lv-title">Manifestazione di Prova</h1><p class="lv-sub">13 Dicembre 2026</p>
     <a href="?gara=1&amp;cat=1&amp;giorno=3">100</a><a href="?gara=2&amp;giorno=3">50</a>`,
-  '/gare/evento/9/live/?gara=1&cat=1&giorno=3': PAGINA,
+  '/gare/evento/9/live/?gara=1&cat=1&giorno=3': `<a href="?gara=1&amp;cat=1&amp;giorno=3" class="lv-tab is-active">A<span class="lv-tab-dot lv-s-ufficiale"></span></a>
+    <a href="?gara=1&amp;cat=2&amp;giorno=3" class="lv-tab">B<span class="lv-tab-dot lv-s-ufficiale"></span></a>${PAGINA}`,
+  '/gare/evento/9/live/?gara=1&cat=2&giorno=3': carta('100 Stile Libero — Ragazzi · Femminile', [riga('1', 'Altra Persona', SOC, '1:00.00')]),
   '/gare/evento/9/live/?gara=2&giorno=3': carta('50 Rana — Esordienti A · Femminile', [riga('4', 'De Prova Anna', SOC, '47.85')], 'Provvisorio'),
 }
 const leggi = async (p) => {
@@ -54,7 +56,7 @@ describe('leggere il sito UISP', () => {
   it('trova la manifestazione del giorno e prende solo le classifiche ufficiali della società', async () => {
     const esito = await cercaGiornata({ data: '2026-12-13', societa: [SOC], regione: 'Lombardia' }, leggi)
     expect(esito.errori).toEqual([])
-    expect(esito.righe.map((r) => `${r.atleta} ${r.distanza}`)).toEqual(['De Prova Anna 100'])
+    expect(esito.righe.map((r) => `${r.atleta} ${r.distanza}`)).toEqual(['De Prova Anna 100', 'Altra Persona 100'])
   })
 })
 
