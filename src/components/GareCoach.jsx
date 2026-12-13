@@ -18,6 +18,7 @@ import { GareFinCoach } from './GareFin'
 import { passoGara } from '../lib/fin/app'
 import Piazzamento from './Piazzamento'
 import CommentoGara from './CommentoGara'
+import TempiUispPiccoli from './TempiUispPiccoli'
 import Parziali100 from './Parziali100'
 import { ordinaPersone } from '../lib/persone'
 import { eDoppione, messaggioDoppione, primoDoppione } from '../lib/gareDoppie'
@@ -573,6 +574,7 @@ export default function GareCoach() {
                 )}
               </>
             )}
+            {modo === 'risultati' && <TempiUispPiccoli squadraId={squadra.id} />}
           </>
         )}
     </AppShell>
