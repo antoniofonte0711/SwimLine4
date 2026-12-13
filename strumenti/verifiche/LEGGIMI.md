@@ -38,7 +38,7 @@ Utenti di prova dell'anteprima (dati inventati, `@swimline4.test`): coach `…00
 - **Librerie**: `npm audit --omit=dev` = 0 problemi (react-router portato alla 7). I 14 avvisi rimasti sono solo negli strumenti
   di sviluppo (Vite 5, Tailwind 3, Vitest 2): non finiscono nell'app; aggiornarli è un lavoro a parte.
 - **Supabase gratuito**: database 13 MB su 500, 14 connessioni su 60, 12 utenti. Contro la pausa dopo 7 giorni senza uso:
-  `api/sveglia.js` chiamata ogni mattina da Vercel (crons in `vercel.json`).
+  `api/sveglia.js` chiamata ogni mattina da Cloudflare (crons in `wrangler.jsonc`; su Cloudflare non ha un indirizzo pubblico) e, finché resta acceso, da Vercel.
 - **Velocità database**: migrazione 24 (regole con `(select auth.uid())`, indici sui collegamenti); isolamento ricontrollato (02) identico.
 - **Carico**: 320 tempi salvati di fila in 0,33 s (1 ms l'uno) con regole e punti attivi.
 - **Primo avvio**: ~180 KB compressi (~2 s su 4G lento), poi dalla cache; grafici (104 KB) solo quando servono.
@@ -73,3 +73,9 @@ Utenti di prova dell'anteprima (dati inventati, `@swimline4.test`): coach `…00
 |---|---|---|
 | `09_pentest_12_novembre.sql` | Finto coach non vede né prende atleti (solo invito che si accetta), ricerca per email senza squadra altrui, chiave delle formule solo lettura (importa con `chiave_importa`), max 6 gare con punti al giorno se le inserisce l'atleta | come atteso ✅ dopo la migrazione 48 (prima: 4 bug confermati) |
 | `01` e `02` rilanciate | Pannello solo admin (anche funzioni nuove 39-46) e isolamento | ✅ |
+
+## Prove di attacco sulla copia locale (`copia-locale/`)
+Banca dati finta sul PC, persone inventate: non tocca quella vera.
+- `node strumenti/verifiche/copia-locale/attacchi.mjs` : prove del primo controllo (12/12/2026)
+- `node strumenti/verifiche/copia-locale/contro-test.mjs` : prove del contro-test (13/12/2026)
+- `FINO_A=73` davanti al comando = com'era online il 12/12; `FINO_A=74` = senza la migrazione 75

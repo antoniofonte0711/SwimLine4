@@ -28,11 +28,34 @@ function controlla(url: string) {
   if (u.protocol !== 'https:' || !SITI.includes(u.hostname)) throw new Error('Indirizzo non FIN: ' + u.hostname)
   return u.href
 }
+const MAX_PAGINA = 5 * 1024 * 1024
+async function leggiTesto(r: Response) {
+  const lettore = r.body?.getReader()
+  if (!lettore) return ''
+  const pezzi = new TextDecoder()
+  let testo = '', byte = 0
+  for (;;) {
+    const { done, value } = await lettore.read()
+    if (done) return testo + pezzi.decode()
+    byte += value.byteLength
+    if (byte > MAX_PAGINA) { await lettore.cancel(); throw new Error('Pagina FIN troppo grande') }
+    testo += pezzi.decode(value, { stream: true })
+  }
+}
 const rete = {
   async testo(url: string, cookie?: string) {
-    const r = await fetch(controlla(url), { headers: { 'User-Agent': UA, ...(cookie ? { Cookie: cookie } : {}) }, signal: AbortSignal.timeout(25000) })
+    // i rinvii si seguono a mano: anche l'indirizzo nuovo dev'essere della FIN
+    let r: Response, dove = controlla(url)
+    for (let salti = 0; ; salti++) {
+      r = await fetch(dove, { redirect: 'manual', headers: { 'User-Agent': UA, ...(cookie ? { Cookie: cookie } : {}) }, signal: AbortSignal.timeout(25000) })
+      const nuovo = r.status >= 300 && r.status < 400 && r.headers.get('location')
+      if (!nuovo) break
+      if (salti >= 3) throw new Error('Troppi rinvii dal sito FIN')
+      cookie = r.headers.get('set-cookie')?.split(';')[0] || cookie
+      dove = controlla(new URL(nuovo, dove).href)
+    }
     if (!r.ok) throw new Error(`La FIN ha risposto ${r.status}`)
-    return { testo: await r.text(), cookie: r.headers.get('set-cookie')?.split(';')[0] || cookie }
+    return { testo: await leggiTesto(r), cookie: r.headers.get('set-cookie')?.split(';')[0] || cookie }
   },
   // il documento FIN già letto, dal server del sito (si fa riconoscere con la chiave interna)
   async documento(url: string, tipo: 'linee' | 'programma') {
@@ -55,8 +78,15 @@ const db = {
   // deno-lint-ignore no-explicit-any
   async salvaEventi(base: any[], completi: any[]) {
     // due gruppi: chi non ha il dettaglio non deve cancellare vasca e città già salvate
-    if (base.length) errore((await admin.from('eventi_fin').upsert(base, { onConflict: 'fonte' })).error)
-    if (completi.length) errore((await admin.from('eventi_fin').upsert(completi, { onConflict: 'fonte' })).error)
+    // una riga che la banca dati rifiuta non ferma le altre: se il blocco non passa si va una per una
+    for (const righe of [base, completi]) {
+      if (!righe.length) continue
+      const { error } = await admin.from('eventi_fin').upsert(righe, { onConflict: 'fonte' })
+      if (!error) continue
+      let salvate = 0
+      for (const riga of righe) if (!(await admin.from('eventi_fin').upsert(riga, { onConflict: 'fonte' })).error) salvate += 1
+      if (!salvate) errore(error)
+    }
   },
   async partecipazioniInAttesa() {
     const { data, error } = await admin.from('partecipazioni_fin').select('squadra_id, gruppo, stato, programmi_visti')
@@ -174,7 +204,7 @@ async function segna(chiave: string, esito: unknown) {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return risposta({ errore: 'Metodo non valido' }, 405)
-  const corpo = await req.json().catch(() => ({}))
+  const corpo = (await req.json().catch(() => null)) || {}
   const { data: s } = await admin.from('segreti').select('valore').eq('chiave', 'chiave_interna').maybeSingle()
   if (!s?.valore || s.valore !== corpo.interno) return risposta({ errore: 'Non autorizzato' }, 403)
   chiaveInterna = s.valore

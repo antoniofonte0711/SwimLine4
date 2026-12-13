@@ -89,13 +89,13 @@ function SquadraCompagni() {
       setAllenamenti([])
       return
     }
-    supabase.from('gare').select('*').eq('atleta_id', scelto).order('data_gara', { ascending: false }).limit(100)
+    supabase.from(isCoach || scelto === user.id ? 'gare' : 'gare_compagni').select('*').eq('atleta_id', scelto).order('data_gara', { ascending: false }).limit(100)
       .then(({ data }) => setGare(data || []))
     if (isCoach) {
       supabase.from('allenamenti').select('*').eq('atleta_id', scelto).order('created_at', { ascending: false }).limit(60)
         .then(({ data }) => setAllenamenti(data || []))
     }
-  }, [scelto, isCoach])
+  }, [scelto, isCoach, user.id])
 
   // Miglior tempo per ogni distanza, stile e vasca (25 e 50 m sono prove diverse)
   const migliori = {}

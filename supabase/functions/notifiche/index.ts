@@ -18,16 +18,27 @@ const url = Deno.env.get('SUPABASE_URL')!
 const anon = Deno.env.get('SUPABASE_ANON_KEY')!
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
+// Le chiavi si creano una volta sola, e solo se la banca dati dice con certezza che non ci sono:
+// se la lettura non riesce ci si ferma (chiavi nuove = tutti i telefoni già iscritti smettono di ricevere).
+async function leggiChiavi() {
+  const { data, error } = await admin.from('segreti').select('chiave, valore').in('chiave', ['vapid_pubblica', 'vapid_privata'])
+  if (error || !data) throw new Error('chiavi non leggibili')
+  const m = Object.fromEntries(data.map((r) => [r.chiave, r.valore]))
+  if (data.length && !(m.vapid_pubblica && m.vapid_privata)) throw new Error('chiavi incomplete')
+  return data.length ? { pubblica: m.vapid_pubblica as string, privata: m.vapid_privata as string } : null
+}
 async function chiavi() {
-  const { data } = await admin.from('segreti').select('chiave, valore').in('chiave', ['vapid_pubblica', 'vapid_privata'])
-  const m = Object.fromEntries((data || []).map((r) => [r.chiave, r.valore]))
-  if (m.vapid_pubblica && m.vapid_privata) return { pubblica: m.vapid_pubblica, privata: m.vapid_privata }
+  const gia = await leggiChiavi()
+  if (gia) return gia
   const nuove = webpush.generateVAPIDKeys()
-  await admin.from('segreti').upsert([
+  // insert e non upsert: se un'altra richiesta le ha appena create valgono quelle
+  await admin.from('segreti').insert([
     { chiave: 'vapid_pubblica', valore: nuove.publicKey },
     { chiave: 'vapid_privata', valore: nuove.privateKey },
   ])
-  return { pubblica: nuove.publicKey, privata: nuove.privateKey }
+  const salvate = await leggiChiavi()
+  if (!salvate) throw new Error('chiavi non salvate')
+  return salvate
 }
 
 // Notifiche che arrivano senza suono né vibrazione (es. il coach decide con calma)
@@ -41,9 +52,11 @@ const inSilenzio = (fino?: string | null) => !!fino && new Date(fino).getTime() 
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  const k = await chiavi()
+  if (req.method !== 'GET' && req.method !== 'POST') return risposta({ errore: 'Metodo non valido' }, 405)
+  let k: { pubblica: string, privata: string }
+  try { k = await chiavi() } catch { return risposta({ errore: 'Riprova tra poco' }, 503) }
   if (req.method === 'GET') return risposta({ publicKey: k.pubblica })
-  const corpo = await req.json().catch(() => ({}))
+  const corpo = (await req.json().catch(() => null)) || {}
 
   // Dal database (notifica nuova nella campanella): la manda anche come push ai telefoni del destinatario
   if (corpo.interno) {
@@ -71,7 +84,7 @@ async function invia(k: { pubblica: string, privata: string }, iscrizioni: Iscri
   const scadute: string[] = []
   await Promise.all(iscrizioni.map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, messaggio)
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, messaggio, { timeout: 10000 })
       inviate += 1
     } catch (e) {
       // 404/410: il telefono ha tolto il permesso o l'app è stata disinstallata

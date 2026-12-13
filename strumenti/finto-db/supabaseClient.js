@@ -173,6 +173,12 @@ function query(nome) {
       tabelle.compagni_squadra = (tabelle.profiles || []).filter((p) => ['atleta', 'admin'].includes(p.role) && p.squadra_id && p.squadra_id === io?.squadra_id)
         .map(({ data_nascita, ...p }) => ({ ...p, categoria: data_nascita ? 'Ragazzi o Juniores' : null }))
     }
+    // migrazione 75: le gare dei compagni, senza note, luogo e orario
+    if (nome === 'gare_compagni') {
+      const io = (tabelle.profiles || []).find((p) => p.id === utente.id)
+      const squadra = new Set((tabelle.profiles || []).filter((p) => p.squadra_id && p.squadra_id === io?.squadra_id).map((p) => p.id))
+      tabelle.gare_compagni = (tabelle.gare || []).filter((x) => squadra.has(x.atleta_id) && !x.da_confermare).map(({ note: _n, luogo: _l, orario: _o, ...x }) => x)
+    }
     const t = (tabelle[nome] ||= [])
     if (azione === 'ups') {
       ;[].concat(valori).forEach((r) => {
@@ -224,6 +230,19 @@ const RPC = {
   },
   annulla_mia_domanda({ p_richiesta }) { tabelle.richieste_squadra = (tabelle.richieste_squadra || []).filter((r) => r.id !== p_richiesta) },
   domande_squadra() { return [] },
+  // migrazione 75
+  chi_mi_segue() {
+    return (tabelle.genitori_figli || []).filter((r) => r.atleta_id === utente.id && r.stato !== 'rifiutato').map((r) => {
+      const p = tabelle.profiles.find((x) => x.id === r.genitore_id) || {}
+      return { ...r, nome: p.nome, cognome: p.cognome }
+    })
+  },
+  genitori_della_squadra({ p_squadra }) {
+    const di = (id) => tabelle.profiles.find((x) => x.id === id) || {}
+    const nome = (p) => `${p.nome || ''} ${p.cognome || ''}`.trim()
+    return (tabelle.genitori_figli || []).filter((r) => di(r.atleta_id).squadra_id === p_squadra && r.stato !== 'rifiutato' && r.genitore_id !== r.atleta_id)
+      .map((r) => ({ id: r.id, genitore: nome(di(r.genitore_id)), atleta: nome(di(r.atleta_id)), stato: r.stato, in_squadra: di(r.genitore_id).squadra_id === p_squadra }))
+  },
   silenzia_notifiche({ p_ore }) {
     const p = tabelle.profiles.find((r) => r.id === utente.id)
     const fino = p_ore == null ? null : p_ore < 0 ? '2999-12-31T00:00:00Z' : new Date(Date.now() + p_ore * 3600000).toISOString()

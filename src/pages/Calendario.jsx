@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabaseClient'
+import { unisciGare } from '../lib/gareCompagni'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 import PianoCard from '../components/PianoCard'
@@ -43,8 +44,10 @@ export default function Calendario() {
   useEffect(() => {
     let attivo = true
     async function carica() {
-      const [{ data: g }, pianiRes] = await Promise.all([
-        supabase.from('gare').select('id, atleta_id, nome_gara, data_gara, distanza, stile').gte('data_gara', da).lte('data_gara', a),
+      const gareDi = (tabella) => supabase.from(tabella).select('id, atleta_id, nome_gara, data_gara, distanza, stile').gte('data_gara', da).lte('data_gara', a)
+      const [{ data: g }, { data: gc }, pianiRes] = await Promise.all([
+        gareDi('gare'),
+        isCoach ? { data: [] } : gareDi('gare_compagni'),
         squadra && !visto.genitore
           ? supabase.from('allenamenti_squadra').select('*').eq('squadra_id', squadra.id).gte('data', da).lte('data', a)
           : Promise.resolve({ data: [] }),
@@ -64,7 +67,7 @@ export default function Calendario() {
         pr = r.data || []
       }
       if (!attivo) return
-      setGare(g || [])
+      setGare(unisciGare(g, gc))
       setPiani(pianiRes.data || [])
       setPresenze(pr)
       setNAtleti(n)

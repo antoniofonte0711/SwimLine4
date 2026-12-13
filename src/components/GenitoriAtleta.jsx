@@ -23,7 +23,8 @@ export default function GenitoriAtleta({ soloInAttesa = false }) {
 
   const Richiesta = ({ r }) => (
     <div className="py-3">
-      <p className="text-[15px] text-abisso"><b>{r.nome} {r.cognome}</b> vuole seguire i tuoi progressi (tempi, gare, presenze).</p>
+      <p className="text-[15px] text-abisso"><b>{r.nome} {r.cognome}</b> vuole vedere le tue gare e le presenze.</p>
+      <p className="text-xs text-slate-500 mt-1">Approva solo se è davvero un tuo genitore. Se non lo conosci, rifiuta e dillo al coach.</p>
       <div className="grid grid-cols-2 gap-2 mt-3">
         <button onClick={() => rispondi(r, false)} className="font-bold text-slate-600 bg-bordo rounded-2xl py-3">Rifiuta</button>
         <button onClick={() => rispondi(r, true)} className="font-bold text-white bg-blue-600 rounded-2xl py-3">Approva</button>
@@ -41,7 +42,7 @@ export default function GenitoriAtleta({ soloInAttesa = false }) {
   }
 
   return (
-    <Sezione titolo="Genitori" nota="Chi approvi vede i tuoi tempi, le gare, le presenze e i record. Puoi scollegarlo quando vuoi.">
+    <Sezione titolo="Genitori" nota="Chi approvi vede le tue gare, i tempi di gara e le presenze. Puoi scollegarlo quando vuoi.">
       {richieste.length === 0 && <p className="py-4 text-sm text-slate-500">Nessun genitore collegato.</p>}
       {inAttesa.map((r) => <Richiesta key={r.id} r={r} />)}
       {collegati.map((r) => (

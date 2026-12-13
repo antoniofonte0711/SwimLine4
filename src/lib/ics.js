@@ -1,7 +1,7 @@
 // File .ics ("Aggiungi al calendario"): funziona con Calendario di iPhone, Android e Google Calendar
 // senza collegarsi agli account. Un evento per gara (trofeo) con nome, data, orario, luogo e note.
 
-const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const esc = (s) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 const due = (n) => String(n).padStart(2, '0')
 const giorno = (d) => d.replace(/-/g, '')
 
@@ -82,7 +82,8 @@ export function aggiungiAlCalendario(gara) {
   // apre invece quello che arriva da un indirizzo vero (api/calendario)
   const apple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
   if (apple) {
-    const dati = { id: gara.id, nome: gara.nome, data: gara.data, orario: gara.orario, luogo: gara.luogo, note: gara.note, dettagli: gara.dettagli }
+    const dati = { id: gara.id, nome: gara.nome, data: gara.data, orario: gara.orario, luogo: gara.luogo, dettagli: gara.dettagli }
+    // la nota personale resta fuori: gli indirizzi finiscono nei registri del server
     const q = new URLSearchParams(Object.entries(dati).filter(([, v]) => v))
     window.location.href = `/api/calendario?${q}`
     return

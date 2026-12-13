@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { caricaTutto } from '../lib/caricaTutto'
+import { unisciGare } from '../lib/gareCompagni'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 import SchedeTempi, { useShellTempi } from '../components/SchedeTempi'
@@ -40,11 +41,13 @@ export default function Record() {
       mappa[user.id] = `${profile?.nome || ''} ${profile?.cognome || ''}`.trim() || 'Io'
       setNomi(mappa)
 
-      const [g, a] = await Promise.all([
-        caricaTutto(() => supabase.from('gare').select('id, atleta_id, distanza, stile, vasca, tempo, nome_gara, data_gara, created_at, da_confermare')),
+      const COLONNE = 'id, atleta_id, distanza, stile, vasca, tempo, nome_gara, data_gara, created_at, da_confermare'
+      const [g, gc, a] = await Promise.all([
+        caricaTutto(() => supabase.from('gare').select(COLONNE)),
+        isCoach ? { data: [] } : caricaTutto(() => supabase.from('gare_compagni').select(COLONNE)),
         visto.genitore ? Promise.resolve({ data: [] }) : caricaTutto(() => supabase.from('allenamenti').select('id, atleta_id, tipo_lavoro, distanza, stile, tempo_totale, passaggi, data_allenamento, created_at')),
       ])
-      setGare(g.data || [])
+      setGare(unisciGare(g.data, gc.data))
       setAllenamenti(a.data || [])
       setCarico(false)
     }

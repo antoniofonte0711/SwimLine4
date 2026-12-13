@@ -52,6 +52,7 @@ export async function attivaNotifiche(utenteId) {
 }
 
 export async function disattivaNotifiche() {
+  if (!notificheSupportate()) return
   const reg = await navigator.serviceWorker.getRegistration()
   const iscr = await reg?.pushManager.getSubscription()
   if (!iscr) return

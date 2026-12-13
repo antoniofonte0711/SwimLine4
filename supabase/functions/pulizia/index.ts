@@ -31,7 +31,7 @@ async function cancella(id: string) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  const corpo = await req.json().catch(() => ({}))
+  const corpo = (await req.json().catch(() => null)) || {}
 
   if (corpo.interno) {
     const { data: s } = await admin.from('segreti').select('valore').eq('chiave', 'chiave_interna').maybeSingle()

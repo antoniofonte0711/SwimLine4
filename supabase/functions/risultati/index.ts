@@ -16,16 +16,28 @@ const giorno = (indietro: number) =>
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return risposta({ errore: 'Metodo non valido' }, 405)
-  const corpo = await req.json().catch(() => ({}))
+  const corpo = (await req.json().catch(() => null)) || {}
   const { data: s } = await admin.from('segreti').select('valore').eq('chiave', 'chiave_interna').maybeSingle()
   if (!s?.valore || s.valore !== corpo.interno) return risposta({ errore: 'Non autorizzato' }, 403)
 
-  const { data: gare, error } = await admin.from('gare')
-    .select('id, data_gara, distanza, stile, luogo, tempo, passaggi, partenza, atleta:profiles!gare_atleta_id_fkey(nome, cognome, data_nascita, eliminato_il)')
-    .is('piazzamento', null).gte('data_gara', giorno(7)).lte('data_gara', giorno(0)).limit(200)
-  if (error) return risposta({ errore: error.message }, 500)
+  // a pagine e in ordine, solo chi è in una squadra, al massimo 40 gare a persona:
+  // chi scrive centinaia di gare inventate non toglie il posto a quelle vere degli altri
   // deno-lint-ignore no-explicit-any
-  const daCercare = (gare || []).filter((g: any) => g.atleta && !g.atleta.eliminato_il)
+  const daCercare: any[] = []
+  const quante: Record<string, number> = {}
+  for (let da = 0; da < 20000; da += 1000) {
+    const { data: gare, error } = await admin.from('gare')
+      .select('id, atleta_id, data_gara, distanza, stile, luogo, tempo, passaggi, partenza, atleta:profiles!gare_atleta_id_fkey!inner(nome, cognome, data_nascita, eliminato_il, squadra_id)')
+      .is('piazzamento', null).gte('data_gara', giorno(7)).lte('data_gara', giorno(0))
+      .not('atleta.squadra_id', 'is', null).is('atleta.eliminato_il', null)
+      .order('data_gara', { ascending: false }).order('id').range(da, da + 999)
+    if (error) return risposta({ errore: error.message }, 500)
+    for (const g of gare || []) {
+      quante[g.atleta_id] = (quante[g.atleta_id] || 0) + 1
+      if (quante[g.atleta_id] <= 40) daCercare.push(g)
+    }
+    if ((gare || []).length < 1000) break
+  }
   const esito = await cercaRisultati(daCercare)
   if (corpo.soloProva) return risposta(esito)
 

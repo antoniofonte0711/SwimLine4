@@ -1,3 +1,4 @@
+import { videoNostro } from '../lib/videoNostro'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
@@ -129,7 +130,7 @@ export default function StoricoAllenamenti({ atletaId }) {
             {!soloLettura && !r.inAttesa && modifica?.id !== r.id && !(r.tempo_totale && !leggiMedia(r)) && (
               <button type="button" onClick={() => apriModifica(r)} className="cliccabile min-h-[44px] mt-1 text-sm font-bold text-blue-600">Modifica i tempi</button>
             )}
-            {/^https:\/\//i.test(r.video_url || '') && <a href={r.video_url} target="_blank" rel="noreferrer" className="text-xs text-blue-600">🎥 Guarda il video</a>}
+            {videoNostro(r.video_url) && <a href={r.video_url} target="_blank" rel="noreferrer" className="text-xs text-blue-600">🎥 Guarda il video</a>}
           </div>
           {!soloLettura && <button onClick={() => elimina(r)} title="Elimina" aria-label="Elimina" className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:text-red-500 hover:bg-red-50 transition">🗑️</button>}
         </div>

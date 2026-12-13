@@ -20,7 +20,8 @@ import GenitoriAtleta from '../components/GenitoriAtleta'
 import { CAMPO, Interruttore, Riga, Scelta, Sezione } from '../components/Impostazione'
 import { version } from '../../package.json'
 import { useRegole } from '../lib/regole'
-import { svuotaCache } from '../lib/codaOffline'
+import { svuotaDi } from '../lib/codaOffline'
+import { chiudiAltriTelefoni, esciDaQui } from '../lib/uscita'
 import { iMieiDati, scaricaJson } from '../lib/copiaDati'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 import { SESSI, categoriaFin } from '../lib/categorie'
@@ -89,6 +90,9 @@ function CambiaNome() {
 }
 
 function CambiaPassword() {
+  const { user } = useAuth()
+  const [attuale, setAttuale] = useState('')
+  const [lavoro, setLavoro] = useState(false)
   const [aperto, setAperto] = useState(false)
   const [password, setPassword] = useState('')
   const [conferma, setConferma] = useState('')
@@ -96,15 +100,29 @@ function CambiaPassword() {
 
   async function salva(e) {
     e.preventDefault()
+    if (lavoro) return
+    if (!attuale) return setEsito({ errore: 'Scrivi la password che usi adesso.' })
     if (password.length < 8) return setEsito({ errore: 'La password deve avere almeno 8 caratteri.' })
     if (password !== conferma) return setEsito({ errore: 'Le due password non sono uguali.' })
-    if (await volteRubata(password)) return setEsito({ errore: MESSAGGIO_RUBATA })
-    const { error } = await supabase.auth.updateUser({ password })
-    if (error) return setEsito({ errore: 'Non sono riuscito a cambiarla: ' + error.message })
+    setLavoro(true)
+    const errore = await cambiaDavvero()
+    setLavoro(false)
+    if (errore) return setEsito({ errore })
+    setAttuale('')
     setPassword('')
     setConferma('')
     setAperto(false)
-    setEsito({ ok: 'Password cambiata. Dalla prossima volta entri con quella nuova.' })
+    const chiusi = await chiudiAltriTelefoni(user.id).catch(() => false)
+    setEsito({ ok: 'Password cambiata. ' + (chiusi ? 'Gli altri telefoni dove eri entrato devono rientrare con quella nuova.' : 'Dalla prossima volta entri con quella nuova.') })
+  }
+
+  // Prima si controlla quella vecchia: chi trova il telefono aperto non può cambiarla. Restituisce l'errore, o niente.
+  async function cambiaDavvero() {
+    if (await volteRubata(password)) return MESSAGGIO_RUBATA
+    const { error: e1 } = await supabase.auth.signInWithPassword({ email: user.email, password: attuale })
+    if (e1) return /invalid/i.test(e1.message) ? 'La password attuale non è giusta.' : 'Non sono riuscito a controllarla: ' + e1.message
+    const { error } = await supabase.auth.updateUser({ password, current_password: attuale })
+    return error ? 'Non sono riuscito a cambiarla: ' + error.message : ''
   }
 
   return (
@@ -115,6 +133,8 @@ function CambiaPassword() {
       </div>
       {aperto && (
         <form onSubmit={salva} className="mt-3">
+          <label className="block text-xs text-slate-500 mb-1">Password attuale</label>
+          <InputPassword value={attuale} onChange={(e) => setAttuale(e.target.value)} autoComplete="current-password" className={CAMPO + ' mb-4'} />
           <label className="block text-xs text-slate-500 mb-1">Nuova password (almeno 8 caratteri)</label>
           <InputPassword value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={CAMPO + ' mb-4'} />
           <BarraPassword password={password} />
@@ -122,7 +142,7 @@ function CambiaPassword() {
           <InputPassword value={conferma} onChange={(e) => setConferma(e.target.value)} autoComplete="new-password" className={CAMPO + ' mb-3'} />
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setAperto(false)} className="font-bold text-slate-600 bg-bordo rounded-2xl py-3">Annulla</button>
-            <button type="submit" className={PRIMARIO}>Salva password</button>
+            <button type="submit" disabled={lavoro} className={PRIMARIO + ' disabled:opacity-60'}>{lavoro ? 'Salvo…' : 'Salva password'}</button>
           </div>
         </form>
       )}
@@ -282,7 +302,7 @@ function Privacy() {
   }
 
   return (
-    <Sezione titolo="Privacy" nota="Il tuo coach vede sempre i tuoi tempi. Gli allenamenti che registri li vedete solo tu, il coach e i genitori che hai approvato.">
+    <Sezione titolo="Privacy" nota="Il tuo coach vede sempre i tuoi tempi. Gli allenamenti che registri li vedete solo tu e i coach (i genitori no).">
       <Riga etichetta="La squadra vede le mie gare" descrizione="Compagni e loro genitori: tempi di gara nella pagina Squadra e nei Record">
         <Interruttore acceso={visibili} onCambia={cambia} etichetta="La squadra vede le mie gare" />
       </Riga>
@@ -359,6 +379,7 @@ function ScaricaDati() {
 // L'account si chiude subito (nascosto a tutti, non si entra più) ma per 30 giorni l'admin può recuperarlo
 // (es. un ragazzo che lo elimina per sbaglio); dopo si cancella tutto, documenti compresi.
 function EliminaAccount() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const [aperto, setAperto] = useState(false)
   const [conferma, setConferma] = useState('')
@@ -369,8 +390,8 @@ function EliminaAccount() {
     if (conferma.trim().toUpperCase() !== 'ELIMINA') return setErrore('Scrivi ELIMINA per confermare.')
     const { error } = await supabase.rpc('elimina_mio_account')
     if (error) return setErrore('Non sono riuscito a eliminarlo: ' + error.message)
-    svuotaCache()
-    await supabase.auth.signOut()
+    svuotaDi(user.id)
+    await esciDaQui()
     navigate('/')
   }
 
@@ -409,8 +430,7 @@ export default function Profilo() {
   const { puo } = useRegole()
 
   async function esci() {
-    svuotaCache() // telefono condiviso: le copie offline non restano al prossimo che entra
-    await supabase.auth.signOut()
+    await esciDaQui()
     navigate('/')
   }
 

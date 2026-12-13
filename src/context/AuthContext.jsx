@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { svuotaCache } from '../lib/codaOffline'
+import { disattivaNotifiche } from '../lib/notifiche'
 
 // Ruoli possibili: 'atleta' | 'coach' | 'genitore' | 'admin'
 // L'admin può anche "vedere come" un altro ruolo (coach, atleta, genitore):
@@ -51,6 +53,11 @@ export function AuthProvider({ children }) {
       if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== '/nuova-password') {
         window.location.replace('/nuova-password')
         return
+      }
+      // fuori anche senza aver toccato "Esci" (password cambiata altrove, account chiuso): stessa pulizia
+      if (event === 'SIGNED_OUT') {
+        svuotaCache()
+        disattivaNotifiche().catch(() => {})
       }
       setUser(session?.user ?? null)
       if (session?.user) loadProfile(session.user.id)

@@ -77,6 +77,18 @@ export function svuotaCache() {
   } catch { /* localStorage non disponibile */ }
 }
 
+// Account eliminato: sul telefono non resta niente di suo (nemmeno i dati in attesa, che non partirebbero più).
+// Quello che un altro ha scritto senza rete sullo stesso telefono resta al suo posto.
+export function svuotaDi(userId) {
+  svuotaCache()
+  for (const tabella of ['allenamenti', 'gare', 'tempi']) {
+    const chiave = chiaveCoda(tabella)
+    const altri = leggi(chiave).filter((r) => r.atleta_id !== userId)
+    if (altri.length !== leggi(chiave).length) scrivi(chiave, altri)
+  }
+  try { localStorage.removeItem(`swimline4:carrello:${userId}`) } catch { /* localStorage non disponibile */ }
+}
+
 export function erroreDiRete(error) {
   return !navigator.onLine || /fetch|network|failed/i.test(error?.message || '')
 }

@@ -129,7 +129,7 @@ export default function Riferimenti({ atletaId }) {
         <label className="block text-xs text-slate-500 mt-3 mb-1">File del certificato</label>
         <input type="file" accept="image/*,application/pdf" className="w-full text-sm" onChange={(e) => carico('certificato', e.target.files[0])} />
         {r.certificato_path && <button onClick={() => apri(r.certificato_path)} className="text-xs font-semibold text-blue-600 mt-2">Apri certificato</button>}
-        <p className="text-xs text-slate-500 mt-3">I documenti sono privati: li vedono solo i coach della squadra.</p>
+        <p className="text-xs text-slate-500 mt-3">I documenti sono privati: li vedono solo l'atleta e i coach della squadra.</p>
       </div>
 
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">

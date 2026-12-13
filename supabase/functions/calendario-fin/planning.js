@@ -8,9 +8,11 @@
 export const PLANNING = 'https://portale.federnuoto.lombardia.it/PLN/'
 const MESI = { gen: 1, feb: 2, mar: 3, apr: 4, mag: 5, giu: 6, lug: 7, ago: 8, set: 9, ott: 10, nov: 11, dic: 12 }
 
+const MAX_RIGHE = 400 // un mese vero ne ha poche decine: una pagina impazzita non riempie la banca dati
+
 const decodifica = (s = '') => String(s)
   .replace(/&#0?39;|&#8217;|&rsquo;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ')
-  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, '&')
+  .replace(/&#(\d+);/g, (_, n) => (Number(n) < 32 ? ' ' : String.fromCharCode(Number(n)))).replace(/&amp;/g, '&')
 const testo = (s = '') => decodifica(String(s).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
 const iso = (g, m, a) => `${a}-${String(m).padStart(2, '0')}-${String(g).padStart(2, '0')}`
 const ora = (s) => s?.match(/(\d{1,2}):(\d{2})/) ? s.match(/(\d{1,2}):(\d{2})/)[0].padStart(5, '0') : null
@@ -30,12 +32,14 @@ export function leggiPlanning(html = '', base = PLANNING) {
     const [t1, t2] = testo(celle[1]).split('-')
     const href = celle[2].match(/href="([^"]+)"/)?.[1]
     let documento = null
-    try { documento = href ? new URL(decodifica(href).replace(/ /g, '%20'), base).href : null } catch { documento = null }
+    try { documento = href ? new URL(decodifica(href).replace(/ /g, '%20'), base) : null } catch { documento = null }
+    documento = documento && /^https?:$/.test(documento.protocol) && documento.href.length <= 500 ? documento.href : null // niente "javascript:"
+    if (Number(d[1]) < 1 || Number(d[1]) > new Date(Date.UTC(Number(d[3]), mese, 0)).getUTCDate()) return null // 31 febbraio
     return {
       id: Number(id), data: iso(d[1], mese, d[3]), turno1: ora(t1), turno2: ora(t2),
-      documento, nome: testo(celle[3]), impianto: testo(celle[4]),
+      documento, nome: testo(celle[3]).slice(0, 180), impianto: testo(celle[4]).slice(0, 200),
     }
-  }).filter((r) => r && r.nome)
+  }).filter((r) => r && r.nome).slice(0, MAX_RIGHE)
 }
 
 // Pagina di dettaglio di una gara: { vasca: 25 | 50 | null, citta: 'Lodi', provincia: 'LO', organizzatore: 'FIN CRL' }

@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import SfondoVasca from '../components/SfondoVasca'
 import InputPassword from '../components/InputPassword'
 import BarraPassword from '../components/BarraPassword'
+import { chiudiAltriTelefoni } from '../lib/uscita'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4'
@@ -40,13 +41,15 @@ export default function NuovaPassword() {
       setSalvo(false)
       return setErrore(MESSAGGIO_RUBATA)
     }
-    const { error } = await supabase.auth.updateUser({ password })
+    const { data, error } = await supabase.auth.updateUser({ password })
     setSalvo(false)
     if (error) {
       return setErrore(/different|same/i.test(error.message)
         ? 'La nuova password deve essere diversa da quella vecchia.'
         : 'Non sono riuscito a cambiare la password: ' + error.message)
     }
+    // chi era entrato con la password vecchia resta fuori
+    if (data?.user?.id) await chiudiAltriTelefoni(data.user.id).catch(() => {})
     setFatto(true)
     setTimeout(() => navigate('/dashboard'), 2500)
   }

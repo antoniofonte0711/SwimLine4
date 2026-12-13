@@ -296,7 +296,7 @@ function ModificaUtente({ p, dati, io, squadra, onSalva, onChiudi }) {
           </div>
         )}
 
-        {!sonoIo && !attesa && (
+        {!sonoIo && !attesa && p.role !== 'admin' && (
           <div className="mt-5 pt-4 border-t border-slate-100">
             {!apertura && (
               <button type="button" onClick={accediCome} disabled={lavoro} className={BOTTONE + ' w-full'}>{lavoro ? '…' : 'Entra al suo posto'}</button>
@@ -304,7 +304,7 @@ function ModificaUtente({ p, dati, io, squadra, onSalva, onChiudi }) {
             {apertura?.errore && <p className="text-sm text-white bg-red-600 rounded-lg px-3 py-2">{apertura.errore}</p>}
             {apertura?.link && (
               <>
-                <p className="text-sm text-slate-600 mb-3">Link monouso. Aprilo in una <b>finestra privata</b>: se lo apri qui, esci dal tuo account admin.</p>
+                <p className="text-sm text-slate-600 mb-3">Link monouso. Aprilo in una <b>finestra privata</b>: se lo apri qui ti chiede se uscire dal tuo account admin.</p>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => navigator.clipboard.writeText(apertura.link)} className={BOTTONE + ' flex-1'}>Copia link</button>
                   <a href={apertura.link} target="_blank" rel="noreferrer" className={BOTTONE_PIENO + ' flex-1 flex items-center justify-center'}>Apri</a>

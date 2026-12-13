@@ -31,7 +31,7 @@ export default function FigliGenitore() {
     const { data: inviate, error } = await supabase.rpc('chiedi_figli', { p_atleti: scelti })
     if (error) return setEsito('Non sono riuscito a inviare: ' + error.message)
     // il database salta chi non si può collegare (o ha già una richiesta): in quel caso non è partito niente
-    if (!inviate) return setEsito('Nessuna richiesta inviata: questo collegamento non si può fare o c’è già.')
+    if (!inviate) return setEsito('Nessuna richiesta inviata: questo collegamento c’è già, oppure tuo figlio ha detto di no da meno di una settimana.')
     setEsito(inviate === 1 ? 'Richiesta inviata: appena tuo figlio approva, vedi i suoi progressi.' : 'Richieste inviate: appena approvano, vedi i loro progressi.')
     setScelti([])
     setAperto(false)
@@ -39,8 +39,12 @@ export default function FigliGenitore() {
   }
 
   async function scollega(f) {
-    if (!window.confirm(`Scollegarti da ${f.nome}? Non vedrai più i suoi progressi.`)) return
-    await supabase.from('genitori_figli').delete().eq('id', f.id)
+    if (!window.confirm(f.stato === 'in_attesa' ? `Ritirare la richiesta a ${f.nome}?` : `Scollegarti da ${f.nome}? Non vedrai più le sue gare.`)) return
+    const { data, error } = await supabase.from('genitori_figli').delete().eq('id', f.id).select('id')
+    if (error) return setEsito('Non sono riuscito a scollegarti: ' + error.message)
+    // una richiesta appena mandata si ritira solo dal giorno dopo (migrazione 75)
+    if (!data?.length) return setEsito('Una richiesta si può ritirare dal giorno dopo. Intanto tuo figlio può rifiutarla.')
+    setEsito('')
     ricarica()
   }
 
@@ -53,7 +57,7 @@ export default function FigliGenitore() {
             <p className="text-[15px] font-semibold text-abisso truncate">{f.nome} {f.cognome}</p>
             <span className={`inline-block text-xs font-bold rounded-full px-2 py-0.5 mt-1 ${STATO[f.stato][1]}`}>{STATO[f.stato][0]}</span>
           </div>
-          <button onClick={() => scollega(f)} className="cliccabile min-h-[44px] px-2 -mr-2 rounded-campo text-xs font-semibold text-slate-500 hover:text-abisso shrink-0">Scollega</button>
+          {f.stato !== 'rifiutato' && <button onClick={() => scollega(f)} className="cliccabile min-h-[44px] px-2 -mr-2 rounded-campo text-xs font-semibold text-slate-500 hover:text-abisso shrink-0">{f.stato === 'in_attesa' ? 'Ritira' : 'Scollega'}</button>}
         </div>
       ))}
       {aperto ? (

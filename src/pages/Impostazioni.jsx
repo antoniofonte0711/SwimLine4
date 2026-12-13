@@ -5,6 +5,7 @@ import AppShell from '../components/AppShell'
 import { SenzaSquadra } from '../components/PianoCard'
 import { useMiaSquadra } from '../lib/pianoSquadra'
 import DomandeIngresso from '../components/DomandeIngresso'
+import GenitoriSquadra from '../components/GenitoriSquadra'
 import FinestraTogli from '../components/FinestraTogli'
 import { useRegole, ricaricaRegole } from '../lib/regole'
 import { ordinaPersone } from '../lib/persone'
@@ -199,6 +200,8 @@ export default function Impostazioni() {
                 )
               })}
             </form>
+
+            <GenitoriSquadra squadra={squadra} versione={membri} />
 
             <div className="bg-white rounded-3xl p-5 shadow-card">
               <p className="font-bold mb-1">Persone in {squadra.nome}</p>

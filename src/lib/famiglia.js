@@ -48,12 +48,9 @@ export function useGenitori() {
 
   const carica = useCallback(async () => {
     if (!user) return
-    const { data: link } = await supabase.from('genitori_figli').select('id, genitore_id, stato, created_at')
-      .eq('atleta_id', user.id).order('created_at', { ascending: false })
-    const ids = (link || []).map((l) => l.genitore_id)
-    const { data: p } = ids.length ? await supabase.from('profiles').select('id, nome, cognome').in('id', ids) : { data: [] }
-    const nomi = Object.fromEntries((p || []).map((x) => [x.id, x]))
-    setRichieste((link || []).map((l) => ({ ...l, nome: nomi[l.genitore_id]?.nome || 'Genitore', cognome: nomi[l.genitore_id]?.cognome || '' })))
+    // solo nome e cognome: il resto del profilo di un genitore non si legge (migrazione 75)
+    const { data } = await supabase.rpc('chi_mi_segue')
+    setRichieste((data || []).map((l) => ({ ...l, nome: l.nome || 'Genitore', cognome: l.cognome || '' })))
   }, [user])
 
   useEffect(() => { carica() }, [carica])

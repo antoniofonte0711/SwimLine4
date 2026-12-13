@@ -2,12 +2,29 @@
 // Qui si trasforma una richiesta di Cloudflare in quel formato, e la risposta indietro.
 const MAX_CORPO = 4 * 1024 * 1024 // come Vercel (4,5 MB circa)
 
+// Il corpo si legge a pezzi e ci si ferma appena è troppo grande (non si tiene tutto in memoria)
+async function leggiCorpo(richiesta) {
+  if (Number(richiesta.headers.get('content-length')) > MAX_CORPO) return null
+  if (!richiesta.body) return ''
+  const lettore = richiesta.body.getReader()
+  const pezzi = new TextDecoder()
+  let testo = ''
+  let byte = 0
+  for (;;) {
+    const { done, value } = await lettore.read()
+    if (done) return testo + pezzi.decode()
+    byte += value.byteLength
+    if (byte > MAX_CORPO) { await lettore.cancel(); return null }
+    testo += pezzi.decode(value, { stream: true })
+  }
+}
+
 export async function chiama(handler, richiesta) {
   const url = new URL(richiesta.url)
   let body
   if (richiesta.method !== 'GET' && richiesta.method !== 'HEAD') {
-    const testo = await richiesta.text()
-    if (testo.length > MAX_CORPO) return new Response('', { status: 413 })
+    const testo = await leggiCorpo(richiesta)
+    if (testo === null) return new Response('', { status: 413 })
     body = testo
     if ((richiesta.headers.get('content-type') || '').includes('application/json')) {
       try { body = JSON.parse(testo) } catch { /* resta testo: decide la funzione */ }
@@ -26,6 +43,8 @@ export async function chiama(handler, richiesta) {
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+    'Strict-Transport-Security': 'max-age=31536000',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
   })
   let corpo = null
   const res = {

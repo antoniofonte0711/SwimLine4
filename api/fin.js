@@ -25,6 +25,7 @@ export function indirizzoFin(s) {
 async function scarica(url, tipo) {
   const r = await fetch(url, { redirect: 'manual', headers: { 'User-Agent': 'SwimLine (app di squadra)' }, signal: AbortSignal.timeout(20000) })
   if (!r.ok) throw new Error(`La FIN ha risposto ${r.status}`)
+  if (Number(r.headers.get('content-length')) > MAX_BYTE) throw new Error('Documento troppo grande')
   const byte = await r.arrayBuffer()
   if (byte.byteLength > MAX_BYTE) throw new Error('Documento troppo grande')
   return tipo === 'testo' ? new TextDecoder('utf-8').decode(byte) : byte
@@ -53,13 +54,17 @@ async function sistemaValido(req) {
   return r.ok && (await r.json()) === true
 }
 
+// Chi può usare questo indirizzo (lo controlla anche cloudflare/worker.js, prima di svegliare il lettore dei PDF)
+export function ammesso(req) {
+  return String(req.query.azione || '') === 'documento' ? sistemaValido(req) : utenteValido(req)
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store')
   if (req.method !== 'GET') return res.status(405).json({ errore: 'Solo lettura' })
   try {
     const azione = String(req.query.azione || '')
-    const ammesso = azione === 'documento' ? await sistemaValido(req) : await utenteValido(req)
-    if (!ammesso) return res.status(401).json({ errore: 'Accedi all\'app per leggere le gare FIN.' })
+    if (!(await ammesso(req))) return res.status(401).json({ errore: 'Accedi all\'app per leggere le gare FIN.' })
     if (azione === 'documento') {
       const url = indirizzoFin(req.query.url)
       const tipo = String(req.query.tipo || '')

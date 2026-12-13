@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { aggiungiInCoda, leggiCoda, rimuoviDaCoda, sincronizza, svuotaCache } from './codaOffline'
+import { aggiungiInCoda, leggiCoda, rimuoviDaCoda, sincronizza, svuotaCache, svuotaDi } from './codaOffline'
 
 // localStorage finto, in memoria (stessi metodi di quello vero)
 beforeEach(() => {
@@ -79,4 +79,14 @@ describe('coda offline', () => {
     localStorage.setItem('swimline4:coda:tempi', '{non json')
     expect(leggiCoda('tempi', 'a')).toEqual([])
   })
+})
+
+it('account eliminato: via la sua roba, resta quella degli altri', () => {
+  aggiungiInCoda('gare', { id: 'a', atleta_id: 'via' })
+  aggiungiInCoda('gare', { id: 'b', atleta_id: 'resta' })
+  localStorage.setItem('swimline4:carrello:via', '[1]')
+  svuotaDi('via')
+  expect(leggiCoda('gare', 'via')).toHaveLength(0)
+  expect(leggiCoda('gare', 'resta')).toHaveLength(1)
+  expect(localStorage.getItem('swimline4:carrello:via')).toBeNull()
 })

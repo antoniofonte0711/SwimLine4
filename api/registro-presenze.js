@@ -7,7 +7,9 @@
 //   CHIAVE_IMPORTA è un'altra chiave (migrazione 48): quella delle formule qui sopra legge soltanto.
 //   =IMPORTDATA("https://swimline4.swimline.workers.dev/api/registro-presenze?k=CHIAVE&tipo=allenamenti") (registro allenamenti)
 /* global process */
-const csv = (v) => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v))
+// un testo che comincia con = + - @ in un foglio diventa una formula: l'apostrofo lo lascia testo
+const sicuro = (v) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v) ? `'${v}` : String(v))
+export const csv = (v) => (v == null ? '' : /[",\r\n]/.test(sicuro(v)) ? `"${sicuro(v).replace(/"/g, '""')}"` : sicuro(v))
 const GG = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab']
 
 // Un lavoro in una casella: "4×200 Misti · Passo gara 200 · ↻ 3'00" · nota"

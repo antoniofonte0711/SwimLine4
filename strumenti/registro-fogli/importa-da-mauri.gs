@@ -28,6 +28,9 @@ function avvia() {
   importaDaMauri();
 }
 
+// Un testo che comincia con = + - @ Google lo prende per una formula: con l'apostrofo davanti resta testo
+function testo(s) { return /^[=+\-@\t\r]/.test(String(s)) ? "'" + s : String(s); }
+
 function importaDaMauri() {
   var registro = SpreadsheetApp.openById(NOSTRO_REGISTRO);
   var chiave = CHIAVE_IMPORTA;
@@ -61,7 +64,7 @@ function importaDaMauri() {
       var s = String(valori[r][c.i]).trim().toUpperCase();
       if (s !== 'P' && s !== 'A' && s !== 'G') return;
       righe.push({ c: cognome, n: nome, y: aa, d: c.data, s: s });
-      caselle.push([cognome.toLowerCase() + '|' + aa + '|' + c.serie, s]);
+      caselle.push([testo(cognome.toLowerCase()) + '|' + aa + '|' + c.serie, s]);
     });
   }
 
@@ -83,8 +86,8 @@ function importaDaMauri() {
     ['Invio all\'app', esito ? 'OK' : 'Errore ' + codice],
     ['Caselle lette dal foglio di Mauri', righe.length],
     ['Presenze cambiate nell\'app', esito ? esito.cambiate : ''],
-    ['Atleti di Mauri non (ancora) nell\'app', esito ? esito.non_trovati.join(', ') : ''],
-    ['Intestazioni con data non chiara (saltate)', testeStrane.join(' | ')],
+    ['Atleti di Mauri non (ancora) nell\'app', esito ? testo(esito.non_trovati.join(', ')) : ''],
+    ['Intestazioni con data non chiara (saltate)', testo(testeStrane.join(' | '))],
     ['Caselle (usate dalla scheda Presenze) ↓', ''],
   ]);
   if (caselle.length) scheda.getRange(8, 1, caselle.length, 2).setValues(caselle);
