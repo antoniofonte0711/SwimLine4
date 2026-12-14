@@ -22,12 +22,9 @@ const PERMESSI = {
   genitore: TUTTE.filter((p) => !['/allenamenti', '/punti', '/storico', '/previsioni'].includes(p)),
 }
 
-// In costruzione: solo in sviluppo e nell'anteprima Vercel, mai agli utenti veri (nemmeno se acceso dal Pannello)
-export const SOLO_ANTEPRIMA = ['/analisi-video']
 // Video: la sezione si vede, ma caricare e guardare video non è ancora attivo (spazio Supabase insufficiente)
 export const VIDEO_ATTIVI = false
 export const AVVISO_VIDEO = 'Video: attualmente non in funzione.'
-export const mostraInArrivo = import.meta.env.DEV || import.meta.env.VITE_VERCEL_ENV === 'preview'
 
 export const nomeRuolo = (r) => RUOLI_VISTA.find(([k]) => k === r)?.[1] ?? r
 

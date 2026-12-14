@@ -5,7 +5,6 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { CarrelloProvider } from './context/CarrelloContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import AvvisoErrore from './components/AvvisoErrore'
-import { mostraInArrivo } from './lib/permessi'
 import { useSegnalaAttivita } from './lib/attivita'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -108,7 +107,7 @@ export default function App() {
               {/* Video: la sezione c'è per tutti, con l'avviso "attualmente non in funzione" */}
               <Route path="/video" element={<ProtectedRoute><InArrivo titolo="Video" fermo /></ProtectedRoute>} />
               {/* Analisi video (velocità dall'immagine): solo coach, in costruzione -> solo sviluppo e anteprima */}
-              {mostraInArrivo && <Route path="/analisi-video" element={<ProtectedRoute requireCoach><AnalisiVideo /></ProtectedRoute>} />}
+              <Route path="/analisi-video" element={<ProtectedRoute requireCoach><AnalisiVideo /></ProtectedRoute>} />
 
               {/* Sezione riservata: solo account con role = 'admin' */}
               <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminPanel /></ProtectedRoute>} />

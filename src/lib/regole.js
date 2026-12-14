@@ -40,7 +40,9 @@ export const PERMESSI_SQUADRA = [
     ['c_progressi', 'Progressi', true], ['c_previsioni', 'Previsioni', true], ['c_record', 'Record', true],
     ['c_punti', 'Punti e premi', true], ['c_lavori', 'Tipi di lavoro', true],
     ['c_calcolatrice', 'Calcolatrice dei tempi', true],
-    ['c_difficolta', 'Difficoltà automatica (la vede tutta la squadra)', true]]],
+    ['c_difficolta', 'Difficoltà automatica (la vede tutta la squadra)', true],
+    // spento ovunque: lo accende solo l'admin, squadra per squadra
+    ['c_analisi_video', 'Analisi video (in prova)', false]]],
   ['L’atleta può', 'Cosa vede e fa un atleta della squadra.', [
     ['a_allenamento', 'Vedere l’allenamento del coach', true], ['a_difficolta', 'Vedere la difficoltà', true],
     ['a_condividi', 'Condividere allenamento e gare', true], ['a_vasca', 'Modalità In vasca', true],
@@ -156,6 +158,7 @@ const PAGINE = {
   '/riepilogo': 'riepilogo', '/gare': 'pagina_gare', '/calendario': 'calendario', '/progressi': 'progressi',
   '/previsioni': 'previsioni', '/record': 'record', '/squadra': 'squadra', '/lavori': 'lavori',
   '/presenze': 'presenze', '/punti': 'punti', '/allenamenti': 'tempi', '/storico': 'allenamento',
+  '/analisi-video': 'analisi_video',
 }
 
 // Sezioni del menu, barra in basso e indirizzi. /impostazioni resta sempre al coach: lì decide cosa vedono gli altri

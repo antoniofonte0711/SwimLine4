@@ -59,7 +59,7 @@ describe('squadre nuove (migrazione 79)', () => {
     const sql = readFileSync(new URL('../../supabase/79_genitore_allenamenti_squadre_essenziali.sql', import.meta.url), 'utf8')
     const trigger = sql.slice(sql.indexOf('function public.trg_squadra_essenziali'))
     const spenti = [...trigger.matchAll(/'([cag]_[a-z_]+)'/g)].map((m) => m[1])
-    const tutti = PERMESSI_SQUADRA.flatMap(([, , voci]) => voci.map(([k]) => k)).filter((k) => !k.startsWith('s_'))
+    const tutti = PERMESSI_SQUADRA.flatMap(([, , voci]) => voci.map(([k]) => k)).filter((k) => !k.startsWith('s_') && k !== 'c_analisi_video') // già spento da catalogo
     expect([...spenti, ...essenziali].sort()).toEqual(tutti.sort())
   })
 })
@@ -85,5 +85,13 @@ describe('interruttori del coach', () => {
     expect(percorsoAttivo('/riepilogo', 'coach', puo)).toBe(true)
     expect(percorsoAttivo('/impostazioni', 'coach', creaPuo({ squadra: { c_persone: false } }))).toBe(true)
     expect(percorsoAttivo('/dashboard', 'atleta', puo)).toBe(true)
+  })
+})
+
+describe('analisi video (in prova)', () => {
+  it('spenta per i coach finché l’admin non la accende per la squadra', () => {
+    expect(percorsoAttivo('/analisi-video', 'coach', creaPuo())).toBe(false)
+    expect(percorsoAttivo('/analisi-video', 'coach', creaPuo({ squadra: { c_analisi_video: true } }))).toBe(true)
+    expect(percorsoAttivo('/analisi-video', 'admin', creaPuo())).toBe(true)
   })
 })

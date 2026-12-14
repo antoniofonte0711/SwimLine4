@@ -407,8 +407,9 @@ export const GUIDA = [
     passi: [['Attualmente non in funzione', 'Per ora non si possono caricare né guardare video: la sezione arriverà più avanti.']],
   },
   {
-    id: 'analisi-video', titolo: 'Analisi video', pagine: ['/analisi-video'], per: ['coach', 'admin'],
+    id: 'analisi-video', titolo: 'Analisi video (in prova)', pagine: ['/analisi-video'], per: ['coach', 'admin'],
     passi: [
+      ['È in prova', 'La vedono solo le squadre abilitate. Controlla sempre i numeri con il cronometro.'],
       ['Scegli un video', 'Dal telefono o dal PC. Il video resta sul dispositivo: non va su nessun server e non viene salvato. Quando chiudi, viene tolto insieme all’analisi.'],
       ['Analizza', 'Metti in pausa dove vuoi iniziare e premi Analizza: scegli camera (ferma o in movimento), stile e quanto analizzare, poi tocca il nuotatore. L’app lo segue anche se altri lo superano (resta nella sua corsia).'],
       ['Scala in metri', 'Con camera ferma: tocca i cambi di colore della corsia (5 m, 15 m…) su tutte e due le file di galleggianti (minimo 3 punti, meglio 6). Con camera in movimento la scala la cerco anche da sola dai cambi di colore; se la corsia è di un solo colore, impostala tu.'],
