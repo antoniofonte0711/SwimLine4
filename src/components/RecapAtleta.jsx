@@ -7,6 +7,7 @@ import { formattaVoto } from '../lib/difficolta'
 import { secondiInTempo } from '../lib/tempo'
 import { useFigli, useFiglioScelto } from '../lib/famiglia'
 import Icona from './Icona'
+import { useRegole } from '../lib/regole'
 
 const COLORE_STATO = { presente: 'bg-emerald-500', assente: 'bg-red-500', non_penale: 'bg-amber-400' }
 
@@ -49,6 +50,7 @@ function Numero({ valore, etichetta }) {
 
 // La settimana raccontata: numeri grandi, i 7 giorni, i record. compatta: versione per la schermata Oggi.
 export function CardSettimana({ recap, nome, compatta = false, onChiudi }) {
+  const { vede } = useRegole()
   if (!recap) return <div className="bg-white rounded-3xl p-5 mb-3 text-slate-500">Carico la settimana…</div>
   const r = recap
   const chi = nome ? `${nome} è venut${nome.endsWith('a') ? 'a' : 'o'}` : 'Sei venuto'
@@ -116,7 +118,7 @@ export function CardSettimana({ recap, nome, compatta = false, onChiudi }) {
           L'allenamento più duro: <b className="text-abisso">{new Date(r.piuDuro.data + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long' })}</b>, difficoltà {formattaVoto(r.piuDuro.voto)}/10.
         </p>
       )}
-      {compatta && (
+      {compatta && vede('riepilogo') && (
         <Link to="/riepilogo" className="cliccabile flex items-center justify-center min-h-[48px] font-bold text-blue-600 bg-schiuma rounded-2xl mt-4">Vedi tutto il riepilogo</Link>
       )}
     </section>

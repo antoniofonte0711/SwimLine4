@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabaseClient'
 import { unisciGare } from '../lib/gareCompagni'
+import { useRegole } from '../lib/regole'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 import PianoCard from '../components/PianoCard'
@@ -24,6 +25,9 @@ export default function Calendario() {
   const { isCoach } = useAuth()
   const visto = useAtletaVisto() // il genitore vede presenze e lavori del figlio scelto
   const atletaId = visto.atletaId
+  // il genitore non vede mai gli allenamenti; all'atleta si possono spegnere
+  const { vede } = useRegole()
+  const senzaPiani = visto.genitore || (!isCoach && !vede('allenamento'))
   const { squadra } = useMiaSquadra()
   const giorniSquadra = useGiorniSquadra(squadra?.id)
   const oggi = dataLocale()
@@ -48,7 +52,7 @@ export default function Calendario() {
       const [{ data: g }, { data: gc }, pianiRes] = await Promise.all([
         gareDi('gare'),
         isCoach ? { data: [] } : gareDi('gare_compagni'),
-        squadra && !visto.genitore
+        squadra && !senzaPiani
           ? supabase.from('allenamenti_squadra').select('*').eq('squadra_id', squadra.id).gte('data', da).lte('data', a)
           : Promise.resolve({ data: [] }),
       ])
@@ -74,7 +78,7 @@ export default function Calendario() {
     }
     carica()
     return () => { attivo = false }
-  }, [da, a, squadra?.id, isCoach, atletaId, giro]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [da, a, squadra?.id, isCoach, atletaId, giro, senzaPiani]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Lavori che l'atleta ha registrato nel giorno scelto
   useEffect(() => {
@@ -130,7 +134,7 @@ export default function Calendario() {
 
         <div className="grid grid-cols-7 text-center text-xs text-slate-500 mb-1">
           {/* blu = giorno di allenamento fisso, azzurro = a volte, grigio = riposo */}
-          {INTEST.map(([l, n]) => <span key={n} className={squadra && !visto.genitore ? COLORE_INTEST[giorniSquadra[n] || 'no'] : ''}>{l}</span>)}
+          {INTEST.map(([l, n]) => <span key={n} className={squadra && !senzaPiani ? COLORE_INTEST[giorniSquadra[n] || 'no'] : ''}>{l}</span>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {celle.map((g, i) => {
@@ -165,7 +169,7 @@ export default function Calendario() {
           <p className="text-xs text-slate-500 mt-3">12/15 = allenamento, presenti su atleti · 🏆 gara</p>
         ) : (
           <ul className="text-xs text-slate-500 mt-3 flex flex-wrap gap-x-3 gap-y-1.5" aria-label="Legenda">
-            {!visto.genitore && <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />allenamento</li>}
+            {!senzaPiani && <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />allenamento</li>}
             <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" />presente</li>
             <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" />assente</li>
             <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400" />assenza giustificata</li>
@@ -181,7 +185,7 @@ export default function Calendario() {
         <motion.div key={scelto} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           <p className="text-sm font-semibold text-slate-500 capitalize mb-2 px-1">{scelto === oggi ? 'Oggi · ' : ''}{formattaGiorno(scelto)}</p>
 
-          {visto.genitore ? (
+          {senzaPiani ? (
             info.stato && (
               <p className="text-sm font-semibold bg-white rounded-3xl p-5 text-center shadow-card mb-3">
                 {{ presente: 'Presente', assente: 'Assente', non_penale: 'Assenza giustificata' }[info.stato] || info.stato}

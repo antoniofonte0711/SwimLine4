@@ -10,10 +10,10 @@ const COLORE_GRUPPO = { recupero: '#7cc4f5', aerobico: '#0b4fd9', soglia: '#e871
 // suBlu: versione per il riquadro blu dell'allenamento del giorno
 export default function Difficolta({ righe, suBlu = false }) {
   const [aperto, setAperto] = useState(false)
-  const { puo } = useRegole()
+  const { puo, vede } = useRegole()
   useTipiLavoro() // i pesi dei lavori aggiunti dalla squadra
   const d = difficoltaPiano(righe)
-  if (!d || !puo('difficolta') || !puo('c_difficolta')) return null
+  if (!d || !puo('difficolta') || !puo('c_difficolta') || !vede('difficolta')) return null
   const colore = (g) => (suBlu && g.id === 'aerobico' ? '#ffffff' : COLORE_GRUPPO[g.id])
   const tenue = suBlu ? 'text-blue-100' : 'text-slate-500'
   return (

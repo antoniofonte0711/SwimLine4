@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { funzioniConsentite, SOLO_ANTEPRIMA, mostraInArrivo } from '../lib/permessi'
+import { percorsoConsentito, SOLO_ANTEPRIMA, mostraInArrivo } from '../lib/permessi'
 import AppShell from '../components/AppShell'
 import { percorsoAttivo, useRegole } from '../lib/regole'
 import Icona from '../components/Icona'
@@ -49,7 +49,6 @@ const GRUPPI_COACH = [
     ['/lavori', 'griglia', 'Tipi di lavoro', 'Le sigle A1, A2, B1… e quanto stancano'],
   ]],
 ]
-const SEMPRE_COACH = ['/riepilogo', '/impostazioni']
 // Atleta: Oggi, I miei tempi e Gare sono nella barra in basso; qui il resto, con la riga che dice a cosa serve
 const GRUPPI_ATLETA = [
   ['La squadra', [
@@ -107,13 +106,12 @@ function CardCompatta({ percorso, icona, etichetta, larga }) {
 export default function Funzioni() {
   const { ruolo } = useAuth()
   const { puo } = useRegole()
-  const consentite = funzioniConsentite(ruolo)
-  const visibile = ([percorso]) => consentite.includes(percorso) && (!SOLO_ANTEPRIMA.includes(percorso) || mostraInArrivo) && percorsoAttivo(percorso, ruolo, puo)
+  const visibile = ([percorso]) => percorsoConsentito(ruolo, percorso) && (!SOLO_ANTEPRIMA.includes(percorso) || mostraInArrivo) && percorsoAttivo(percorso, ruolo, puo)
   const coach = ruolo === 'coach'
   const atleta = ruolo === 'atleta'
   const genitore = ruolo === 'genitore'
   const gruppi = (coach ? GRUPPI_COACH : atleta ? GRUPPI_ATLETA : genitore ? GRUPPI_GENITORE : GRUPPI)
-    .map(([nome, voci]) => [nome, voci.filter((v) => (coach && SEMPRE_COACH.includes(v[0])) || (atleta && v[0] === '/riepilogo') || visibile(v))])
+    .map(([nome, voci]) => [nome, voci.filter(visibile)])
     .filter(([, voci]) => voci.length > 0)
   // il coach ha già "Persone della squadra" nelle Impostazioni qui sopra
   const impostazioni = !coach && visibile([IMPOSTAZIONI])

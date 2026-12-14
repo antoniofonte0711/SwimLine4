@@ -367,6 +367,7 @@ export const GUIDA = [
   {
     id: 'impostazioni', titolo: 'Impostazioni della squadra (coach)', pagine: ['/impostazioni'], per: ['coach'],
     passi: [
+      ['Cosa vede la squadra', 'Gli interruttori di atleti e genitori: spegni quello che non vuoi mostrare. Ciò che è spento dall\'amministratore non si può riaccendere.'],
       ['Cerca', 'Scrivi almeno 2 lettere del nome o del cognome, oppure l\'email esatta.'],
       ['Aggiungi', 'Mette la persona in squadra (riceve una notifica).'],
       ['Invia richiesta', 'Per un account admin: entra solo se accetta.'],

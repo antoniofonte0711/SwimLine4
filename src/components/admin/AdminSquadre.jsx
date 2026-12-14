@@ -22,12 +22,13 @@ export function useDatiSquadre() {
       supabase.from('profiles').select('id, nome, cognome, role, squadra_id, created_at').is('eliminato_il', null),
       supabase.from('genitori_figli').select('id, genitore_id, atleta_id, stato'),
       supabase.from('allenamenti_squadra').select('squadra_id, pubblicato, data'),
-      supabase.from('impostazioni_squadra').select('squadra_id, permessi'),
+      supabase.from('impostazioni_squadra').select('*'),
       supabase.from('societa').select('id, nome, capo_id').order('nome'),
     ])
     setDati({
       squadre: sq.data || [], persone: pr.data || [], collegamenti: gf.data || [], societa: so.data || [],
       piani: al.data || [], permessi: Object.fromEntries((imp.data || []).map((r) => [r.squadra_id, r.permessi || {}])),
+      scelteCoach: Object.fromEntries((imp.data || []).map((r) => [r.squadra_id, r.permessi_coach || {}])),
     })
   }, [])
   useEffect(() => { carica() }, [carica])
@@ -156,14 +157,9 @@ function NuovaSquadra({ dati, societaId, onCreata, onAnnulla }) {
 
 export function ElencoSquadre({ dati, onApri, ricarica }) {
   const [cerca, setCerca] = useState('')
-  const [stat, setStat] = useState(null)
   // modulo aperto: { tipo: 'gruppo', societa } | { tipo: 'societa', societa }
   const [modulo, setModulo] = useState(null)
   const [errore, setErrore] = useState('')
-
-  useEffect(() => {
-    supabase.rpc('admin_statistiche').then(({ data }) => setStat(data || {}))
-  }, [])
 
   const q = cerca.trim().toLowerCase()
   const nomeSocieta = (id) => dati?.societa.find((s) => s.id === id)?.nome || ''
@@ -241,14 +237,6 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
           <input type="search" value={cerca} onChange={(e) => setCerca(e.target.value)} aria-label="Cerca per società, gruppo o coach"
             placeholder="Cerca per società, gruppo o coach…" className="w-full min-h-[48px] border border-slate-300 rounded-xl pl-11 pr-3 bg-white" />
         </label>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <Numero tinta="blu" valore={dati ? contaAllenamenti(dati).inProgramma : null} etichetta="Allenamenti in programma"
-          spiega={dati ? `Pubblicati, da oggi in poi · ${contaAllenamenti(dati).pubblicati} in totale` : null} icona={<Icona nome="calendario" />} />
-        <Numero tinta="verde" valore={stat?.nuovi_utenti_7gg} etichetta="Nuovi utenti (7 gg)" spiega="Iscritti negli ultimi 7 giorni" icona={<Icona nome="gruppo" />} />
-        <Numero tinta="arancio" valore={stat?.coach_in_attesa} etichetta="Coach da approvare" spiega="Si sono iscritti come coach" icona={<Icona nome="persona" />} />
-        <Numero tinta="viola" valore={stat?.accessi_7gg} etichetta="Accessi (7 gg)" spiega="Persone entrate negli ultimi 7 giorni" icona={<Icona nome="spunta" />} />
       </div>
 
       {!dati && <Scheletro schede={3} righe={0} />}
@@ -377,7 +365,7 @@ export function DettaglioSquadra({ dati, ricarica, squadraId, onIndietro }) {
         </>
       )}
       {scheda === 'persone' && <PersoneSquadra dati={dati} membri={membri} squadra={squadra} ricarica={ricarica} />}
-      {scheda === 'permessi' && <PermessiSquadra squadraId={squadraId} iniziali={dati.permessi[squadraId] || {}} ricarica={ricarica} />}
+      {scheda === 'permessi' && <PermessiSquadra squadraId={squadraId} iniziali={dati.permessi[squadraId] || {}} coach={dati.scelteCoach[squadraId] || {}} ricarica={ricarica} />}
       {scheda === 'lavori' && <GestioneLavori squadraId={squadraId} admin />}
       {scheda === 'genitori' &&<GenitoriSquadra dati={dati} membri={membri} ricarica={ricarica} />}
     </>
@@ -566,7 +554,7 @@ function PersoneSquadra({ dati, membri, squadra, ricarica }) {
   )
 }
 
-function PermessiSquadra({ squadraId, iniziali, ricarica }) {
+function PermessiSquadra({ squadraId, iniziali, coach, ricarica }) {
   const [permessi, setPermessi] = useState(iniziali)
   const [stato, setStato] = useState('')
   const valore = (k, base) => permessi[k] ?? base
@@ -593,7 +581,7 @@ function PermessiSquadra({ squadraId, iniziali, ricarica }) {
         <Gruppo key={titolo} titolo={titolo} nota={nota}>
           <Interruttori>
             {voci.map(([k, nome, base]) => (
-              <Interruttore key={k} etichetta={nome} acceso={valore(k, base)} onCambia={(v) => cambia(k, v)} />
+              <Interruttore key={k} etichetta={coach[k] === false ? `${nome} (spento dal coach)` : nome} acceso={valore(k, base)} onCambia={(v) => cambia(k, v)} />
             ))}
           </Interruttori>
         </Gruppo>

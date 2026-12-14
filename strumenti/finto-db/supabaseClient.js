@@ -381,6 +381,17 @@ function creaGareFin(m, atleta) {
 // migrazione 57: chiave finta del calendario personale
 RPC.mio_calendario = () => 'chiavefinta'.repeat(4)
 
+// migrazioni 35 e 78: interruttori che sceglie il coach (i controlli veri si provano sul database)
+const interruttore = (colonna) => ({ p_squadra, p_chiave, p_valore }) => {
+  const l = (tabelle.impostazioni_squadra ||= [])
+  let r = l.find((x) => x.squadra_id === p_squadra)
+  if (!r) l.push(r = { squadra_id: p_squadra, permessi: {} })
+  r[colonna] = { ...r[colonna], [p_chiave]: p_valore }
+  return null
+}
+RPC.imposta_funzione_squadra = interruttore('permessi')
+RPC.coach_imposta_interruttore = interruttore('permessi_coach')
+
 // per le prove: le tabelle si leggono dalla console con __fintoDb
 globalThis.__fintoDb = tabelle
 

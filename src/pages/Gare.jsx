@@ -85,8 +85,9 @@ function GareAtleta() {
   // il genitore guarda le gare del figlio scelto (sola lettura), l'atleta le sue
   const user = genitore ? { id: figlio?.atleta_id } : io
   const online = useOnline()
-  const { puo } = useRegole()
-  const viste = puoModificare(ruolo) && puo('a_gare') ? VISTE : VISTE.slice(1)
+  const { puo, vede } = useRegole()
+  const viste = (puoModificare(ruolo) && puo('a_gare') ? VISTE : VISTE.slice(1))
+    .filter((v) => v !== 'Riscaldamenti' || genitore || vede('riscaldamento'))
   const [parametri] = useSearchParams()
   const [vista, setVista] = useState(parametri.get('vista') === 'riscaldamenti' ? 'Riscaldamenti' : viste[0])
   const [gare, setGare] = useState([])
@@ -351,7 +352,7 @@ function GareAtleta() {
         </form>
       )}
 
-      {vista === 'Riscaldamenti' && user.id && (
+      {vista === 'Riscaldamenti' && viste.includes('Riscaldamenti') && user.id && (
         <RiscaldamentiGara atletaId={user.id} soloLettura={genitore}
           prossime={gare.filter((g) => !g.tempo && g.data_gara >= dataLocale())} />
       )}
@@ -383,7 +384,7 @@ function GareAtleta() {
               <Parziali100 g={g} />
               <Piazzamento g={g} />
               <CommentoGara g={g} />
-              {!g.inAttesa && !g.da_confermare && <CondividiGara g={g} />}
+              {!g.inAttesa && !g.da_confermare && vede('condividi') && <CondividiGara g={g} />}
             </div>
           ))}
         </>

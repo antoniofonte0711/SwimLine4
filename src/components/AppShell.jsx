@@ -10,6 +10,7 @@ import { useNonLette } from '../lib/notificheApp'
 import { useAuth } from '../context/AuthContext'
 import { dataLocale } from '../lib/lavori'
 import { nomeRuolo } from '../lib/permessi'
+import { percorsoAttivo, useRegole } from '../lib/regole'
 import { useTipiLavoro } from '../lib/useTipiLavoro'
 import { useInvioAutomatico } from '../lib/codaOffline'
 import { supabase } from '../lib/supabaseClient'
@@ -62,7 +63,9 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
   const coach = ruolo === 'coach'
   const atleta = ruolo === 'atleta'
   const genitore = ruolo === 'genitore'
-  const voci = coach ? VOCI_COACH : atleta ? VOCI_ATLETA : genitore ? VOCI_GENITORE : VOCI
+  const { puo, vede } = useRegole()
+  const voci = (coach ? VOCI_COACH : atleta ? VOCI_ATLETA : genitore ? VOCI_GENITORE : VOCI)
+    .filter(([, percorso]) => percorsoAttivo(percorso, ruolo, puo))
   const iniziale = (profile?.nome || 'A').charAt(0).toUpperCase()
   const [calAperto, setCalAperto] = useState(false)
   const [guidaAperta, setGuidaAperta] = useState(false)
@@ -129,10 +132,10 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
           <div className="col-start-2 row-start-1 flex items-center gap-2 shrink-0">
             {/* "?": la guida dei tasti di questa pagina */}
             {/* calcolatrice dei tempi, sempre a portata di mano */}
-            <button type="button" onClick={() => setCalcAperta(true)} aria-label="Calcolatrice dei tempi"
+            {vede('calcolatrice') && <button type="button" onClick={() => setCalcAperta(true)} aria-label="Calcolatrice dei tempi"
               className="cliccabile w-11 h-11 rounded-full bg-white border border-linea text-blue-600 flex items-center justify-center shadow-card">
               <IconaCalcolatrice />
-            </button>
+            </button>}
             <button type="button" onClick={() => setGuidaAperta(true)} aria-label="Come si usa questa pagina"
               className="cliccabile w-11 h-11 rounded-full bg-white border border-linea text-blue-600 font-display text-xl font-extrabold flex items-center justify-center shadow-card">
               ?

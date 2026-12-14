@@ -34,3 +34,27 @@ describe('interruttori del pannello', () => {
     expect(percorsoAttivo('/storico', 'atleta', puo)).toBe(true)
   })
 })
+
+describe('interruttori del coach', () => {
+  it('il coach può spegnere, ma non riaccendere quello che l’admin ha spento', () => {
+    const puo = creaPuo({ squadra: { a_record: false }, coach: { a_record: true, a_calendario: false, g_cuori: false } })
+    expect(puo('a_record')).toBe(false)
+    expect(puo('a_calendario')).toBe(false)
+    expect(puo('g_cuori')).toBe(false)
+  })
+
+  it('le scelte del coach non toccano i suoi interruttori né i blocchi speciali', () => {
+    const puo = creaPuo({ coach: { c_pubblica: false, s_sola: true } })
+    expect(puo('c_pubblica')).toBe(true)
+    expect(puo('s_sola')).toBe(false)
+  })
+
+  it('ogni ruolo ha le sue pagine', () => {
+    const puo = creaPuo({ coach: { g_riepilogo: false } })
+    expect(percorsoAttivo('/riepilogo', 'genitore', puo)).toBe(false)
+    expect(percorsoAttivo('/riepilogo', 'atleta', puo)).toBe(true)
+    expect(percorsoAttivo('/riepilogo', 'coach', puo)).toBe(true)
+    expect(percorsoAttivo('/impostazioni', 'coach', creaPuo({ squadra: { c_persone: false } }))).toBe(true)
+    expect(percorsoAttivo('/dashboard', 'atleta', puo)).toBe(true)
+  })
+})

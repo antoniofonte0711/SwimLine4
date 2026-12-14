@@ -119,7 +119,7 @@ function HomeAtleta() {
   const { squadra } = useMiaSquadra()
   const squadraNome = squadra?.nome
   const settimana = useSettimanaSquadra(profile?.squadra_id, giorno, user.id)
-  const { puo } = useRegole()
+  const { puo, vede } = useRegole()
   const registra = puoModificare(ruolo) && puo('a_tempi')
   // sabato e domenica al posto della riga "Questa settimana" c'è il riepilogo completo
   const fineSettimana = [0, 6].includes(new Date(giorno + 'T12:00:00').getDay()) && giorno <= dataLocale()
@@ -164,23 +164,24 @@ function HomeAtleta() {
       {(adminReale || ['atleta', 'genitore'].includes(profile?.role)) && <RichiesteSquadra />}
 
       {ruolo === 'genitore' && puo('g_orgoglio') && <VistaOrgoglio giorno={giorno} />}
+      {/* interruttori di admin e coach: ognuno spegne un pezzo di questa pagina */}
       {['atleta', 'admin'].includes(ruolo) && <GenitoriAtleta soloInAttesa />}
 
       {/* Computer: allenamento a sinistra, riepilogo e azioni a destra. Telefono: una colonna, stesso ordine */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
       <div>
       {/* giorno di gara: "Sei tu?" per gli omonimi FIN, le gare del giorno con i passaggi e il riscaldamento */}
-      {ruolo !== 'genitore' && <ConfermaFin atletaId={user.id} />}
-      {ruolo !== 'genitore' && <GareOggi atletaId={user.id} giorno={giorno} />}
-      {ruolo !== 'genitore' && <RiscaldamentoOggi atletaId={user.id} giorno={giorno} />}
+      {ruolo !== 'genitore' && vede('gare_oggi') && <ConfermaFin atletaId={user.id} />}
+      {ruolo !== 'genitore' && vede('gare_oggi') && <GareOggi atletaId={user.id} giorno={giorno} />}
+      {ruolo !== 'genitore' && vede('riscaldamento') && <RiscaldamentoOggi atletaId={user.id} giorno={giorno} />}
       {/* il genitore non vede mai gli allenamenti (11/12): solo gare e presenze */}
-      {ruolo === 'genitore' ? <AvvisoNotifiche /> : piano ? (
+      {ruolo === 'genitore' || !vede('allenamento') ? <AvvisoNotifiche /> : piano ? (
         <>
           <EroeAllenamento piano={piano} oggi={giorno === dataLocale()} giorno={giorno} squadra={squadraNome}
             vasca={puoModificare(ruolo) && puo('a_vasca')} registra={registra} onVasca={() => setVasca(true)} />
           {/* compare solo all'admin: ad atleti e genitori la banca dati non lo manda proprio */}
           <AvvisoProgrammato piano={piano} />
-          {piano.pubblicato && (
+          {piano.pubblicato && vede('condividi') && (
             <CondividiAllenamento piano={piano} giorno={giorno} atletaId={ruolo === 'genitore' ? null : user.id}
               testo={ruolo === 'genitore' ? "Condividi l'allenamento" : undefined} />
           )}
@@ -202,23 +203,23 @@ function HomeAtleta() {
           </div>
         </div>
       )}
-      {!piano && ruolo !== 'genitore' && <AvvisoNotifiche />}
-      {vasca && piano && <ModalitaVasca righe={piano.righe} onChiudi={() => setVasca(false)} />}
+      {!piano && ruolo !== 'genitore' && vede('allenamento') && <AvvisoNotifiche />}
+      {vasca && piano && vede('allenamento') && <ModalitaVasca righe={piano.righe} onChiudi={() => setVasca(false)} />}
       </div>
 
       <div className="mt-3 lg:mt-0">
-      {ruolo === 'genitore'
+      {!vede('recap') ? null : ruolo === 'genitore'
         ? <RecapOggiFiglio squadraId={profile?.squadra_id} giorno={giorno} />
         : <RecapOggi atletaId={user.id} squadraId={profile?.squadra_id} giorno={giorno} />}
 
-      {ruolo !== 'genitore' && settimana.giorni > 0 && !fineSettimana && (
+      {ruolo !== 'genitore' && vede('recap') && settimana.giorni > 0 && !fineSettimana && (
         <div className="bg-white rounded-3xl p-4 mb-3 flex items-center justify-between">
           <div>
             <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">Questa settimana</p>
             <p className="font-display text-3xl font-extrabold mt-1">{km(settimana.fatti)}<span className="text-base"> km fatti</span></p>
           </div>
           <p className="text-[13px] text-slate-500 text-right">
-            su {km(settimana.metri)} km in programma<br />
+            {vede('allenamento') && <>su {km(settimana.metri)} km in programma<br /></>}
             presente {settimana.presenti} su {settimana.giorni}
           </p>
         </div>
@@ -248,7 +249,7 @@ function HomeAtleta() {
 
 
       {/* nuotato da solo, fuori dal piano: lo propone al coach */}
-      {registra && profile?.squadra_id && ruolo !== 'genitore' && (
+      {registra && vede('fuori_piano') && profile?.squadra_id && ruolo !== 'genitore' && (
         <div className="mt-3"><ProponiFuoriPiano atletaId={user.id} giorno={giorno} /></div>
       )}
       </div>
@@ -280,6 +281,7 @@ const giornoBreve = (d) => new Date(d + 'T12:00:00').toLocaleDateString('it-IT',
 
 // La giornata del coach: com'è messo l'allenamento, presenze e atleti. L'editor si apre solo quando serve.
 function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso }) {
+  const { puo, vede } = useRegole()
   const [piano, setPiano] = useState(undefined)
   const [atleti, setAtleti] = useState([])
   const [segnati, setSegnati] = useState(0)
@@ -334,19 +336,19 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   const passato = giorno <= dataLocale()
   const scaduti = certificati.filter((c) => c.scadenza < dataLocale())
   const daFare = [
-    passato && atleti.length > 0 && segnati < atleti.length && {
+    passato && puo('c_presenze') && atleti.length > 0 && segnati < atleti.length && {
       to: `/presenze?giorno=${giorno}`, icona: 'spunta', titolo: 'Segna le presenze',
       sotto: segnati === 0 ? `Nessuno segnato su ${atleti.length}` : `${segnati} su ${atleti.length} segnati`,
     },
     piano?.pubblicato && passato && {
       to: `/risultati?data=${giorno}`, icona: 'cronometro', titolo: 'Scrivi i tempi degli atleti', sotto: 'Dell\'allenamento di questo giorno',
     },
-    certificati.length > 0 && {
+    certificati.length > 0 && vede('squadra') && {
       to: '/squadra', icona: 'clessidra', urgente: scaduti.length > 0,
       titolo: scaduti.length ? 'Certificato medico scaduto' : 'Certificato medico in scadenza',
       sotto: certificati.map((c) => `${c.nome} ${c.scadenza < dataLocale() ? 'scaduto' : 'il ' + giornoBreve(c.scadenza)}`).join(' · '),
     },
-    gara && {
+    gara && vede('pagina_gare') && {
       to: '/gare', icona: 'coppa', titolo: `Prossima gara: ${giornoBreve(gara.data)}`,
       sotto: `${gara.nome} · ${gara.atleti} ${gara.atleti === 1 ? 'atleta' : 'atleti'}`,
     },
@@ -416,8 +418,8 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
               <span className="font-sans text-[13px] font-semibold text-slate-500 tracking-normal">{(piano.righe || []).length} lavori</span>
             </h2>
             <PianoCard piano={piano} senzaTesta />
-            {piano.pubblicato && <CondividiAllenamento piano={piano} giorno={giorno} testo="Condividi l'allenamento della squadra" />}
-            <SpostaAllenamento piano={piano} squadra={squadra} onSpostato={onSpostato} />
+            {piano.pubblicato && vede('condividi') && <CondividiAllenamento piano={piano} giorno={giorno} testo="Condividi l'allenamento della squadra" />}
+            {puo('c_sposta') && <SpostaAllenamento piano={piano} squadra={squadra} onSpostato={onSpostato} />}
           </>
         )}
       </div>
