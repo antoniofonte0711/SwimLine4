@@ -8,6 +8,8 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (select 1 from impostazioni_squadra where squadra_id = p_squadra
                  and coalesce((permessi ->> 'g_allenamento')::boolean, true)
                  and coalesce((permessi_coach ->> 'g_allenamento')::boolean, false))
+     -- serve un figlio approvato in quella squadra: la sola iscrizione da genitore non basta
+     and exists (select 1 from profiles f where f.squadra_id = p_squadra and sono_genitore_di(f.id))
 $$;
 revoke all on function public.genitore_vede_allenamento(uuid) from public, anon;
 grant execute on function public.genitore_vede_allenamento(uuid) to authenticated;

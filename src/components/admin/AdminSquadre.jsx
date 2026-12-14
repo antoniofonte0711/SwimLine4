@@ -573,7 +573,8 @@ function PermessiSquadra({ squadraId, iniziali, coach, ricarica }) {
       return setStato('Errore: ' + error.message)
     }
     // accendendo si toglie anche lo spento del coach (o delle squadre nuove)
-    if (acceso && /^[ag]_/.test(k) && !sceltaCoach(scelte, k)) {
+    // (sempre: il coach può averla cambiata dopo l'apertura di questa pagina)
+    if (acceso && /^[ag]_/.test(k)) {
       const { error: e } = await supabase.rpc('coach_imposta_interruttore', { p_squadra: squadraId, p_chiave: k, p_valore: true })
       if (e) return setStato('Errore: ' + e.message)
       setScelte((s) => ({ ...s, [k]: true }))
