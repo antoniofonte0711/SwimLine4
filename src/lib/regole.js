@@ -52,7 +52,8 @@ export const PERMESSI_SQUADRA = [
     ['a_riepilogo', 'La settimana', true], ['a_calendario', 'Calendario', true],
     ['a_squadra', 'Pagina Compagni', true], ['a_compagni', 'Gare dei compagni', true],
     ['a_punti', 'Punti e premi', true], ['a_calcolatrice', 'Calcolatrice dei tempi', true]]],
-  ['Il genitore può', 'Solo sui figli che lo hanno approvato. Gli allenamenti non li vede mai.', [
+  ['Il genitore può', 'Solo sui figli che lo hanno approvato.', [
+    ['g_allenamento', 'Vedere gli allenamenti del figlio', false],
     ['g_recap', 'Presenza e gare del giorno in Oggi', true], ['g_orgoglio', 'Progressi del figlio in Oggi', true],
     ['g_cuori', 'Mandare cuori e Bravo', true], ['g_avvisi', 'Ricevere avvisi di record e gare', true],
     ['g_riepilogo', 'Pagina Presenze', true], ['g_pagina_gare', 'Pagina Gare', true],
@@ -72,12 +73,16 @@ const base = Object.fromEntries([
 // Con la stagione chiusa nessuno inserisce o cambia dati
 const SCRITTURA = ['c_pubblica', 'c_presenze', 'c_gare', 'c_persone', 'c_punti', 'c_sposta', 'a_tempi', 'a_gare', 'a_fuori_piano']
 
+// Spenti finché qualcuno non li accende: il coach (o l'admin) mette true, l'admin li blocca con false
+export const DA_ACCENDERE = ['g_allenamento']
+export const sceltaCoach = (coach, k) => (DA_ACCENDERE.includes(k) ? coach?.[k] === true : coach?.[k] !== false)
+
 // valori: { funzioni: {...}, notifiche: {...}, squadra: {...}, coach: {...} } come arrivano dal database.
 // squadra = scelte dell'admin, coach = scelte del coach: il coach può solo togliere, mai riaccendere
 export function creaPuo(valori = {}) {
   const v = (k) => {
     if (k.startsWith('n_')) return valori.notifiche?.[k.slice(2)] ?? base[k]
-    if (/^[ag]_/.test(k)) return (valori.squadra?.[k] ?? base[k]) && valori.coach?.[k] !== false
+    if (/^[ag]_/.test(k)) return (valori.squadra?.[k] ?? (DA_ACCENDERE.includes(k) || base[k])) && sceltaCoach(valori.coach, k)
     if (/^[cs]_/.test(k)) return valori.squadra?.[k] ?? base[k]
     return valori.funzioni?.[k] ?? base[k]
   }

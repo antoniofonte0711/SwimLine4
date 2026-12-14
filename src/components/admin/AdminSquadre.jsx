@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../context/AuthContext'
-import { PERMESSI_SQUADRA, ricaricaRegole } from '../../lib/regole'
+import { PERMESSI_SQUADRA, ricaricaRegole, DA_ACCENDERE, sceltaCoach } from '../../lib/regole'
 import GestioneLavori from '../GestioneLavori'
 import { dataLocale } from '../../lib/lavori'
 import { BOTTONE_PIENO, ChipRuolo, Gruppo, Interruttore, Interruttori, Numero, plurale, Salvato, Scheda, Scheletro, Vuoto } from './ui'
@@ -555,8 +555,12 @@ function PersoneSquadra({ dati, membri, squadra, ricarica }) {
 
 function PermessiSquadra({ squadraId, iniziali, coach, ricarica }) {
   const [permessi, setPermessi] = useState(iniziali)
+  const [scelte, setScelte] = useState(coach)
   const [stato, setStato] = useState('')
-  const valore = (k, base) => permessi[k] ?? base
+  // quello che vale davvero: permesso dell'admin e, per atleti e genitori, scelta del coach
+  const valore = (k, base) => (/^[ag]_/.test(k)
+    ? (permessi[k] ?? (DA_ACCENDERE.includes(k) || base)) && sceltaCoach(scelte, k)
+    : permessi[k] ?? base)
 
   async function cambia(k, acceso) {
     const nuovi = { ...permessi, [k]: acceso }
@@ -567,6 +571,12 @@ function PermessiSquadra({ squadraId, iniziali, coach, ricarica }) {
     if (error) {
       setPermessi(permessi)
       return setStato('Errore: ' + error.message)
+    }
+    // accendendo si toglie anche lo spento del coach (o delle squadre nuove)
+    if (acceso && /^[ag]_/.test(k) && !sceltaCoach(scelte, k)) {
+      const { error: e } = await supabase.rpc('coach_imposta_interruttore', { p_squadra: squadraId, p_chiave: k, p_valore: true })
+      if (e) return setStato('Errore: ' + e.message)
+      setScelte((s) => ({ ...s, [k]: true }))
     }
     setStato('Salvato')
     ricaricaRegole()
@@ -580,7 +590,7 @@ function PermessiSquadra({ squadraId, iniziali, coach, ricarica }) {
         <Gruppo key={titolo} titolo={titolo} nota={nota}>
           <Interruttori>
             {voci.map(([k, nome, base]) => (
-              <Interruttore key={k} etichetta={coach[k] === false ? `${nome} (spento dal coach)` : nome} acceso={valore(k, base)} onCambia={(v) => cambia(k, v)} />
+              <Interruttore key={k} etichetta={permessi[k] === false && /^[ag]_/.test(k) ? `${nome} (bloccato per il coach)` : nome} acceso={valore(k, base)} onCambia={(v) => cambia(k, v)} />
             ))}
           </Interruttori>
         </Gruppo>

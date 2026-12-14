@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { creaPuo, percorsoAttivo } from './regole'
+import { PERMESSI_SQUADRA, creaPuo, percorsoAttivo } from './regole'
 
 // i test provano solo le regole: niente database
 vi.mock('./supabaseClient', () => ({ supabase: {} }))
@@ -40,6 +41,26 @@ describe('allenamento nascosto all\'atleta', () => {
     const puo = creaPuo({ coach: { a_allenamento: false } })
     for (const k of ['a_tempi', 'a_vasca', 'a_difficolta']) expect(puo(k)).toBe(false)
     expect(puo('a_fuori_piano')).toBe(true)
+  })
+})
+
+describe('genitore e allenamenti del figlio', () => {
+  it('spento finché coach o admin non lo accendono; false dell\'admin lo blocca', () => {
+    expect(creaPuo({})('g_allenamento')).toBe(false)
+    expect(creaPuo({ coach: { g_allenamento: true } })('g_allenamento')).toBe(true)
+    expect(creaPuo({ squadra: { g_allenamento: false }, coach: { g_allenamento: true } })('g_allenamento')).toBe(false)
+  })
+})
+
+describe('squadre nuove (migrazione 79)', () => {
+  const essenziali = ['c_pubblica', 'c_presenze', 'c_persone', 'c_squadra', 'c_calendario', 'c_gare', 'c_pagina_gare',
+    'a_allenamento', 'a_tempi', 'a_calendario', 'a_pagina_gare', 'g_recap', 'g_riepilogo', 'g_pagina_gare']
+  it('ogni interruttore è essenziale oppure parte spento', () => {
+    const sql = readFileSync(new URL('../../supabase/79_genitore_allenamenti_squadre_essenziali.sql', import.meta.url), 'utf8')
+    const trigger = sql.slice(sql.indexOf('function public.trg_squadra_essenziali'))
+    const spenti = [...trigger.matchAll(/'([cag]_[a-z_]+)'/g)].map((m) => m[1])
+    const tutti = PERMESSI_SQUADRA.flatMap(([, , voci]) => voci.map(([k]) => k)).filter((k) => !k.startsWith('s_'))
+    expect([...spenti, ...essenziali].sort()).toEqual(tutti.sort())
   })
 })
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { PERMESSI_SQUADRA, creaPuo, ricaricaRegole, useRegole } from '../lib/regole'
+import { PERMESSI_SQUADRA, creaPuo, ricaricaRegole, sceltaCoach, useRegole } from '../lib/regole'
 
 // Il coach decide cosa vedono atleti e genitori della sua squadra (migrazione 78).
 // Può solo spegnere: ciò che l'admin ha spento resta spento.
@@ -47,7 +47,7 @@ export default function CosaVedonoGliAltri({ squadra }) {
 
   if (!righe) return errore ? <p className="text-sm text-white bg-red-600 rounded-lg px-3 py-2 mb-3">{errore}</p> : null
   // permesso dall'admin (e dalle funzioni dell'app), senza guardare la scelta del coach
-  const soloAdmin = creaPuo({ squadra: righe.admin })
+  const soloAdmin = creaPuo({ squadra: righe.admin, coach: { g_allenamento: true } })
 
   async function cambia(chiave, acceso) {
     const prima = righe
@@ -77,12 +77,12 @@ export default function CosaVedonoGliAltri({ squadra }) {
   return (
     <div className="bg-white rounded-3xl p-5 shadow-card mb-3">
       <p className="font-bold">Cosa vede la squadra</p>
-      <p className="text-xs text-slate-500 mb-2">Spegni quello che non vuoi mostrare. Vale per tutta la squadra, e solo per le schermate.</p>
+      <p className="text-xs text-slate-500 mb-2">Accendi quello che vuoi mostrare, spegni il resto. Vale per tutta la squadra.</p>
       <Riga nome="Difficoltà dell'allenamento" nota={puo('difficolta') ? 'Il voto da 1 a 10, per tutti.' : 'Spenta dall’amministratore per tutta l’app.'}
         acceso={righe.admin.c_difficolta !== false} bloccato={!puo('difficolta')} onCambia={() => difficolta(righe.admin.c_difficolta === false)} />
       {GRUPPI.map(([prefisso, titolo]) => {
         const voci = VOCI.filter(([k]) => k.startsWith(prefisso))
-        const spente = voci.filter(([k]) => !soloAdmin(k) || righe.coach[k] === false).length
+        const spente = voci.filter(([k]) => !soloAdmin(k) || !sceltaCoach(righe.coach, k)).length
         return (
           <div key={prefisso} className="border-t border-slate-100">
             <button type="button" onClick={() => setAperto(aperto === prefisso ? '' : prefisso)} aria-expanded={aperto === prefisso}
@@ -96,7 +96,7 @@ export default function CosaVedonoGliAltri({ squadra }) {
               return (
                 <Riga key={k} nome={nome} bloccato={admin || senzaPiano}
                   nota={admin ? 'Spento dall’amministratore' : senzaPiano ? 'Serve «Vedere l’allenamento del coach»' : ''}
-                  acceso={righe.coach[k] !== false} onCambia={() => cambia(k, righe.coach[k] === false)} />
+                  acceso={sceltaCoach(righe.coach, k)} onCambia={() => cambia(k, !sceltaCoach(righe.coach, k))} />
               )
             })}
           </div>

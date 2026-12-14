@@ -25,9 +25,9 @@ export default function Calendario() {
   const { isCoach } = useAuth()
   const visto = useAtletaVisto() // il genitore vede presenze e lavori del figlio scelto
   const atletaId = visto.atletaId
-  // il genitore non vede mai gli allenamenti; all'atleta si possono spegnere
+  // il programma del coach: all'atleta si può spegnere, al genitore va acceso
   const { vede } = useRegole()
-  const senzaPiani = visto.genitore || (!isCoach && !vede('allenamento'))
+  const senzaPiani = !isCoach && !vede('allenamento')
   const { squadra } = useMiaSquadra()
   const giorniSquadra = useGiorniSquadra(squadra?.id)
   const oggi = dataLocale()
@@ -185,13 +185,14 @@ export default function Calendario() {
         <motion.div key={scelto} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           <p className="text-sm font-semibold text-slate-500 capitalize mb-2 px-1">{scelto === oggi ? 'Oggi · ' : ''}{formattaGiorno(scelto)}</p>
 
-          {senzaPiani ? (
-            info.stato && (
-              <p className="text-sm font-semibold bg-white rounded-3xl p-5 text-center shadow-card mb-3">
-                {{ presente: 'Presente', assente: 'Assente', non_penale: 'Assenza giustificata' }[info.stato] || info.stato}
-              </p>
-            )
-          ) : info.piano
+          {/* il genitore ha sempre la presenza del figlio, sopra il programma se può vederlo */}
+          {(senzaPiani || visto.genitore) && info.stato && (
+            <p className="text-sm font-semibold bg-white rounded-3xl p-5 text-center shadow-card mb-3">
+              {{ presente: 'Presente', assente: 'Assente', non_penale: 'Assenza giustificata' }[info.stato] || info.stato}
+            </p>
+          )}
+
+          {senzaPiani ? null : info.piano
             ? <>
                 {isCoach && !info.piano.pubblicato && <p className="text-xs font-bold text-amber-700 mb-1 px-1">Bozza, non ancora pubblicata</p>}
                 {isCoach && <AvvisoProgrammato piano={info.piano} />}

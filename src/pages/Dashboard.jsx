@@ -174,16 +174,15 @@ function HomeAtleta() {
       {ruolo !== 'genitore' && vede('gare_oggi') && <ConfermaFin atletaId={user.id} />}
       {ruolo !== 'genitore' && vede('gare_oggi') && <GareOggi atletaId={user.id} giorno={giorno} />}
       {ruolo !== 'genitore' && vede('riscaldamento') && <RiscaldamentoOggi atletaId={user.id} giorno={giorno} />}
-      {/* il genitore non vede mai gli allenamenti (11/12): solo gare e presenze */}
-      {ruolo === 'genitore' || !vede('allenamento') ? <AvvisoNotifiche /> : piano ? (
+      {/* il genitore li vede solo se coach o admin accendono la spunta (spenta in partenza) */}
+      {!vede('allenamento') ? <AvvisoNotifiche /> : piano ? (
         <>
           <EroeAllenamento piano={piano} oggi={giorno === dataLocale()} giorno={giorno} squadra={squadraNome}
             vasca={puoModificare(ruolo) && puo('a_vasca')} registra={registra} onVasca={() => setVasca(true)} />
           {/* compare solo all'admin: ad atleti e genitori la banca dati non lo manda proprio */}
           <AvvisoProgrammato piano={piano} />
-          {piano.pubblicato && vede('condividi') && (
-            <CondividiAllenamento piano={piano} giorno={giorno} atletaId={ruolo === 'genitore' ? null : user.id}
-              testo={ruolo === 'genitore' ? "Condividi l'allenamento" : undefined} />
+          {piano.pubblicato && ruolo !== 'genitore' && vede('condividi') && (
+            <CondividiAllenamento piano={piano} giorno={giorno} atletaId={user.id} />
           )}
           <AvvisoNotifiche />
           <h2 className="font-display text-xl font-extrabold mt-5 mb-2 flex items-baseline justify-between">
@@ -203,7 +202,7 @@ function HomeAtleta() {
           </div>
         </div>
       )}
-      {!piano && ruolo !== 'genitore' && vede('allenamento') && <AvvisoNotifiche />}
+      {!piano && vede('allenamento') && <AvvisoNotifiche />}
       {vasca && piano && vede('allenamento') && <ModalitaVasca righe={piano.righe} onChiudi={() => setVasca(false)} />}
       </div>
 
