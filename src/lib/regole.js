@@ -85,6 +85,8 @@ export function creaPuo(valori = {}) {
     if (SCRITTURA.includes(k) && v('s_sola')) return false
     if (['a_punti', 'c_punti'].includes(k) && !v('punti')) return false
     if (k === 'a_vasca' && !v('vasca')) return false
+    // senza l'allenamento del coach non si scrivono i tempi sotto i suoi lavori, né si vede il resto
+    if (['a_tempi', 'a_vasca', 'a_difficolta'].includes(k) && !v('a_allenamento')) return false
     if (k === 'g_orgoglio' && !v('orgoglio')) return false
     return v(k) !== false
   }

@@ -6,6 +6,10 @@ import { PERMESSI_SQUADRA, creaPuo, ricaricaRegole, useRegole } from '../lib/reg
 // Può solo spegnere: ciò che l'admin ha spento resta spento.
 const GRUPPI = [['a_', 'Cosa vedono gli atleti'], ['g_', 'Cosa vedono i genitori']]
 const VOCI = PERMESSI_SQUADRA.flatMap(([, , voci]) => voci)
+// spente per tutta l'app dall'amministratore
+const DA_APP = { a_punti: 'punti', a_vasca: 'vasca', g_orgoglio: 'orgoglio' }
+// senza «Vedere l'allenamento del coach» non funzionano
+const CON_ALLENAMENTO = ['a_tempi', 'a_vasca', 'a_difficolta']
 const MANCA = 'Manca un aggiornamento del database (migrazione 78): la scelta non è stata salvata.'
 const messaggio = (error) => (/function|schema cache/i.test(error.message) ? MANCA : error.message)
 
@@ -86,10 +90,15 @@ export default function CosaVedonoGliAltri({ squadra }) {
               <span className="font-bold text-blue-600">{titolo}</span>
               <span className="text-xs text-slate-500">{spente ? `${spente} spente` : 'tutto acceso'} {aperto === prefisso ? '▴' : '▾'}</span>
             </button>
-            {aperto === prefisso && voci.map(([k, nome]) => (
-              <Riga key={k} nome={nome} nota={soloAdmin(k) ? '' : 'Spento dall’amministratore'} bloccato={!soloAdmin(k)}
-                acceso={righe.coach[k] !== false} onCambia={() => cambia(k, righe.coach[k] === false)} />
-            ))}
+            {aperto === prefisso && voci.map(([k, nome]) => {
+              const admin = !soloAdmin(k) || (DA_APP[k] && !puo(DA_APP[k]))
+              const senzaPiano = CON_ALLENAMENTO.includes(k) && righe.coach.a_allenamento === false
+              return (
+                <Riga key={k} nome={nome} bloccato={admin || senzaPiano}
+                  nota={admin ? 'Spento dall’amministratore' : senzaPiano ? 'Serve «Vedere l’allenamento del coach»' : ''}
+                  acceso={righe.coach[k] !== false} onCambia={() => cambia(k, righe.coach[k] === false)} />
+              )
+            })}
           </div>
         )
       })}

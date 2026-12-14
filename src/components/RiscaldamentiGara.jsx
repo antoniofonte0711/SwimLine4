@@ -1,3 +1,4 @@
+import { useRegole } from '../lib/regole'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
@@ -266,6 +267,7 @@ export default function RiscaldamentiGara({ atletaId, prossime = [], soloLettura
 
 // Schermata Oggi: il riscaldamento dei giorni di gara (quelli scelti dall'atleta o delle gare del giorno)
 export function RiscaldamentoOggi({ atletaId, giorno }) {
+  const { vede } = useRegole()
   const [gruppi, setGruppi] = useState([])
   useEffect(() => {
     let attivo = true
@@ -283,9 +285,9 @@ export function RiscaldamentoOggi({ atletaId, giorno }) {
     <div key={g.gara} className="mb-1">
       <PianoCard piano={{ titolo: `Riscaldamento · ${g.gara}`, righe: g.attuale.righe || [] }} />
       {g.attuale.note && <p className="text-sm text-slate-600 bg-white rounded-2xl px-4 py-3 mb-2 shadow-card">{g.attuale.note}</p>}
-      <div className="text-right mb-2">
+      {vede('pagina_gare') && <div className="text-right mb-2">
         <Link to="/gare?vista=riscaldamenti" className="cliccabile inline-flex items-center min-h-[44px] px-2 text-sm font-semibold text-blue-600">Modifica il riscaldamento →</Link>
-      </div>
+      </div>}
     </div>
   ))
 }

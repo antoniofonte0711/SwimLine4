@@ -35,6 +35,14 @@ describe('interruttori del pannello', () => {
   })
 })
 
+describe('allenamento nascosto all\'atleta', () => {
+  it('spegne anche tempi, In vasca e difficoltà', () => {
+    const puo = creaPuo({ coach: { a_allenamento: false } })
+    for (const k of ['a_tempi', 'a_vasca', 'a_difficolta']) expect(puo(k)).toBe(false)
+    expect(puo('a_fuori_piano')).toBe(true)
+  })
+})
+
 describe('interruttori del coach', () => {
   it('il coach può spegnere, ma non riaccendere quello che l’admin ha spento', () => {
     const puo = creaPuo({ squadra: { a_record: false }, coach: { a_record: true, a_calendario: false, g_cuori: false } })

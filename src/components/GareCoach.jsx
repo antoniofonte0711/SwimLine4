@@ -197,6 +197,7 @@ export function SchedaRisultato({ g, onSalvato, raggruppata = false }) {
 // Schermata Oggi del coach nei giorni di gara: ogni gara con gli atleti che la nuotano, i loro tempi e i passaggi,
 // tutto modificabile da qui (stessa scheda di Gare › Risultati)
 export function GareGiornoCoach({ squadraId, giorno }) {
+  const { vede } = useRegole()
   const [gare, setGare] = useState([])
   const carica = useCallback(async () => {
     if (!squadraId) return
@@ -232,7 +233,7 @@ export function GareGiornoCoach({ squadraId, giorno }) {
           {righe.map((g) => <SchedaRisultato key={g.id} g={g} raggruppata onSalvato={carica} />)}
         </div>
       ))}
-      <Link to="/gare" className="cliccabile block text-center min-h-[44px] leading-[44px] text-sm font-bold text-blue-600">Modifica data, orario e luogo delle gare →</Link>
+      {vede('pagina_gare') && <Link to="/gare" className="cliccabile block text-center min-h-[44px] leading-[44px] text-sm font-bold text-blue-600">Modifica data, orario e luogo delle gare →</Link>}
     </section>
   )
 }
