@@ -728,6 +728,13 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     setSalvato((f) => { const o = JSON.parse(f); o.categorie = nuove; return JSON.stringify(o) })
   }
 
+  function tornaIndietro() {
+    const altro = extra.length > 0 || fotografia(titolo, righe, vis, categorie, quando) !== salvato
+    if (altro && !window.confirm('Hai cambiato altro oltre alla categoria e non è salvato. Tornare indietro senza salvarlo?')) return
+    if (onChiudi) return onChiudi()
+    navigate('/calendario')
+  }
+
   const modificato = extra.length > 0 || fotografia(titolo, righe, vis, categorie, quando) !== salvato
 
   // Esce dalla modifica scartando ciò che non hai salvato (chiede conferma se c'è qualcosa da perdere)
@@ -1081,6 +1088,10 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         <PeriodoSettimana squadraId={squadra.id} giorno={giorno} />
       </div>
       <CategoriaGiorno scelte={categorie} onCambia={cambiaCategorie} />
+      {/* la categoria si salva da sola: chi vuole solo cambiare quella torna indietro senza pubblicare */}
+      <button type="button" onClick={tornaIndietro} className="cliccabile w-full min-h-[48px] mb-3 text-sm font-bold text-blue-600 bg-white rounded-2xl shadow-card">
+        ← Torna al calendario (la categoria è già salvata)
+      </button>
 
       {righe.length === 0 && (
         <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 mb-2 text-center shadow-card">
