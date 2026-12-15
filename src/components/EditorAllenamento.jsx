@@ -17,6 +17,7 @@ import Difficolta from './Difficolta'
 import { FormLavoro } from './GestioneLavori'
 import { AvvisoProgrammato, QuandoSiVede } from './Programmazione'
 import { leggiOrario } from '../lib/orarioSquadra'
+import PeriodoSettimana from './PeriodoSettimana'
 import { SUBITO, momentoDa, programmato, sceltaCompleta, sceltaDa, statoPiano } from '../lib/programmazione'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
@@ -705,6 +706,27 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     return () => { attivo = false }
   }, [giorno, squadra.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // La categoria del giorno si salva da sola, senza premere Salva (come il periodo della settimana).
+  // Giorno già salvato: cambia solo la categoria. Giorno nuovo: nasce una bozza con la sola categoria.
+  async function cambiaCategorie(nuove) {
+    const prima = categorie
+    setCategorie(nuove)
+    setErrore('')
+    const { error } = stato === 'nuovo'
+      ? await supabase.from('allenamenti_squadra').insert({
+        squadra_id: squadra.id, coach_id: squadra.coach_id || user.id, data: giorno, categorie: nuove, righe: [],
+        visibilita: 'squadra', pubblicato: false, visibile_dal: null,
+      })
+      : await supabase.from('allenamenti_squadra').update({ categorie: nuove }).eq('squadra_id', squadra.id).eq('data', giorno)
+    if (error) {
+      setCategorie(prima)
+      return setErrore('Non sono riuscito a salvare la categoria: ' + error.message)
+    }
+    if (stato === 'nuovo') setStato('bozza')
+    // la categoria è già salvata: non conta come modifica da salvare
+    setSalvato((f) => { const o = JSON.parse(f); o.categorie = nuove; return JSON.stringify(o) })
+  }
+
   const modificato = extra.length > 0 || fotografia(titolo, righe, vis, categorie, quando) !== salvato
 
   // Esce dalla modifica scartando ciò che non hai salvato (chiede conferma se c'è qualcosa da perdere)
@@ -1050,7 +1072,14 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         <button onClick={esci} className="cliccabile shrink-0 min-h-[44px] px-4 rounded-full bg-white text-sm font-bold text-slate-600 shadow-card">Chiudi</button>
       </div>
 
-      <CategoriaGiorno scelte={categorie} onCambia={setCategorie} />
+      <div className="bg-white rounded-3xl p-4 mb-3 shadow-card flex items-center justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <p className="font-display text-lg font-extrabold text-abisso leading-tight">Settimana</p>
+          <p className="text-xs text-slate-500">Carico, scarico o preparazione gara: si salva da solo</p>
+        </div>
+        <PeriodoSettimana squadraId={squadra.id} giorno={giorno} />
+      </div>
+      <CategoriaGiorno scelte={categorie} onCambia={cambiaCategorie} />
 
       {righe.length === 0 && (
         <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 mb-2 text-center shadow-card">

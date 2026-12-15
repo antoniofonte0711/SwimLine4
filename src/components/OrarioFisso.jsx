@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
+import { dataLocale } from '../lib/lavori'
 import { ORA_PRIMA, ORA_STESSO, SUBITO, orarioTesto, orarioValido } from '../lib/programmazione'
 import { applicaOrario, daAggiornare, giaVisibili, leggiOrario, salvaOrario } from '../lib/orarioSquadra'
 
 const SCELTE = [['subito', 'Nessuno'], ['stesso', 'Il giorno stesso'], ['prima', 'La sera prima']]
 
 // Calendario, solo coach: l'orario in cui atleti e genitori vedono ogni allenamento
-export default function OrarioFisso({ squadra, onApplicato }) {
+export default function OrarioFisso({ squadra, giorno, onApplicato }) {
+  const [dal, setDal] = useState(() => giorno || dataLocale())
+  useEffect(() => { if (giorno) setDal(giorno) }, [giorno])
   const [orario, setOrario] = useState(SUBITO)
   const [bozza, setBozza] = useState(null) // la scelta mentre si modifica
   const [errore, setErrore] = useState('')
@@ -31,11 +34,12 @@ export default function OrarioFisso({ squadra, onApplicato }) {
     setOrario(bozza)
     let messaggio = bozza.modo === 'subito' ? 'Orario fisso tolto.' : 'Salvato: vale per gli allenamenti che scrivi da ora.'
     if (bozza.modo !== 'subito') {
-      const lista = await daAggiornare(squadra.id, bozza)
+      const lista = await daAggiornare(squadra.id, bozza, dal)
       const visibili = giaVisibili(lista)
       const quanti = lista.length === 1 ? 'all\'allenamento già scritto' : `ai ${lista.length} allenamenti già scritti`
+      const dalTesto = new Date(dal + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
       const nota = visibili ? `\n\nAttenzione: ${visibili === 1 ? '1 la squadra lo vede già e si nasconderà' : `${visibili} la squadra li vede già e si nasconderanno`} fino a quell'ora.` : ''
-      if (lista.length && window.confirm(`Applico l'orario anche ${quanti} per i prossimi giorni?${nota}`)) {
+      if (lista.length && window.confirm(`Applico l'orario anche ${quanti}, dal ${dalTesto} in poi?${nota}`)) {
         const e2 = await applicaOrario(lista)
         if (e2) setErrore('Orario salvato, ma non sono riuscito ad applicarlo a tutti: ' + e2)
         else messaggio = `Salvato e applicato anche ${quanti}.`
@@ -74,6 +78,12 @@ export default function OrarioFisso({ squadra, onApplicato }) {
           {bozza.modo !== 'subito' && (
             <label className="block mt-2 text-xs font-semibold text-slate-500">Ora
               <input type="time" value={bozza.ora} onChange={(e) => setBozza({ ...bozza, ora: e.target.value })}
+                className="block w-full min-w-0 min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white" />
+            </label>
+          )}
+          {bozza.modo !== 'subito' && (
+            <label className="block mt-2 text-xs font-semibold text-slate-500">Vale dal giorno (anche per gli allenamenti già scritti, da lì in poi)
+              <input type="date" value={dal} min={dataLocale()} onChange={(e) => e.target.value && setDal(e.target.value)}
                 className="block w-full min-w-0 min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white" />
             </label>
           )}
