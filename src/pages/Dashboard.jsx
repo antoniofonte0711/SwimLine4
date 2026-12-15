@@ -22,7 +22,6 @@ import AttesaCoach from '../components/AttesaCoach'
 import { RichiesteCoach } from '../components/AllenatoriSquadra'
 import { useRegole } from '../lib/regole'
 import { useGiorniInseriti } from '../lib/inseriti'
-import CalendarioCoach from '../components/CalendarioCoach'
 import { RecapOggi, RecapOggiFiglio } from '../components/RecapAtleta'
 import GenitoriAtleta from '../components/GenitoriAtleta'
 import Icona from '../components/Icona'
@@ -477,7 +476,6 @@ function HomeCoach() {
             <ProposteFuoriPiano squadra={squadra} />
             <GareFinDelGiorno squadra={squadra} giorno={giorno} />
             <GareSquadraDelGiorno squadra={squadra} giorno={giorno} />
-            <CalendarioCoach squadra={squadra} giorno={giorno} voti={settimana.voti} onGiorno={cambiaGiorno} />
             <OggiCoach key={giorno + avviso} squadra={squadra} giorno={giorno} settimana={settimana} avviso={avviso}
               onScrivi={() => { setAvviso(''); setScrivi(true); window.scrollTo(0, 0) }}
               onSpostato={(g, msg) => { setGiorno(g); setAvviso(msg); window.scrollTo(0, 0) }} />

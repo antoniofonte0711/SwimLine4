@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 import PianoCard from '../components/PianoCard'
 import { coloreLavoro, dataLocale, formattaGiorno } from '../lib/lavori'
+import { metriPiano } from '../lib/pianoSquadra'
 import { useMiaSquadra } from '../lib/pianoSquadra'
 import SceltaFiglio, { useAtletaVisto } from '../components/SceltaFiglio'
 import GiorniAllenamento from '../components/GiorniAllenamento'
@@ -22,6 +23,23 @@ const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Lug
 const INTEST = [['L', 1], ['M', 2], ['M', 3], ['G', 4], ['V', 5], ['S', 6], ['D', 0]]
 const COLORE_INTEST = { si: 'text-blue-600 font-bold', avolte: 'text-sky-500 font-semibold', no: 'text-slate-400' }
 const PRES = { presente: 'bg-green-500', assente: 'bg-red-500', non_penale: 'bg-amber-400' }
+
+// Cosa scrivere sotto il periodo, per un giorno: categorie (o "Allenamento" con i km), poi le gare
+function vociGiorno(x, senzaPiani) {
+  if (!x) return []
+  const v = []
+  const bozza = x.piano && !x.piano.pubblicato ? ' border border-dashed border-slate-400' : ''
+  if (x.piano && !senzaPiani) {
+    const cat = Array.isArray(x.piano.categorie) ? x.piano.categorie : []
+    if (cat.length) cat.forEach((c) => v.push({ testo: c, classe: coloreLavoro(c) + bozza }))
+    if (x.piano.righe?.length) {
+      const km = (metriPiano(x.piano.righe) / 1000).toFixed(1).replace('.', ',')
+      v.push({ testo: cat.length ? `${km} km` : `Allenam. ${km} km`, classe: 'bg-slate-100 text-slate-700' + bozza })
+    }
+  }
+  x.gare.slice(0, 1).forEach((g) => v.push({ testo: `🏆 ${g.nome_gara || 'Gara'}`, classe: 'bg-amber-100 text-amber-800' }))
+  return v
+}
 
 // Calendario: allenamenti e gare del mese. Il coach vede anche quanti atleti c'erano (es. 12/15).
 export default function Calendario() {
@@ -126,7 +144,7 @@ export default function Calendario() {
   }, {}))
 
   return (
-    <AppShell titolo="Calendario" attiva="funzioni" indietro="/funzioni">
+    <AppShell titolo="Calendario" attiva={isCoach ? 'calendario' : 'funzioni'} indietro={isCoach ? undefined : '/funzioni'}>
       <SceltaFiglio visto={visto} cosa="le sue presenze" />
       <div className="bg-white rounded-3xl p-4 mb-3 shadow-card">
         <div className="flex items-center justify-between mb-3">
@@ -138,38 +156,40 @@ export default function Calendario() {
           <button onClick={() => vaiMese(1)} aria-label="Mese successivo" className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 text-xl font-bold active:scale-90 transition">›</button>
         </div>
 
-        <div className="grid grid-cols-7 text-center text-xs text-slate-500 mb-1">
+        <div className="grid grid-cols-7 text-center text-[11px] sm:text-xs text-slate-500 mb-1">
           {/* blu = giorno di allenamento fisso, azzurro = a volte, grigio = riposo */}
           {INTEST.map(([l, n]) => <span key={n} className={squadra && !senzaPiani ? COLORE_INTEST[giorniSquadra[n] || 'no'] : ''}>{l}</span>)}
         </div>
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {celle.map((g, i) => {
             if (!g) return <span key={i} />
             const d = iso(g)
             const x = perGiorno[d]
             const sel = d === scelto
+            const per = periodoDi(periodi, d)
+            const voci = vociGiorno(x, senzaPiani)
             return (
-              <button key={d} onClick={() => setScelto(d)}
-                className={`aspect-square rounded-2xl flex flex-col items-center justify-center gap-0.5 text-sm transition active:scale-90 ${
-                  sel ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : d === oggi ? 'bg-blue-50 text-blue-700 font-bold ring-2 ring-blue-300' : 'text-gray-700'
-                }`}>
-                <span className="font-semibold">{g}</span>
-                {periodoDi(periodi, d) && (
-                  <span className={`text-[9px] leading-none font-extrabold px-1 rounded ${sel ? 'bg-white/90 text-blue-700' : PERIODI[periodoDi(periodi, d)].colore}`}>{periodoDi(periodi, d)}</span>
-                )}
-                {isCoach && nAtleti > 0 && x && (x.presenti > 0 || x.piano) ? (
-                  // coach: il conteggio presenti prende il posto del pallino (che lo copriva)
-                  <span className={`flex items-center gap-0.5 text-[9px] leading-none font-bold ${sel ? 'text-blue-100' : 'text-blue-600'}`}>
-                    {x.presenti}/{nAtleti}
-                    {x.gare.length > 0 && <span>🏆</span>}
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-0.5 h-2.5">
-                    {x?.piano && <span className={`w-1.5 h-1.5 rounded-full ${sel ? 'bg-white' : 'bg-blue-500'}`} />}
-                    {x?.gare.length > 0 && <span className="text-[9px] leading-none">🏆</span>}
-                    {!isCoach && x?.stato && <span className={`w-1.5 h-1.5 rounded-full ${PRES[x.stato]}`} />}
-                  </span>
-                )}
+              <button key={d} onClick={() => setScelto(d)} aria-pressed={sel}
+                aria-label={`${g} ${MESI[mese]}${per ? `, ${PERIODI[per].nome}` : ''}${x?.piano ? ', con allenamento' : ''}${x?.gare.length ? ', con gara' : ''}`}
+                className={`flex flex-col items-stretch gap-1 rounded-xl p-1 sm:p-1.5 text-left min-h-[78px] sm:min-h-[108px] lg:min-h-[124px] border transition active:scale-[0.97] ${
+                  sel ? 'border-blue-600 bg-blue-50 shadow-md shadow-blue-100' : 'border-slate-100 bg-white hover:bg-slate-50'}`}>
+                <span className="flex items-center justify-between gap-1">
+                  <span className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold ${d === oggi ? 'bg-blue-600 text-white' : 'text-slate-700'}`}>{g}</span>
+                  {isCoach && nAtleti > 0 && x?.presenti > 0 && (
+                    <span className="text-[9px] sm:text-[10px] font-bold text-blue-600">{x.presenti}/{nAtleti}</span>
+                  )}
+                  {!isCoach && x?.stato && <span className={`w-2 h-2 rounded-full ${PRES[x.stato]}`} />}
+                </span>
+                {/* sopra: il periodo, come promemoria; sotto: il lavoro del giorno */}
+                {per
+                  ? <span className={`block rounded-md px-1 py-0.5 text-[10px] sm:text-[11px] leading-tight font-extrabold truncate ${PERIODI[per].colore}`}>
+                      <span className="sm:hidden">{per}</span><span className="hidden sm:inline">{PERIODI[per].nome}</span>
+                    </span>
+                  : <span className="block h-[18px]" aria-hidden="true" />}
+                {voci.slice(0, 3).map((v, k) => (
+                  <span key={k} className={`block rounded-md px-1 py-0.5 text-[9px] sm:text-[11px] leading-tight font-bold truncate ${v.classe} ${k > 1 ? 'hidden sm:block' : k > 0 ? 'hidden min-[380px]:block' : ''}`}>{v.testo}</span>
+                ))}
+                {voci.length > 2 && <span className="text-[9px] font-bold text-slate-400 px-1 sm:hidden">+{voci.length - 2}</span>}
               </button>
             )
           })}
@@ -178,7 +198,7 @@ export default function Calendario() {
           <p className="text-xs text-slate-500 mt-3">{Object.values(PERIODI).map((x) => `${x.sigla} = ${x.nome.toLowerCase()}`).join(' · ')}</p>
         )}
         {isCoach ? (
-          <p className="text-xs text-slate-500 mt-3">12/15 = allenamento, presenti su atleti · 🏆 gara</p>
+          <p className="text-xs text-slate-500 mt-3">In alto il periodo, sotto il lavoro del giorno · 12/15 = presenti su atleti · 🏆 gara · tratteggiato = bozza</p>
         ) : (
           <ul className="text-xs text-slate-500 mt-3 flex flex-wrap gap-x-3 gap-y-1.5" aria-label="Legenda">
             {!senzaPiani && <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />allenamento</li>}

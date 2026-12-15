@@ -25,6 +25,7 @@ const VOCI = [
 ]
 // Il coach ha in basso le tre cose di ogni giorno; il resto sta in Altro
 const VOCI_COACH = [
+  ['calendario', '/calendario', 'calendario', 'Calendario'],
   ['home', '/dashboard', 'onde', 'Oggi'],
   ['presenze', '/presenze', 'spunta', 'Presenze'],
   ['atleti', '/squadra', 'gruppo', 'Atleti'],
@@ -50,7 +51,7 @@ const VOCI_GENITORE = [
 const SIGLE = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB']
 
 // Struttura comune di tutte le schermate (layout Limpida): testata chiara, striscia dei giorni e menu in basso.
-// attiva: 'home' | 'riepilogo' | 'funzioni' | 'profilo' (coach anche 'presenze' | 'atleti'; atleta 'tempi' | 'gare')
+// attiva: 'home' | 'calendario' (coach) | 'riepilogo' | 'funzioni' | 'profilo' (coach anche 'presenze' | 'atleti'; atleta 'tempi' | 'gare')
 // indietro: percorso di riserva del tasto "Indietro" (facoltativo)
 // giorno + onGiorno: se presenti, mostrano la striscia dei giorni
 // squadraEtichette: id squadra (solo coach): nella striscia e nel mese compaiono categoria e "Gara"
