@@ -36,6 +36,7 @@ const GRUPPI_COACH = [
     ['/riepilogo', 'onde', 'La settimana', 'Km, presenze e allenamenti degli ultimi giorni'],
     ['/gare', 'coppa', 'Gare', 'Gare in programma, iscritti e risultati'],
     ['/calendario', 'calendario', 'Calendario', 'Il mese intero: allenamenti, gare e presenze'],
+    ['/risultati?squadra=1', 'cronometro', 'Risultati degli allenamenti', 'Tutti i tempi della squadra, lavoro per lavoro'],
   ]],
   ['Come migliorano gli atleti', [
     ['/progressi', 'grafico', 'Progressi', 'Il grafico dei tempi di ogni atleta'],

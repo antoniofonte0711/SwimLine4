@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import AppShell from '../components/AppShell'
 import RisultatiAtleta from '../components/RisultatiAtleta'
+import RisultatiSquadra from '../components/RisultatiSquadra'
 import SelettoreData from '../components/SelettoreData'
 import { SenzaSquadra } from '../components/PianoCard'
 import { dataLocale } from '../lib/lavori'
@@ -27,7 +28,7 @@ export default function RisultatiAllenamento() {
       .then(({ data }) => {
         const ord = ordinaPersone(data)
         setAtleti(ord)
-        setAtleta((a) => a || ord[0]?.id || '')
+        setAtleta((a) => a || (params.get('squadra') ? 'tutta-la-squadra' : ord[0]?.id || ''))
       })
   }, [squadra?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -46,10 +47,11 @@ export default function RisultatiAllenamento() {
   const haPresenze = atleti.some((a) => segnati.has(a.id))
   const presenti = new Set(presenze.filter((x) => x.stato === 'presente').map((x) => x.atleta_id))
   const visibili = haPresenze ? atleti.filter((a) => presenti.has(a.id)) : atleti
-  const scelto = visibili.some((a) => a.id === atleta) ? atleta : visibili[0]?.id || ''
+  const TUTTI = 'tutta-la-squadra'
+  const scelto = atleta === TUTTI ? TUTTI : visibili.some((a) => a.id === atleta) ? atleta : visibili[0]?.id || ''
 
   return (
-    <AppShell titolo="Risultati" attiva="funzioni" indietro={`/allenamenti?data=${giorno}`}>
+    <AppShell titolo="Risultati" attiva="funzioni" indietro={params.get('squadra') ? '/funzioni' : `/allenamenti?data=${giorno}`}>
       {!pronto ? <p className="text-center text-slate-500 py-8">Carico…</p>
         : !squadra ? <SenzaSquadra />
         : (
@@ -58,12 +60,14 @@ export default function RisultatiAllenamento() {
               <SelettoreData etichetta="Data dell'allenamento" valore={giorno} onChange={setGiorno} />
               <label className="block text-xs text-slate-500 mt-3 mb-1">Atleta</label>
               <select value={scelto} onChange={(e) => setAtleta(e.target.value)} className={CAMPO}>
-                {visibili.length === 0 && <option value="">{atleti.length ? 'Nessun atleta presente' : 'Nessun atleta nella squadra'}</option>}
+                <option value={TUTTI}>Tutta la squadra (elenco di tutti)</option>
+                {visibili.length === 0 && <option value="" disabled>{atleti.length ? 'Nessun atleta presente' : 'Nessun atleta nella squadra'}</option>}
                 {visibili.map((a) => <option key={a.id} value={a.id}>{a.nome} {a.cognome}</option>)}
               </select>
             </div>
             {haPresenze && <p className="text-xs text-slate-500 mb-2 px-1">Si vedono solo i presenti ({visibili.length} su {atleti.length}).</p>}
-            {scelto && <RisultatiAtleta key={scelto + giorno} piano={piano} atletaId={scelto} giorno={giorno} />}
+            {scelto === TUTTI && <RisultatiSquadra key={giorno} piano={piano} atleti={visibili} giorno={giorno} />}
+            {scelto && scelto !== TUTTI && <RisultatiAtleta key={scelto + giorno} piano={piano} atletaId={scelto} giorno={giorno} />}
           </>
         )}
     </AppShell>
