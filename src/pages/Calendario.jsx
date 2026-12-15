@@ -14,6 +14,9 @@ import GiorniAllenamento from '../components/GiorniAllenamento'
 import { useGiorniSquadra } from '../lib/giorni'
 import { AvvisoProgrammato } from '../components/Programmazione'
 import OrarioFisso from '../components/OrarioFisso'
+import { useGiorniInseriti } from '../lib/inseriti'
+import PeriodiCoach from '../components/PeriodiCoach'
+import { PERIODI, periodoDi, usePeriodiSquadra } from '../lib/periodi'
 
 const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre']
 const INTEST = [['L', 1], ['M', 2], ['M', 3], ['G', 4], ['V', 5], ['S', 6], ['D', 0]]
@@ -22,7 +25,7 @@ const PRES = { presente: 'bg-green-500', assente: 'bg-red-500', non_penale: 'bg-
 
 // Calendario: allenamenti e gare del mese. Il coach vede anche quanti atleti c'erano (es. 12/15).
 export default function Calendario() {
-  const { isCoach } = useAuth()
+  const { isCoach, adminReale } = useAuth()
   const visto = useAtletaVisto() // il genitore vede presenze e lavori del figlio scelto
   const atletaId = visto.atletaId
   // il programma del coach: all'atleta si può spegnere, al genitore va acceso
@@ -30,6 +33,7 @@ export default function Calendario() {
   const senzaPiani = !isCoach && !vede('allenamento')
   const { squadra } = useMiaSquadra()
   const giorniSquadra = useGiorniSquadra(squadra?.id)
+  const periodi = usePeriodiSquadra(squadra?.id)
   const oggi = dataLocale()
   const base = new Date()
   const [anno, setAnno] = useState(base.getFullYear())
@@ -113,6 +117,8 @@ export default function Calendario() {
   const iso = (g) => dataLocale(new Date(anno, mese, g, 12))
 
   const info = perGiorno[scelto] || { piano: null, gare: [], presenti: 0 }
+  // l'admin non vede gli allenamenti nascosti della sua squadra: sa solo se il coach lo ha già inserito
+  const inseritoNascosto = useGiorniInseriti(squadra?.id, scelto, scelto, adminReale && !info.piano).includes(scelto)
   const gareGiorno = Object.values(info.gare.reduce((acc, g) => {
     const k = g.nome_gara || 'Gara'
     ;(acc[k] ||= { nome: k, atleti: new Set() }).atleti.add(g.atleta_id)
@@ -148,6 +154,9 @@ export default function Calendario() {
                   sel ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : d === oggi ? 'bg-blue-50 text-blue-700 font-bold ring-2 ring-blue-300' : 'text-gray-700'
                 }`}>
                 <span className="font-semibold">{g}</span>
+                {periodoDi(periodi, d) && (
+                  <span className={`text-[9px] leading-none font-extrabold px-1 rounded ${sel ? 'bg-white/90 text-blue-700' : PERIODI[periodoDi(periodi, d)].colore}`}>{periodoDi(periodi, d)}</span>
+                )}
                 {isCoach && nAtleti > 0 && x && (x.presenti > 0 || x.piano) ? (
                   // coach: il conteggio presenti prende il posto del pallino (che lo copriva)
                   <span className={`flex items-center gap-0.5 text-[9px] leading-none font-bold ${sel ? 'text-blue-100' : 'text-blue-600'}`}>
@@ -165,6 +174,9 @@ export default function Calendario() {
             )
           })}
         </div>
+        {periodi.length > 0 && (
+          <p className="text-xs text-slate-500 mt-3">{Object.values(PERIODI).map((x) => `${x.sigla} = ${x.nome.toLowerCase()}`).join(' · ')}</p>
+        )}
         {isCoach ? (
           <p className="text-xs text-slate-500 mt-3">12/15 = allenamento, presenti su atleti · 🏆 gara</p>
         ) : (
@@ -178,6 +190,7 @@ export default function Calendario() {
         )}
       </div>
 
+      {isCoach && squadra && <PeriodiCoach squadra={squadra} giorno={scelto} />}
       {isCoach && squadra && <GiorniAllenamento squadra={squadra} giorni={giorniSquadra} />}
       {isCoach && squadra && <OrarioFisso squadra={squadra} onApplicato={() => setGiro((g) => g + 1)} />}
 
@@ -192,13 +205,25 @@ export default function Calendario() {
             </p>
           )}
 
-          {senzaPiani ? null : info.piano
+          {senzaPiani ? null : info.piano && !info.piano.righe?.length
+            ? (
+              <div className="bg-white rounded-3xl p-5 text-center shadow-card mb-3">
+                {isCoach && !info.piano.pubblicato && <p className="text-xs font-bold text-amber-700 mb-1">Bozza, non ancora pubblicata</p>}
+                <p className="text-sm text-slate-500 mb-2">Giorno segnato nel calendario, senza allenamento scritto.</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {(info.piano.categorie || []).map((s) => <span key={s} className={`text-xs font-bold px-3 py-1.5 rounded-full ${coloreLavoro(s)}`}>{s}</span>)}
+                </div>
+              </div>
+            )
+            : info.piano
             ? <>
                 {isCoach && !info.piano.pubblicato && <p className="text-xs font-bold text-amber-700 mb-1 px-1">Bozza, non ancora pubblicata</p>}
                 {isCoach && <AvvisoProgrammato piano={info.piano} />}
                 <PianoCard piano={info.piano} />
               </>
-            : <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 text-center shadow-card mb-3">Nessun allenamento in questo giorno.</p>}
+            : <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 text-center shadow-card mb-3">
+                {inseritoNascosto ? "Il coach ha già inserito l'allenamento: lo vedrai quando lo pubblica." : 'Nessun allenamento in questo giorno.'}
+              </p>}
 
           {isCoach && (
             <div className="flex gap-2 mb-3">

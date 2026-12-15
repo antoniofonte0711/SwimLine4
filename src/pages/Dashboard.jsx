@@ -21,6 +21,8 @@ import { GareSquadraDelGiorno } from '../components/GareSquadra'
 import AttesaCoach from '../components/AttesaCoach'
 import { RichiesteCoach } from '../components/AllenatoriSquadra'
 import { useRegole } from '../lib/regole'
+import { useGiorniInseriti } from '../lib/inseriti'
+import CalendarioCoach from '../components/CalendarioCoach'
 import { RecapOggi, RecapOggiFiglio } from '../components/RecapAtleta'
 import GenitoriAtleta from '../components/GenitoriAtleta'
 import Icona from '../components/Icona'
@@ -121,6 +123,8 @@ function HomeAtleta() {
   const settimana = useSettimanaSquadra(profile?.squadra_id, giorno, user.id)
   const { puo, vede } = useRegole()
   const registra = puoModificare(ruolo) && puo('a_tempi')
+  // l'admin non vede gli allenamenti nascosti della sua squadra: sa solo se il coach lo ha già inserito
+  const inseritoNascosto = useGiorniInseriti(profile?.squadra_id, giorno, giorno, adminReale && !piano).includes(giorno)
   // sabato e domenica al posto della riga "Questa settimana" c'è il riepilogo completo
   const fineSettimana = [0, 6].includes(new Date(giorno + 'T12:00:00').getDay()) && giorno <= dataLocale()
 
@@ -133,7 +137,7 @@ function HomeAtleta() {
       return
     }
     supabase.from('allenamenti_squadra').select('*').eq('data', giorno).eq('squadra_id', profile.squadra_id).limit(1)
-      .then(({ data }) => { if (attivo) setPiano(data?.[0] || null) })
+      .then(({ data }) => { if (attivo) setPiano(data?.[0]?.righe?.length ? data[0] : null) }) // solo categoria nel calendario = niente da mostrare
     return () => { attivo = false }
   }, [giorno, profile?.squadra_id])
 
@@ -198,7 +202,9 @@ function HomeAtleta() {
           </span>
           <div>
             <p className="font-display text-xl font-extrabold text-abisso mb-1">Nessun allenamento</p>
-            <p className="text-sm">Il coach non ha scritto alcun allenamento {giorno === dataLocale() ? 'nella giornata di oggi' : 'in questo giorno'}. Appena lo pubblica, lo trovi qui.</p>
+            {inseritoNascosto
+              ? <p className="text-sm">Il coach ha già inserito l'allenamento {giorno === dataLocale() ? 'di oggi' : 'di questo giorno'}: lo vedrai quando lo pubblica.</p>
+              : <p className="text-sm">Il coach non ha scritto alcun allenamento {giorno === dataLocale() ? 'nella giornata di oggi' : 'in questo giorno'}. Appena lo pubblica, lo trovi qui.</p>}
           </div>
         </div>
       )}
@@ -468,6 +474,7 @@ function HomeCoach() {
             <ProposteFuoriPiano squadra={squadra} />
             <GareFinDelGiorno squadra={squadra} giorno={giorno} />
             <GareSquadraDelGiorno squadra={squadra} giorno={giorno} />
+            <CalendarioCoach squadra={squadra} giorno={giorno} voti={settimana.voti} onGiorno={cambiaGiorno} />
             <OggiCoach key={giorno + avviso} squadra={squadra} giorno={giorno} settimana={settimana} avviso={avviso}
               onScrivi={() => { setAvviso(''); setScrivi(true); window.scrollTo(0, 0) }}
               onSpostato={(g, msg) => { setGiorno(g); setAvviso(msg); window.scrollTo(0, 0) }} />

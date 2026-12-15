@@ -605,8 +605,14 @@ function CategoriaGiorno({ scelte, onCambia }) {
   const [apri, setApri] = useState(false)
   const libere = lavoriDaScegliere({ coach: true }).filter((s) => !scelte.includes(s))
   return (
-    <div className="mt-3 border-t border-slate-100 pt-3">
-      <p className="text-sm font-bold mb-2">Categoria del giorno</p>
+    <div className="bg-white rounded-3xl p-4 mb-3 shadow-card">
+      <div className="flex items-start gap-3 mb-3">
+        <span aria-hidden="true" className="shrink-0 w-11 h-11 rounded-2xl bg-blue-50 flex items-center justify-center text-2xl">📅</span>
+        <div className="min-w-0">
+          <p className="font-display text-lg font-extrabold text-abisso leading-tight">Categoria del giorno</p>
+          <p className="text-xs text-slate-500">Compare nel calendario. Non serve scrivere l'allenamento: puoi segnare solo la categoria.</p>
+        </div>
+      </div>
       <div className="flex flex-wrap gap-2">
         {scelte.map((s) => (
           <button key={s} type="button" onClick={() => onCambia(scelte.filter((x) => x !== s))} aria-label={`Togli la categoria ${s}`}
@@ -789,7 +795,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
   }
   // Un lavoro nuovo in fondo: si apre subito il pannello per compilarlo
   const aggiungiLavoro = () => {
-    const nuova = nuovaRiga()
+    const nuova = nuovaRiga({ ripetizioni: '', distanza: '' }) // parte vuota: il coach scrive lui ripetizioni e metri
     setRighe([...righe, nuova])
     setAperto(nuova._id)
   }
@@ -843,7 +849,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
   async function salva(pubblica, confermato = false) {
     setErrore('')
     setOk('')
-    if (!righe.length) return setErrore('Aggiungi almeno un lavoro.')
+    if (!righe.length && !categorie.length) return setErrore('Aggiungi almeno un lavoro, oppure scegli una categoria per il calendario.')
     if (vis === 'squadra' && !sceltaCompleta(quando)) return setErrore('Quando lo vedono atleti e genitori: scrivi giorno e ora, oppure scegli "Subito".')
     const storta = righe.findIndex((r) => !(Number(r.distanza) >= 25))
     if (storta >= 0) {
@@ -1044,9 +1050,12 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         <button onClick={esci} className="cliccabile shrink-0 min-h-[44px] px-4 rounded-full bg-white text-sm font-bold text-slate-600 shadow-card">Chiudi</button>
       </div>
 
+      <CategoriaGiorno scelte={categorie} onCambia={setCategorie} />
+
       {righe.length === 0 && (
         <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 mb-2 text-center shadow-card">
           Ancora nessun lavoro. Tocca "Aggiungi lavoro" e scegli ripetizioni, distanza, tipo e stile.
+          {' '}Se vuoi solo segnare il giorno nel calendario, ti basta la categoria qui sopra.
         </p>
       )}
       <Reorder.Group as="div" axis="y" values={chiavi} onReorder={riordina}>
@@ -1082,7 +1091,6 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
           </button>
         </div>
         {righe.length > 0 && <div className="mt-2"><Difficolta righe={righeSalvate(righe)} /></div>}
-        <CategoriaGiorno scelte={categorie} onCambia={setCategorie} />
         {vis === 'squadra' && <QuandoSiVede scelta={quando} onCambia={setQuando} giorno={giorno} copie={extra.length} fisso={orarioFisso} />}
         {!opzioni && (
           <p className="text-xs text-slate-500 mt-2">
