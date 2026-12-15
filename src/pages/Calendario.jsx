@@ -69,6 +69,12 @@ export default function Calendario() {
   const [miei, setMiei] = useState([]) // lavori fatti dall'atleta nel giorno scelto
   const [giro, setGiro] = useState(0)  // si rilegge dopo aver cambiato l'orario di pubblicazione
 
+  useEffect(() => {
+    const su = () => setGiro((g) => g + 1)
+    window.addEventListener('allenamenti-cambiati', su)
+    return () => window.removeEventListener('allenamenti-cambiati', su)
+  }, [])
+
   const da = dataLocale(new Date(anno, mese, 1, 12))
   const a = dataLocale(new Date(anno, mese + 1, 0, 12))
 
@@ -141,9 +147,11 @@ export default function Calendario() {
   const settimane = []
   for (let k = 0; k < celle.length; k += 7) settimane.push([...celle.slice(k, k + 7), ...Array(Math.max(0, k + 7 - celle.length)).fill(null)])
 
+  // l'admin non vede gli allenamenti nascosti della sua squadra, ma deve vedere in ogni casella se il coach ne ha messo uno
+  const inseritiMese = useGiorniInseriti(squadra?.id, da, a, adminReale && !senzaPiani && giro >= 0)
   const info = perGiorno[scelto] || { piano: null, gare: [], presenti: 0 }
   // l'admin non vede gli allenamenti nascosti della sua squadra: sa solo se il coach lo ha già inserito
-  const inseritoNascosto = useGiorniInseriti(squadra?.id, scelto, scelto, adminReale && !info.piano).includes(scelto)
+  const inseritoNascosto = !info.piano && inseritiMese.includes(scelto)
   const gareGiorno = Object.values(info.gare.reduce((acc, g) => {
     const k = g.nome_gara || 'Gara'
     ;(acc[k] ||= { nome: k, atleti: new Set() }).atleti.add(g.atleta_id)
@@ -189,6 +197,7 @@ export default function Calendario() {
                     const sel = d === scelto
                     const per = periodoDi(periodi, d)
                     const voci = vociGiorno(x, senzaPiani)
+            if (!x?.piano && inseritiMese.includes(d)) voci.unshift({ testo: 'Coach: inserito', classe: 'bg-slate-100 text-slate-600 border border-dashed border-slate-400' })
                     return (
                       <div key={d} className="relative">
                         <button onClick={() => setScelto(d)} aria-pressed={sel}

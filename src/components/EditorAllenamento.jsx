@@ -702,7 +702,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     setExtra([])
     setAperto(null)
     setModifica(true)
-    carica().then((data) => { if (attivo) setModifica(!!onChiudi || !data?.pubblicato) })
+    carica().then(() => { if (attivo) setModifica(true) })
     return () => { attivo = false }
   }, [giorno, squadra.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -723,6 +723,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
       return setErrore('Non sono riuscito a salvare la categoria: ' + error.message)
     }
     if (stato === 'nuovo') setStato('bozza')
+    window.dispatchEvent(new Event('allenamenti-cambiati'))
     // la categoria è già salvata: non conta come modifica da salvare
     setSalvato((f) => { const o = JSON.parse(f); o.categorie = nuove; return JSON.stringify(o) })
   }
@@ -871,7 +872,6 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
   async function salva(pubblica, confermato = false) {
     setErrore('')
     setOk('')
-    if (!righe.length && !categorie.length) return setErrore('Aggiungi almeno un lavoro, oppure scegli una categoria per il calendario.')
     if (vis === 'squadra' && !sceltaCompleta(quando)) return setErrore('Quando lo vedono atleti e genitori: scrivi giorno e ora, oppure scegli "Subito".')
     const storta = righe.findIndex((r) => !(Number(r.distanza) >= 25))
     if (storta >= 0) {
@@ -996,7 +996,8 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
     setStato(pubblica ? 'pubblicato' : 'bozza')
     setRighe(ordinate)
     setSalvato(fotografia(titolo, ordinate, vis, categorie, quando))
-    setModifica(!pubblica)
+    setModifica(true)
+    window.dispatchEvent(new Event('allenamenti-cambiati'))
     setExtra([])
     setOk(messaggio)
   }
