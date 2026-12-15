@@ -295,6 +295,9 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   const [mostrato, setMostrato] = useState(false)    // "Fallo vedere adesso": il messaggio "programmato" non vale più
   useEffect(() => { setMostrato(false) }, [avviso, giorno])
   const oggi = giorno === dataLocale()
+  const { adminReale } = useAuth()
+  // l'admin guarda come coach ma non vede i piani nascosti di Stefano: sa solo se ci sono
+  const inseritoNascosto = useGiorniInseriti(squadra?.id, giorno, giorno, adminReale && !piano).includes(giorno)
 
   useEffect(() => {
     let attivo = true
@@ -393,7 +396,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
             </span>
             <div>
               <p className="font-display text-xl font-extrabold text-abisso mb-1">{oggi ? 'Nessun allenamento oggi' : 'Nessun allenamento'}</p>
-              <p className="text-sm text-slate-500">Scrivilo ora e scegli tu quando la squadra lo vede.</p>
+              <p className="text-sm text-slate-500">{inseritoNascosto ? "Il coach ha già inserito l'allenamento: lo vedrai quando lo pubblica." : 'Scrivilo ora e scegli tu quando la squadra lo vede.'}</p>
             </div>
             <button onClick={onScrivi}
               className="cliccabile w-full max-w-[320px] min-h-[52px] px-6 font-display text-lg font-extrabold text-white bg-blue-600 hover:bg-blue-700 rounded-campo">
