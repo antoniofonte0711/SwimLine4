@@ -36,7 +36,9 @@ export default function Privacy() {
         <Paragrafo titolo="Quali dati raccogliamo">
           <p>Nome, cognome, data di nascita, email e ruolo (atleta, genitore o coach); la squadra di cui fai parte.</p>
           <p>Per gli atleti, se lo indichi: se gareggi nelle gare maschili o femminili (serve solo a calcolare la categoria FIN).</p>
-          <p>Per gli atleti: tempi di allenamento e di gara, allenamenti fuori piano che proponi al coach, presenze, punti e premi, eventuali documenti caricati dal coach.</p>
+          <p>Per gli atleti: tempi di allenamento e di gara, allenamenti fuori piano che proponi al coach, presenze, punti e premi, eventuali documenti caricati dal coach (tesserino e certificato medico: il certificato è un dato sulla salute, lo vedete solo tu, i coach della tua squadra e l'amministratore).</p>
+          <p>Tempi, serie, corsia e posto in classifica delle gare possono arrivare anche dai risultati pubblicati online (nuoto.ficr.it, Federazione Italiana Nuoto e UISP): l'app li cerca e li abbina alle tue gare.</p>
+          <p>Per chi è della società ma non ha un account, l'app può conservare cognome, nome e tempi presi dai risultati UISP pubblici: li vede solo il coach (e l'amministratore). Per farli cancellare scrivi al contatto qui sopra.</p>
           <p>Le notifiche dell'app e, se le attivi, l'indirizzo tecnico del telefono per le notifiche push.</p>
           <p>Quanto tempo l'app resta aperta ogni giorno (solo i minuti totali, non le pagine che guardi). Lo vede l'amministratore per capire se l'app viene usata e come migliorarla.</p>
         </Paragrafo>
@@ -47,15 +49,29 @@ export default function Privacy() {
         </Paragrafo>
 
         <Paragrafo titolo="Chi li vede">
-          <p><b>Il coach della tua squadra</b> vede tempi, gare e presenze dei suoi atleti.</p>
-          <p><b>I genitori</b> vedono i dati del figlio solo dopo che l'atleta ha approvato la richiesta.</p>
-          <p><b>La tua squadra</b> (compagni e loro genitori) vede il tuo nome e la tua categoria FIN (es. Ragazzi), mai la data o l'anno di nascita: quelli li vede solo il coach. I tuoi tempi di gara li vede solo se lo permetti (Profilo › Privacy). Gli allenamenti li vedete solo tu, il coach e i genitori che hai approvato.</p>
+          <p><b>I coach della tua squadra</b> vedono i dati dei loro atleti: tempi, gare, presenze, data di nascita e documenti.</p>
+          <p><b>I genitori</b> vedono presenze, riscaldamenti di gara e tutte le gare del figlio solo dopo che l'atleta ha approvato la richiesta. Il programma di allenamento lo vedono solo se il coach lo permette, senza i tempi.</p>
+          <p><b>La tua squadra</b> (compagni e loro genitori) vede il tuo nome e la tua categoria FIN (es. Ragazzi), mai la data o l'anno di nascita: quelli li vede solo il coach. Vede anche i tuoi risultati di gara, a meno che tu non li nasconda (Profilo › Privacy). I tempi di allenamento li vedete solo tu, i coach e l'amministratore.</p>
           <p><b>L'amministratore dell'app</b> può accedere ai dati per assistenza e sicurezza; ogni accesso a un altro account resta registrato.</p>
+        </Paragrafo>
+
+        <Paragrafo titolo="Servizi che usiamo">
+          <p>Per far funzionare l'app alcuni dati passano da questi servizi, ognuno solo per la sua parte:</p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li><b>Supabase</b>: conserva i dati e gestisce gli accessi.</li>
+            <li><b>Cloudflare</b> (e Vercel, al vecchio indirizzo): consegna le pagine dell'app.</li>
+            <li><b>Brevo</b>: spedisce le email dell'app, per esempio per cambiare la password.</li>
+            <li><b>Apple, Google, Mozilla o Microsoft</b>, secondo il telefono: recapitano le notifiche, se le attivi.</li>
+            <li><b>Google Fonts</b>: fornisce i caratteri di scrittura; riceve l'indirizzo internet del tuo apparecchio.</li>
+            <li><b>Google Drive</b>: l'amministratore vi tiene un elenco privato degli iscritti (email, nome, cognome, età, ruolo e ultimo accesso).</li>
+            <li><b>Google Fogli</b>: solo se la tua squadra tiene lì il registro delle presenze (cognome, nome, anno di nascita e presenze).</li>
+          </ul>
+          <p>Alcune di queste aziende hanno sede fuori dall'Unione Europea.</p>
         </Paragrafo>
 
         <Paragrafo titolo="Dove sono e per quanto">
           <p>I dati stanno su server nell'Unione Europea (Supabase, Irlanda); l'app è servita da Cloudflare (e da Vercel al vecchio indirizzo, finché resta attivo). Restano finché l'account è attivo.</p>
-          <p>Ogni notte si fa una copia di sicurezza dei dati, nello stesso posto; si tengono le ultime 14.</p>
+          <p>Ogni notte si fa una copia di sicurezza dei dati, nello stesso posto; si tengono le ultime 14, quindi un dato cancellato può restare nelle copie ancora per 14 giorni.</p>
           <p>Se l'app va in errore sul tuo telefono, l'amministratore riceve il messaggio d'errore con la pagina, il tipo di telefono e il tuo account, per sistemarlo; si tiene 60 giorni.</p>
           <p>Quando scegli una password, l'app controlla che non compaia negli elenchi pubblici di password rubate (haveibeenpwned.com): viene inviato solo un frammento cifrato di 5 caratteri, mai la password.</p>
           <p>Atleti e genitori possono eliminare l'account da Profilo › Elimina il mio account: l'account si chiude subito (nessuno lo vede più e non si può entrare) e resta recuperabile dall'amministratore per 30 giorni, nel caso sia stato uno sbaglio (per esempio di un ragazzo). Dopo 30 giorni si cancellano per sempre profilo, tempi, gare, presenze, punti e documenti caricati (certificato, tesserini). Per un account coach scrivi all'amministratore.</p>
