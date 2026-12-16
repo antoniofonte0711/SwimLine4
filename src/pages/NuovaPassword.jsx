@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import SfondoVasca from '../components/SfondoVasca'
@@ -6,6 +6,7 @@ import InputPassword from '../components/InputPassword'
 import BarraPassword from '../components/BarraPassword'
 import { chiudiAltriTelefoni } from '../lib/uscita'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
+import { ripristinaAccesso } from '../lib/accessoDalLink'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4'
 
@@ -19,14 +20,16 @@ export default function NuovaPassword() {
   const [salvo, setSalvo] = useState(false)
   const [fatto, setFatto] = useState(false)
   const navigate = useNavigate()
+  const delLink = useRef(null) // copia dell'accesso aperto dal link: su iPhone può sparire dal telefono
 
   useEffect(() => {
     let attivo = true
     // la sessione del link può arrivare subito o poco dopo (Supabase legge il link nell'indirizzo)
     const { data: listener } = supabase.auth.onAuthStateChange((evento, sessione) => {
+      if (sessione) delLink.current = sessione
       if (attivo && sessione && (evento === 'PASSWORD_RECOVERY' || evento === 'SIGNED_IN')) setPronto(true)
     })
-    supabase.auth.getSession().then(({ data }) => { if (attivo && data.session) setPronto(true) })
+    supabase.auth.getSession().then(({ data }) => { if (attivo && data.session) { delLink.current = data.session; setPronto(true) } })
     const scaduto = setTimeout(() => { if (attivo) setPronto((p) => p ?? false) }, 4000)
     return () => { attivo = false; clearTimeout(scaduto); listener.subscription.unsubscribe() }
   }, [])
@@ -40,6 +43,10 @@ export default function NuovaPassword() {
     if (await volteRubata(password)) {
       setSalvo(false)
       return setErrore(MESSAGGIO_RUBATA)
+    }
+    if (!(await ripristinaAccesso(supabase.auth, delLink.current))) {
+      setSalvo(false)
+      return setPronto(false)
     }
     const { data, error } = await supabase.auth.updateUser({ password })
     setSalvo(false)
