@@ -56,3 +56,13 @@ I passaggi "interpolati" sono calcolati tra due segni vicini, senza un segno in 
 - `SwimLine_tracciamento.ipynb`: notebook per Google Colab gratis (GPU T4).
 - `swimtrack.py`: il codice, già contenuto nel notebook.
 - I risultati sul reel di riferimento (video, CSV, JSON) sono nei file del progetto, cartella `swimline-tracciamento/risultati_reel/`.
+
+## Usarlo nell'app (pagina Analisi video)
+
+1. In Colab esegui il notebook fino in fondo e scarica `risultati.zip`.
+2. Nell'app apri **Analisi video**, scegli vasca e stile, carica lo **stesso video** e premi **Vasche**.
+3. Tocca i riferimenti sulla corsia (oppure "Non si vede: salta"), poi **Carica il tracciamento** e scegli `risultati.zip` (va bene anche `risultati.json`).
+4. L'app propone Via, virate, arrivo, uscite dall'acqua e passaggi ai segni. Con **Vai** controlli ogni momento nel video; togli la spunta a quelli sbagliati e premi **Aggiungi**.
+5. **Velocità per tratto** mostra le velocità: per vasca, a nuoto (senza tuffo, virata e arrivo) e tratto per tratto, ognuna con il suo margine (±).
+
+La velocità è sempre metri / secondi tra due punti di cui si sa dove si trova il nuotatore: il Via (0 m), i tocchi del muro, l'uscita dall'acqua e i segni sulla corsia. Il tracciamento serve a trovare quei momenti; il coach li conferma o li sposta di un fotogramma. I punti del tracciamento hanno più margine (±0,1 s, ±1 m) di quelli segnati a mano (±0,04 s, ±0,25 m).

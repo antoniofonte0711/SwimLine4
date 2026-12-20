@@ -8,14 +8,18 @@ const TASTI = [
   ['movimento', 'Si muove', 'M'],
   ['uscita', 'Esce dall\'acqua', 'E'],
   ['bracciata', 'Bracciata', 'B'],
+  ['passaggio', 'Passa un segno', 'P'],
   ['muro', 'Tocca il muro', 'T'],
 ]
+
+const n1 = (v) => String(v).replace('.', ',')
 
 const piccolo = 'h-9 px-3 rounded-full bg-white/15 text-xs font-bold disabled:opacity-40'
 
 export default function PannelloSegna({
   riferimento, nPunti, erroreScala, onSalta, onFatto, onRifaiRiferimenti,
   eventi, attesa, onSegna, onAnnulla, puoAnnullare, onVelocita, onRivedi, onScarica, scaricando, esportabile, onChiudi,
+  attesaSegno, segni, onSegno, onAnnullaSegno, onTabella, onCaricaTracciamento,
 }) {
   if (riferimento) {
     return (
@@ -26,6 +30,21 @@ export default function PannelloSegna({
           <button type="button" onClick={onSalta} className={piccolo}>Non si vede: salta</button>
           <button type="button" onClick={onFatto} disabled={nPunti < 2} className={piccolo}>Ho finito ({nPunti})</button>
           <button type="button" onClick={onChiudi} className={piccolo}>Chiudi</button>
+        </div>
+      </div>
+    )
+  }
+  if (attesaSegno) {
+    return (
+      <div className="mb-2" aria-live="polite">
+        <p className="text-sm font-bold text-center mb-2">Che segno ha passato la testa? (metri dal muro da cui è partito)</p>
+        <div className="flex justify-center gap-1.5 flex-wrap mb-2">
+          {segni.map((m) => (
+            <button key={m} type="button" onClick={() => onSegno(m)} className="h-11 min-w-[56px] px-3 rounded-campo bg-green-600 text-sm font-bold">{n1(m)} m</button>
+          ))}
+        </div>
+        <div className="flex justify-center">
+          <button type="button" onClick={onAnnullaSegno} className={piccolo}>Annulla</button>
         </div>
       </div>
     )
@@ -48,7 +67,12 @@ export default function PannelloSegna({
       <div className="flex justify-center gap-1.5 flex-wrap">
         <button type="button" onClick={onAnnulla} disabled={!puoAnnullare} className={piccolo}>Annulla l'ultimo</button>
         <button type="button" onClick={onRifaiRiferimenti} className={piccolo}>Rifai i riferimenti</button>
-        <button type="button" onClick={onVelocita} className={piccolo}>Calcola la velocità</button>
+        <button type="button" onClick={onTabella} className={`${piccolo} !bg-green-600`}>Velocità per tratto</button>
+        <label className={`${piccolo} inline-flex items-center cursor-pointer`}>
+          Carica il tracciamento
+          <input type="file" accept=".json,.zip,application/json,application/zip" className="sr-only" onChange={onCaricaTracciamento} />
+        </label>
+        <button type="button" onClick={onVelocita} className={piccolo}>Segui il nuotatore</button>
         <button type="button" onClick={onRivedi} disabled={!haEventi(eventi)} className={piccolo}>Rivedi</button>
         {esportabile && (
           <button type="button" onClick={onScarica} disabled={!haEventi(eventi) || scaricando !== null} className={piccolo}>

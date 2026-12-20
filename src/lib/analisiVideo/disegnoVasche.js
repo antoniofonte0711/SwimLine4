@@ -113,7 +113,7 @@ function riquadroTempo(ctx, x, y, w, u, scheda) {
 }
 
 // area = tutto lo spazio disegnabile; margineAlto = fascia occupata in alto dai comandi dello schermo
-// velocita = { media, massima }
+// velocita = { media, massima, etichettaMedia?, sottoMedia?, sottoMassima? }
 export function disegnaRiquadriVasche(ctx, area, scheda, velocita = {}, { margineAlto = 0 } = {}) {
   const stretto = area.w < 640
   const u = stretto ? Math.min(1, area.w / 375) : Math.min(1.5, Math.max(0.85, area.w / 1100))
@@ -128,8 +128,8 @@ export function disegnaRiquadriVasche(ctx, area, scheda, velocita = {}, { margin
       ? { etichetta: 'Bracciate', valore: '—', sotto: 'non segnate', colore: COLORI.bracciate }
       : { etichetta: 'Bracciate', valore: String(scheda.bracciate), sotto: ultima ? `vasca ${ultima.n}: ${ultima.bracciate} tot` : '', colore: COLORI.bracciate, salto: saltoBracciata },
     { etichetta: 'Subacquea', valore: scheda.subacquea ? virgola(scheda.subacquea.metri, 1) : '—', unita: 'm', colore: COLORI.subacquea },
-    { etichetta: 'Vel. media', valore: virgola(velocita.media, 2), unita: 'm/s', colore: COLORI.media },
-    { etichetta: 'Vel. massima', valore: virgola(velocita.massima, 2), unita: 'm/s', colore: COLORI.massima },
+    { etichetta: velocita.etichettaMedia || 'Vel. media', valore: virgola(velocita.media, 2), unita: 'm/s', sotto: velocita.sottoMedia, colore: COLORI.media },
+    { etichetta: 'Vel. massima', valore: virgola(velocita.massima, 2), unita: 'm/s', sotto: velocita.sottoMassima, colore: COLORI.massima },
   ]
   ctx.save()
   ctx.textBaseline = 'alphabetic'
@@ -214,7 +214,7 @@ export function disegnaRiepilogo(ctx, area, riassunto, quota = 1) {
   testo(ctx, riassunto.titolo, sx, y + 38 * u, { dim: 22 * u, peso: 800, max: w - 44 * u })
   testo(ctx, riassunto.sottotitolo, sx, y + 60 * u, { dim: 12 * u, colore: 'rgba(255,255,255,0.65)', max: w - 44 * u })
   // numeri principali in fila
-  const tessere = riassunto.righe.slice(0, 4)
+  const tessere = riassunto.righe.slice(0, 5)
   const wT = (w - 44 * u - (tessere.length - 1) * 10 * u) / tessere.length
   tessere.forEach(([et, val, colore], i) => {
     const tx = sx + i * (wT + 10 * u), ty = y + 76 * u
@@ -253,7 +253,7 @@ export function disegnaRiepilogo(ctx, area, riassunto, quota = 1) {
 }
 
 // Dalla scheda all'ultimo secondo ai dati del riepilogo
-export function riassuntoDa(scheda, { titolo, sottotitolo, massima, media }) {
+export function riassuntoDa(scheda, { titolo, sottotitolo, massima, media, nuoto = null }) {
   const fmt = (v) => (v === null || v === undefined ? '—' : scriviCronometro(v))
   const vasche = scheda.parziali.map((p) => ({
     n: p.n, tempo: fmt(p.tempo), bracciate: p.bracciate ? String(p.bracciate) : '—',
@@ -269,6 +269,7 @@ export function riassuntoDa(scheda, { titolo, sottotitolo, massima, media }) {
       ultimo?.totale ? [`Tempo · ${ultimo.n} ${ultimo.n > 1 ? 'vasche' : 'vasca'}`, fmt(ultimo.totale), COLORI.tempo] : ['Tempo', fmt(scheda.cronometro), COLORI.tempo],
       ['Reazione', fmt(scheda.reazione), COLORI.tempo],
       ['Vel. media', media ? `${virgola(media, 2)} m/s` : '—', COLORI.media],
+      ...(nuoto ? [['Vel. a nuoto', `${virgola(nuoto, 2)} m/s`, COLORI.media]] : []),
       ['Vel. massima', massima ? `${virgola(massima, 2)} m/s` : '—', COLORI.massima],
     ],
   }

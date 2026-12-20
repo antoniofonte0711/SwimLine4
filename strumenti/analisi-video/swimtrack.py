@@ -448,7 +448,10 @@ def analyze(video, init_box, init_time, fps=10, crop=None, start=0.0, end=None,
         if ok.any() and np.nanmax(dist) >= d:
             splits.append((d, round(float(np.interp(d, dist[ok], times[ok])), 2)))
 
-    res = dict(fps=fps, punti_noti=[(round(t, 2), d) for t, d in sorted(known)],
+    # formato letto dall'app (pagina Analisi video > Vasche > Carica il tracciamento): i tempi sono in secondi
+    # dall'inizio del pezzo letto; inizio_video_s dice a che secondo del video corrisponde lo zero
+    res = dict(formato="swimline-tracciamento/1", inizio_video_s=round(float(start), 3), vasca_m=pool, gara_m=race,
+               fps=fps, punti_noti=[(round(t, 2), d) for t, d in sorted(known)],
                virate_s=[round(t, 2) for t in turns], bandierine_s=[round(t, 2) for t in cross],
                segni_passati=[(round(t, 2), ty) for t, ty in events],
                vasche=laps, passaggi_5m=splits, tempo_finale_s=round(t_finish - t_start, 2))
