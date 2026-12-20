@@ -226,6 +226,19 @@ export function calcolaSerie(campioni, opts) {
     }
   }
 
+  // Un nuotatore a metà vasca non resta sotto 0,6 m/s per più di 1,5 s (la virata dura meno): è la misura
+  // che si è bloccata (corde perse, riquadro fermo sulla scia), non il nuotatore. Lì niente numero.
+  if (!cicli && !opts.testata) {
+    let i = 0
+    while (i < n) {
+      if (v[i] === null || v[i] >= 0.6) { i++; continue }
+      let j = i
+      while (j + 1 < n && v[j + 1] !== null && v[j + 1] < 0.6 && catena[j + 1] === catena[i]) j++
+      if (t[j] - t[i] >= 1.5) for (let k = i; k <= j; k++) impossibile[k] = true
+      i = j + 1
+    }
+  }
+
   // media dall'inizio dell'analisi (stessa catena): distanza / tempo
   const media = new Array(n).fill(null)
   const primo = new Map()
@@ -241,7 +254,8 @@ export function calcolaSerie(campioni, opts) {
     const k = primo.get(catena[i])
     const dt = t[i] - t[k]
     if (dt >= 1) {
-      const vm = Math.abs(m[i] - m[k]) / dt
+      // strada percorsa (con la virata si torna indietro: arrivo − partenza darebbe quasi zero)
+      const vm = stradaPercorsa(m, k, i) / dt
       if (vm <= V_MAX) media[i] = vm
     }
   }
