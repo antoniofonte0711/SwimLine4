@@ -4,10 +4,23 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://zhzgajmjoxcqvtjxzqkz.supabase.co; media-src 'self' blob: https://zhzgajmjoxcqvtjxzqkz.supabase.co; connect-src 'self' data: blob: https://zhzgajmjoxcqvtjxzqkz.supabase.co wss://zhzgajmjoxcqvtjxzqkz.supabase.co https://api.pwnedpasswords.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://zhzgajmjoxcqvtjxzqkz.supabase.co; media-src 'self' blob: https://zhzgajmjoxcqvtjxzqkz.supabase.co; connect-src 'self' data: blob: https://zhzgajmjoxcqvtjxzqkz.supabase.co wss://zhzgajmjoxcqvtjxzqkz.supabase.co https://api.pwnedpasswords.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 /sw.js
   Cache-Control: no-cache
 
 /version.json
   Cache-Control: no-store
+
+# Analisi video: la pagina "isolata" può usare più processori per il riconoscimento del nuotatore (SAM 2).
+# Anche gli script (/assets) dichiarano la stessa regola, altrimenti i worker del calcolo non partono.
+/analisi-video
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+/assets/*
+  Cross-Origin-Embedder-Policy: require-corp
+
+# Modelli SAM 2: non cambiano dentro una versione (il nome della versione è in indice.json)
+/modelli/*
+  Cache-Control: public, max-age=86400

@@ -151,8 +151,11 @@ export function creaAnalizzatore(opzioni, { mppCalib = null, avvisi = [], onAggi
         motore = new MotoreTestata({ w: img.w, h: img.h })
         motore.inizia(img, t, tap)
       } else {
-        motore = new MotoreAnalisi({ w: img.w, h: img.h, camera: opzioni.camera })
-        const esito = motore.inizia(img, t, tap)
+        // guida dell'inseguimento SAM 2: tempi del video, pixel del video → pixel di analisi
+        const guida = opzioni.guida ? (tt) => { const g = opzioni.guida(tt); return g && { x: g.x / fattore, y: g.y / fattore } } : null
+        motore = new MotoreAnalisi({ w: img.w, h: img.h, camera: opzioni.camera, guida })
+        const g0 = guida?.(t)
+        const esito = motore.inizia(img, t, g0 || tap)
         if (!esito.corsieTrovate) {
           avvisi.push(opzioni.camera === 'ferma' && opzioni.calib?.ok
             ? 'Non trovo le due file di galleggianti attorno al nuotatore: lo seguo senza il vincolo della corsia (meno sicuro con altri nuotatori vicini).'

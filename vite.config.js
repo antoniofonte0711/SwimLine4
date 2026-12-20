@@ -35,6 +35,8 @@ const VENDOR = {
 export default defineConfig({
   plugins: [react(), apiLocale(), versioneApp()],
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
+  // onnxruntime-web (riconoscimento del nuotatore) carica da sé i suoi file .wasm: non va pre-impacchettato
+  optimizeDeps: { exclude: ['onnxruntime-web'] },
   build: {
     rollupOptions: {
       output: {

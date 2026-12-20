@@ -15,14 +15,23 @@ const copiaLinea = (l) => (l ? { xc: l.xc, a: l.a, b: l.b } : null)
 
 const BUCO_SCALA = 0.3 // s senza misura dello scorrimento prima di far ripartire le distanze
 
+// posizione data dalla guida → stesso formato di cercaNuotatore
+function daGuida(g) {
+  return g ? { trovato: true, x: g.x, y: g.y, conf: 1 } : { trovato: false, conf: 0 }
+}
+
 export class MotoreAnalisi {
   // w, h: dimensioni del fotogramma di analisi
   // camera: 'ferma' | 'movimento' (con la camera ferma lo scorrimento della vasca resta vicino a zero:
   // si misura lo stesso, per compensare la mano che trema, ma non può "scappare" di un dischetto)
-  constructor({ w, h, camera = 'movimento' }) {
+  // guida (facoltativa): (t) => { x, y } in pixel di analisi oppure null, dove sta il nuotatore secondo
+  // l'inseguimento "SAM 2" (seguiSam.js). Con la guida il motore non cerca il nuotatore da solo: misura solo
+  // lo scorrimento della vasca e i metri.
+  constructor({ w, h, camera = 'movimento', guida = null }) {
     this.w = w
     this.h = h
     this.camera = camera
+    this.guida = guida
     this.campioni = []
     this.voti = [] // per catena: Map(mezzo-dischetto → conteggi per classe di colore)
   }
@@ -300,7 +309,7 @@ export class MotoreAnalisi {
       }
       else this.n.v = -s / dt
     }
-    const r = cercaNuotatore(ctx, this.n, dt, s)
+    const r = this.guida ? daGuida(this.guida(t)) : cercaNuotatore(ctx, this.n, dt, s)
     applicaPasso(ctx, this.n, r, dt, s, this.corsie)
 
     if (!avanti && r.trovato) {

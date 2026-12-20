@@ -19,8 +19,24 @@ const mediana = (a) => {
   return b.length ? b[b.length >> 1] : NaN
 }
 
-// Punteggio di ogni riga tra y0 e y1: mediana delle strisce verticali (uno schizzo in una striscia non conta)
-function punteggiRighe(c, w, x0, x1, y0, y1, nStrisce = 6) {
+// Come energia, ma lungo una riga inclinata: y = y0 + inc·(x − xc). Le file di galleggianti riprese di
+// sbieco (telefono in mano, bordo vasca) attraversano l'immagine in diagonale.
+function energiaInclinata(c, w, h, y0, inc, xc, x0, x1) {
+  if (!inc) return y0 >= 0 && y0 < h ? energia(c, w, y0, x0, x1) : 0
+  let s = 0, n = 0
+  for (let x = x0; x < x1; x++) {
+    const y = Math.round(y0 + inc * (x - xc))
+    if (y < 0 || y >= h) continue
+    const r = y * w
+    s += Math.abs(c[r + x + 1] - c[r + x - 1])
+    n++
+  }
+  return n > (x1 - x0) / 2 ? s / n : 0
+}
+
+// Punteggio di ogni riga tra y0 e y1: mediana delle strisce verticali (uno schizzo in una striscia non conta).
+// inc = inclinazione delle righe (0 = orizzontali), attorno alla colonna xc
+function punteggiRighe(c, w, x0, x1, y0, y1, nStrisce = 6, inc = 0, xc = 0, h = Infinity) {
   const out = new Float32Array(y1 - y0 + 1)
   const largh = (x1 - x0) / nStrisce
   const v = new Array(nStrisce)
@@ -28,12 +44,15 @@ function punteggiRighe(c, w, x0, x1, y0, y1, nStrisce = 6) {
     for (let k = 0; k < nStrisce; k++) {
       const a = Math.max(1, Math.round(x0 + k * largh))
       const b = Math.min(w - 2, Math.round(x0 + (k + 1) * largh))
-      v[k] = energia(c, w, y, a, b)
+      v[k] = inc ? energiaInclinata(c, w, h, y, inc, xc, a, b) : energia(c, w, y, a, b)
     }
     out[y - y0] = mediana(v)
   }
   return out
 }
+
+// Inclinazioni provate per le file: da orizzontali fino a ~17° (ripresa di sbieco dal bordo vasca)
+const INCLINAZIONI = [0, 0.03, -0.03, 0.06, -0.06, 0.09, -0.09, 0.12, -0.12, 0.15, -0.15, 0.19, -0.19, 0.24, -0.24, 0.3, -0.3]
 
 // Linea della corsia vicino a una posizione prevista: picco in ogni striscia, poi retta robusta.
 // linea = { xc, a, b }: y(x) = a + b·(x − xc)
@@ -94,16 +113,28 @@ export const yLinea = (l, x) => l.a + l.b * (x - l.xc)
 
 // Le due file di galleggianti sopra e sotto il punto toccato (la corsia del nuotatore)
 export function trovaCorsie(c, w, h, x, y) {
+  // prima come sempre (file quasi orizzontali); se manca una delle due file, si riprova di sbieco
+  const dritte = cercaCorsie(c, w, h, x, y, [0])
+  if (dritte.sopra && dritte.sotto) return dritte
+  const storte = cercaCorsie(c, w, h, x, y, INCLINAZIONI)
+  const n = (r) => (r.sopra ? 1 : 0) + (r.sotto ? 1 : 0)
+  return n(storte) > n(dritte) ? storte : dritte
+}
+
+function cercaCorsie(c, w, h, x, y, inclinazioni) {
   const mezza = Math.min(w * 0.3, Math.max(60, w * 0.25))
   const x0 = Math.max(2, Math.round(x - mezza)), x1 = Math.min(w - 3, Math.round(x + mezza))
   const y0 = Math.max(2, Math.round(y - h * 0.45)), y1 = Math.min(h - 3, Math.round(y + h * 0.45))
-  const p = punteggiRighe(c, w, x0, x1, y0, y1)
-  // leggero ammorbidimento
-  const s = p.map((v, i) => (p[Math.max(0, i - 1)] + 2 * v + p[Math.min(p.length - 1, i + 1)]) / 4)
-  const base = mediana(s)
+  // Righe forti per ogni inclinazione; una fila di sbieco dà un picco netto solo con la sua inclinazione
   const picchi = []
-  for (let i = 2; i < s.length - 2; i++) {
-    if (s[i] >= s[i - 1] && s[i] > s[i + 1] && s[i] >= s[i - 2] && s[i] >= s[i + 2] && s[i] > base * 1.8) picchi.push({ y: y0 + i, e: s[i] })
+  for (const inc of inclinazioni) {
+    const p = punteggiRighe(c, w, x0, x1, y0, y1, inc ? 12 : 6, inc, x, h)
+    // leggero ammorbidimento
+    const s = p.map((v, i) => (p[Math.max(0, i - 1)] + 2 * v + p[Math.min(p.length - 1, i + 1)]) / 4)
+    const base = mediana(s)
+    for (let i = 2; i < s.length - 2; i++) {
+      if (s[i] >= s[i - 1] && s[i] > s[i + 1] && s[i] >= s[i - 2] && s[i] >= s[i + 2] && s[i] > base * 1.8) picchi.push({ y: y0 + i, e: s[i], inc })
+    }
   }
   // una fila di galleggianti ha un disegno che si ripete (i dischetti); schizzi, braccia e bordi del
   // nuotatore no. Si tengono solo le righe regolari, lontano dalla colonna del nuotatore.
@@ -112,7 +143,11 @@ export function trovaCorsie(c, w, h, x, y) {
     const lato = (xa, xb) => {
       if (xb - xa < 40) return 0
       const pr = new Float32Array(xb - xa + 1)
-      for (let i = 0; i < pr.length; i++) pr[i] = (c[(q.y - 1) * w + xa + i] + c[q.y * w + xa + i] + c[(q.y + 1) * w + xa + i]) / 3
+      for (let i = 0; i < pr.length; i++) {
+        const yy = Math.round(q.y + (q.inc || 0) * (xa + i - x))
+        if (yy < 1 || yy > h - 2) { pr[i] = 0; continue }
+        pr[i] = (c[(yy - 1) * w + xa + i] + c[yy * w + xa + i] + c[(yy + 1) * w + xa + i]) / 3
+      }
       return periodo(pr, 3, 40)?.forza || 0
     }
     // fuori dalla sagoma del nuotatore (e dai suoi schizzi), a sinistra o a destra
@@ -140,7 +175,12 @@ export function trovaCorsie(c, w, h, x, y) {
   while (ir < liscia.length - 1 && liscia[ir + 1] > lim) ir++
   const marg = Math.max(15, (ir - il) * 0.25)
   const bl = x0 + il - marg, br = x0 + ir + marg
-  const conReg = picchi.map((q) => ({ ...q, reg: regolare(q) }))
+  // la stessa fila vista con inclinazioni vicine: si tiene la versione più forte
+  const uniche = []
+  for (const q of [...picchi].sort((a, b) => b.e - a.e)) {
+    if (!uniche.some((u) => Math.abs(u.y - q.y) < minDist * 1.5)) uniche.push(q)
+  }
+  const conReg = uniche.map((q) => ({ ...q, reg: regolare(q) }))
   // e devono essere tra le righe più forti: una riga debole ma regolare (onde, ombre) non è una fila
   const regolari = conReg.filter((q) => q.reg > 0.4)
   const eMax = Math.max(0, ...regolari.map((q) => q.e))
@@ -150,7 +190,7 @@ export function trovaCorsie(c, w, h, x, y) {
   const migliore = (arr) => arr.sort((a, b) => voto(b) - voto(a))[0]
   const sopra = migliore(candidati.filter((q) => q.y < y - minDist))
   const sotto = migliore(candidati.filter((q) => q.y > y + minDist))
-  const linea = (q) => q && adattaLinea(c, w, h, x, mezza, () => q.y, 10)
+  const linea = (q) => q && adattaLinea(c, w, h, x, mezza, (xx) => q.y + (q.inc || 0) * (xx - x), 10)
   return { sopra: linea(sopra), sotto: linea(sotto) }
 }
 

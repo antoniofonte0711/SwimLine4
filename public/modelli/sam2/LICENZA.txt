@@ -1,0 +1,4 @@
+Modelli derivati da SAM 2.1 (hiera tiny) di Meta Platforms, Inc.
+https://github.com/facebookresearch/sam2
+Licenza: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+Modifiche: esportazione in ONNX (immagine 512x512), semplificazione e pesi int8. Vedi strumenti/sam2/LEGGIMI.md
