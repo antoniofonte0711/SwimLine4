@@ -213,7 +213,8 @@ export const GUIDA = [
     id: 'australiana-coach', titolo: 'Australiana (coach)', pagine: ['/australiana'], per: ['coach', 'admin'],
     intro: 'La gara interna, dal sorteggio alle finali. Possono scrivere i tempi due persone insieme, da due telefoni.',
     passi: [
-      ['+ Nuova gara', 'Data, distanza e stile, poi scegli gli atleti (chi non è nell\'app si aggiunge scrivendo il nome) e premi "Sorteggia e crea la gara".'],
+      ['Gara del turno', 'A ogni turno estrai la gara ("Estrai a caso") o sceglila dall\'elenco: la vedono tutti sopra le batterie.'],
+      ['+ Nuova gara', 'Data, poi scegli gli atleti (chi non è nell\'app si aggiunge scrivendo il nome) e premi "Sorteggia e crea la gara".'],
       ['Scrivi i tempi', 'Bastano i numeri: 3045 diventa 30"45. Il tempo si salva quando passi alla casella dopo.'],
       ['NP', 'Non partito o squalificato in quel turno: vale come ultimo.'],
       ['Tocca il nome', '"Ritirato dalla gara" lo mette ultimo anche nei turni dopo. "Scambia batteria con" sposta due atleti.'],

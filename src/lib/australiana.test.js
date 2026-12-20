@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  FINALI, NP, applica, arriviFinale, classifica, completa, componi, daCreare, esito, inCorso, pariDaDecidere, percorso, ripescaggioDaRifare, sorteggia, statoVuoto, vincitore,
+  FINALI, NP, applica, arriviFinale, classifica, completa, componi, daCreare, esito, estrai, inCorso, provaDi, pariDaDecidere, percorso, ripescaggioDaRifare, sorteggia, statoVuoto, vincitore,
 } from './australiana'
 import { secondiInTempo } from './tempo'
 
@@ -136,6 +136,15 @@ describe('australiana', () => {
     s = applica(s, { tipo: 'crea', fase: 'rip', batterie: componi(s, 'rip'), rifai: true })
     s = scrivi(s, 'rip', perBravura)
     expect(new Set(s.batterie.t4.flat()).size).toBe(18)
+  })
+
+  it('gara del turno: estratta senza ripetere, cambiabile, non tocca le batterie', () => {
+    let s = inizio(20)
+    const prima = estrai(s, () => 0)
+    s = applica(s, { tipo: 'prova', fase: 't1', testo: prima })
+    expect(provaDi(s, 't1')).toBe(prima)
+    expect(estrai(s, () => 0)).not.toBe(prima)
+    expect(applica(s, { tipo: 'prova', fase: 't1', testo: '' }).prove.t1).toBeUndefined()
   })
 
   it('rifare una finale non tocca l\'altra', () => {

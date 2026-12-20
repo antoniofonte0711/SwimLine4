@@ -24,6 +24,18 @@ export function nomeBatteria(fase, i) {
   return fase === 'rip' || eFinale(fase) ? nomeFase(fase) : `Batteria ${LETTERE[i]}`
 }
 
+// Le gare da estrarre, una per turno (foglio di Stefano)
+export const PROVE = ['25 Stile libero', '25 Dorso', '25 Rana', '25 Delfino', '25 Subacquea', '25 Gambe stile libero',
+  '50 Stile libero', '50 Dorso', '50 Rana', '50 Delfino', '50 Dorso/Rana', '50 Rana/Stile libero', '50 Delfino/Dorso', '50 Stile libero/Delfino']
+export const provaDi = (s, fase) => s.prove?.[fase] || ''
+// Estrae a caso una gara non ancora nuotata in questa australiana (finite tutte, si riparte da capo)
+export function estrai(s, caso = Math.random) {
+  const usate = Object.values(s.prove || {})
+  const libere = PROVE.filter((p) => !usate.includes(p))
+  const da = libere.length ? libere : PROVE
+  return da[Math.floor(caso() * da.length)]
+}
+
 export const statoVuoto = (atleti = []) => ({ atleti, batterie: {}, tempi: {}, spareggi: {}, ritirati: {} })
 
 // I turni che dipendono da questo (vanno rifatti se lui viene rifatto)
@@ -256,6 +268,7 @@ function modifica(s, a) {
     }
     case 'spareggio':
       return { ...s, spareggi: { ...s.spareggi, [fase]: { ...s.spareggi[fase], ...Object.fromEntries(a.ordine.map((id, i) => [id, i])) } } }
+    case 'prova': return { ...s, prove: a.testo ? { ...s.prove, [a.fase]: String(a.testo).slice(0, 40) } : senza(s.prove || {}, [a.fase]) }
     case 'ritira': return { ...s, ritirati: a.si ? { ...s.ritirati, [a.id]: true } : senza(s.ritirati, [a.id]) }
     case 'scambia': {
       const b = s.batterie[fase]

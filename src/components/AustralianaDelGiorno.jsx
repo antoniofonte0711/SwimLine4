@@ -32,7 +32,7 @@ export default function AustralianaDelGiorno({ id, gestisce }) {
   return (
     <section aria-label={gara.nome} className="mb-4">
       <h2 className="font-display text-2xl font-extrabold text-abisso px-1">{gara.nome}</h2>
-      <p className="px-1 mb-3 text-[15px] font-semibold text-slate-600">{gara.distanza} m {gara.stile}</p>
+      <p className="px-1 mb-3 text-[15px] font-semibold text-slate-600">Una gara estratta a ogni turno</p>
       {io && <Adesso stato={stato} io={io} nomi={nomi} />}
       {gestisce && <p className="px-1 mb-2 text-sm font-semibold text-slate-600">Scrivi i tempi qui sotto: finito un turno, chi si qualifica passa da solo.</p>}
       {gestisce && daSalvare > 0 && problema && <p role="status" className="bg-amber-50 text-abisso rounded-2xl p-3 mb-3 text-sm font-semibold">Non ancora salvato ({daSalvare}): i tempi restano su questo telefono e li rimando da solo.</p>}

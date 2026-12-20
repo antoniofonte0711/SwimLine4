@@ -6,13 +6,12 @@ import AppShell from '../components/AppShell'
 import Schede from '../components/Schede'
 import InputData from '../components/InputData'
 import { Gestione, MiaGara, Regole, Tabellone } from '../components/Australiana'
-import { STILI, dataLocale } from '../lib/lavori'
+import { dataLocale } from '../lib/lavori'
 import { ordinaPersone } from '../lib/persone'
 import { useMiaSquadra } from '../lib/pianoSquadra'
 import { leggiGare, useGaraDalVivo } from '../lib/useAustraliana'
 import { MASSIMO, MINIMO, applica, sorteggia, statoVuoto } from '../lib/australiana'
 
-const DISTANZE = [25, 50, 100, 200]
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const PRINCIPALE = 'cliccabile w-full min-h-[52px] rounded-2xl bg-blue-600 text-white font-bold px-4 disabled:opacity-50'
 const SECONDARIO = 'cliccabile min-h-[44px] rounded-2xl bg-schiuma text-blue-600 text-sm font-bold px-4'
@@ -36,7 +35,7 @@ function GaraAperta({ id, gestisce, onEliminata }) {
   }
   return (
     <>
-      <p className="px-1 mb-3 text-[15px] font-semibold text-slate-600"><span className="font-bold text-abisso">{gara.nome}</span> · {gara.distanza} m {gara.stile} · {dataLunga(gara.data)}</p>
+      <p className="px-1 mb-3 text-[15px] font-semibold text-slate-600"><span className="font-bold text-abisso">{gara.nome}</span> · {dataLunga(gara.data)}</p>
       <Schede valore={vista} opzioni={schede} onCambia={setScheda} />
       {gestisce && daSalvare > 0 && problema && (
         <p role="alert" className="bg-amber-50 text-abisso rounded-2xl p-3 mb-3 text-sm font-semibold">
@@ -97,10 +96,7 @@ function NuovaGara({ squadra, giorno, onCreata, onAnnulla }) {
       <section className="bg-white rounded-3xl p-4 shadow-card grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-semibold text-slate-600">Nome<input value={form.nome} maxLength={80} onChange={(e) => setForm({ ...form, nome: e.target.value })} className={CAMPO} /></label>
         <label className="text-sm font-semibold text-slate-600">Data<InputData valore={form.data} autoComplete="off" onChange={(data) => setForm((f) => ({ ...f, data }))} className={CAMPO} /></label>
-        <label className="text-sm font-semibold text-slate-600">Distanza
-          <select value={form.distanza} onChange={(e) => setForm({ ...form, distanza: Number(e.target.value) })} className={CAMPO}>{DISTANZE.map((d) => <option key={d} value={d}>{d} m</option>)}</select></label>
-        <label className="text-sm font-semibold text-slate-600">Stile
-          <select value={form.stile} onChange={(e) => setForm({ ...form, stile: e.target.value })} className={CAMPO}>{STILI.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <p className="text-sm text-slate-600 sm:col-span-2">La gara di ogni turno la estrai durante l'australiana.</p>
       </section>
       <section className="bg-white rounded-3xl p-4 shadow-card">
         <div className="flex items-center justify-between gap-2 mb-2">

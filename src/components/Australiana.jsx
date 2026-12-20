@@ -2,13 +2,34 @@ import { useState } from 'react'
 import { normalizzaTempo, tempoValido } from '../lib/tempo'
 import {
   FINALI, MASSIMO, NP, TURNI, arriviFinale, classifica, componi, corsiaDi, daCreare, esito, inCorso, mancanti,
-  nomeBatteria, nomeFase, pariDaDecidere, percorso, ripescaggioDaRifare, sorteggia, tempoDi, vincitore,
+  PROVE, estrai, provaDi, nomeBatteria, nomeFase, pariDaDecidere, percorso, ripescaggioDaRifare, sorteggia, tempoDi, vincitore,
 } from '../lib/australiana'
 
 const CAMPO = 'min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const PRINCIPALE = 'cliccabile w-full min-h-[52px] rounded-2xl bg-blue-600 text-white font-bold px-4'
 const SECONDARIO = 'cliccabile min-h-[44px] rounded-2xl bg-schiuma text-blue-600 text-sm font-bold px-4'
 const TUTTE = [...TURNI, ...FINALI.arg, ...FINALI.oro]
+
+// La gara estratta per un turno: il coach la estrae o la sceglie, tutti la vedono
+export function Prova({ stato, fase, fai }) {
+  const p = provaDi(stato, fase)
+  if (!fai) {
+    return p
+      ? <p className="mx-1 mb-2 inline-block rounded-full bg-blue-600 text-white font-display font-extrabold text-lg px-4 py-1.5">{p}</p>
+      : <p className="px-1 mb-2 text-sm font-semibold text-slate-500">Gara da estrarre</p>
+  }
+  return (
+    <div className="bg-white rounded-3xl p-3 mb-3 shadow-card flex flex-wrap items-center gap-2">
+      <span className="text-sm font-semibold text-slate-600">Gara del turno</span>
+      <select aria-label="Gara del turno" value={p} onChange={(e) => fai({ tipo: 'prova', fase, testo: e.target.value })}
+        className={`${CAMPO} flex-1 min-w-[180px] ${p ? '' : 'text-slate-500'}`}>
+        <option value="">Da estrarre</option>
+        {[...new Set([...PROVE, ...(p ? [p] : [])])].map((x) => <option key={x}>{x}</option>)}
+      </select>
+      <button type="button" className={SECONDARIO} onClick={() => fai({ tipo: 'prova', fase, testo: estrai(stato) })}>Estrai a caso</button>
+    </div>
+  )
+}
 const SPIEGA = {
   t1: 'Batterie a sorteggio. Non esce nessuno: i tempi di tutti decidono chi va in A, B, C e D.',
   t2: 'L\'ultimo scende di una batteria, il primo sale. Non esce nessuno.',
@@ -194,6 +215,7 @@ export function Tabellone({ stato, nomi, io }) {
         <div key={f} className="mb-5">
           <h2 className="font-display text-xl font-extrabold text-abisso px-1">{nomeFase(f)}</h2>
           <p className="text-sm text-slate-600 px-1 mb-2">{spiega(f)}</p>
+          <Prova stato={stato} fase={f} />
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {stato.batterie[f].map((_, i) => <Batteria key={i} stato={stato} fase={f} indice={i} nomi={nomi} io={io} />)}
             {f === 't1' && <ClassificaTurno1 stato={stato} nomi={nomi} io={io} />}
@@ -260,6 +282,7 @@ export function Gestione({ stato, nomi, fai: salva, onElimina }) {
       )}
       <h2 className="font-display text-xl font-extrabold text-abisso px-1">{nomeFase(fase)}</h2>
       <p className="text-sm text-slate-600 px-1 mb-2">{spiega(fase)}{mancano > 0 && <b className="text-abisso"> Tempi da scrivere: {mancano}.</b>}</p>
+      <Prova stato={stato} fase={fase} fai={fai} />
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {pari.map((g) => <Spareggio key={g.join()} gruppo={g} fase={fase} nomi={nomi} fai={fai} />)}
         {stato.batterie[fase].map((_, i) => <Batteria key={fase + i} stato={stato} fase={fase} indice={i} nomi={nomi} fai={fai} />)}
@@ -290,6 +313,7 @@ export function TurnoInCorso({ stato, nomi, io, fai }) {
         <div key={f} className="mb-3">
           <h3 className="font-display text-xl font-extrabold text-abisso px-1">{nomeFase(f)}</h3>
           <p className="text-sm text-slate-600 px-1 mb-2">{spiega(f)}</p>
+          <Prova stato={stato} fase={f} fai={fai} />
           <div className="grid grid-cols-1 gap-3">
             {stato.batterie[f].map((_, i) => <Batteria key={i} stato={stato} fase={f} indice={i} nomi={nomi} io={io} fai={fai} />)}
           </div>
