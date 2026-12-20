@@ -18,6 +18,7 @@ const GRUPPI = [
   ]],
   ['Gare', [
     ['/gare', 'coppa', 'Gare', 'Prossime gare e risultati'],
+    ['/australiana', 'medaglia', 'Australiana', 'La gara interna: batterie, tempi e finali'],
     ['/archivio', 'archivio', 'Archivio gare'],
     ['/video', 'video', 'Video'],
     ['/analisi-video', 'video', 'Analisi video (in prova)'],
@@ -35,6 +36,7 @@ const GRUPPI_COACH = [
   ['La squadra', [
     ['/riepilogo', 'onde', 'La settimana', 'Km, presenze e allenamenti degli ultimi giorni'],
     ['/gare', 'coppa', 'Gare', 'Gare in programma, iscritti e risultati'],
+    ['/australiana', 'medaglia', 'Australiana', 'La gara interna: sorteggio, tempi e finali'],
     ['/calendario', 'calendario', 'Calendario', 'Il mese intero: allenamenti, gare e presenze'],
     ['/risultati?squadra=1', 'cronometro', 'Risultati degli allenamenti', 'Tutti i tempi della squadra, lavoro per lavoro'],
   ]],
@@ -54,6 +56,7 @@ const GRUPPI_COACH = [
 const GRUPPI_ATLETA = [
   ['La squadra', [
     ['/riepilogo', 'onde', 'La settimana', 'Km fatti e presenze, settimana per settimana'],
+    ['/australiana', 'medaglia', 'Australiana', 'La gara interna: quando nuoti e come sta andando'],
     ['/calendario', 'calendario', 'Calendario', 'Il mese: allenamenti, gare e presenze'],
     ['/squadra', 'gruppo', 'Compagni', 'La tua squadra e le loro gare'],
     ['/punti', 'stella', 'Punti e premi', 'Come si guadagnano e i premi da aprire'],

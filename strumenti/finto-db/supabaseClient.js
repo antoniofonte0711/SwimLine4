@@ -392,6 +392,9 @@ const interruttore = (colonna) => ({ p_squadra, p_chiave, p_valore }) => {
 RPC.imposta_funzione_squadra = interruttore('permessi')
 RPC.coach_imposta_interruttore = interruttore('permessi_coach')
 
+// l'australiana resta anche ricaricando la pagina: si prova la stessa gara come coach, atleta e admin
+try { tabelle.gare_australiane = JSON.parse(localStorage.getItem('mock-australiane') || '[]') } catch { /* si parte senza gare */ }
+setInterval(() => { try { localStorage.setItem('mock-australiane', JSON.stringify(tabelle.gare_australiane || [])) } catch { /* ignorato */ } }, 300)
 // per le prove: le tabelle si leggono dalla console con __fintoDb
 globalThis.__fintoDb = tabelle
 

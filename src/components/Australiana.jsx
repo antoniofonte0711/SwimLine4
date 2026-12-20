@@ -1,0 +1,302 @@
+import { useState } from 'react'
+import { normalizzaTempo, tempoValido } from '../lib/tempo'
+import {
+  FINALI, MASSIMO, NP, TURNI, arriviFinale, classifica, componi, corsiaDi, daCreare, esito, inCorso, mancanti,
+  nomeBatteria, nomeFase, pariDaDecidere, percorso, sorteggia, tempoDi, vincitore,
+} from '../lib/australiana'
+
+const CAMPO = 'min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
+const PRINCIPALE = 'cliccabile w-full min-h-[52px] rounded-2xl bg-blue-600 text-white font-bold px-4'
+const SECONDARIO = 'cliccabile min-h-[44px] rounded-2xl bg-schiuma text-blue-600 text-sm font-bold px-4'
+const TUTTE = [...TURNI, ...FINALI.arg, ...FINALI.oro]
+const SPIEGA = {
+  t1: 'Batterie a sorteggio. Non esce nessuno: i tempi di tutti decidono chi va in A, B, C e D.',
+  t2: 'L\'ultimo scende di una batteria, il primo sale. Non esce nessuno.',
+  t3: 'Escono il 5° di C e il 5° di D. 4° e 5° di A, 4° di B e i primi di C e D vanno al ripescaggio.',
+  rip: 'Non esce nessuno: l\'arrivo decide in quale batteria si nuota il Turno 4.',
+  t4: 'Da A passano in 3 e da B in 2: Finale Oro. Da C passano in 3 e da D in 2: Finale Argento.',
+}
+const spiega = (f) => SPIEGA[f] || 'A ogni giro esce l\'ultimo, finché ne resta uno.'
+const coloreEsito = (e) => {
+  if (e === 'Eliminato') return 'bg-slate-100 text-slate-600'
+  if (/^(Sale|Finale|Vince|Passa)/.test(e)) return 'bg-emerald-50 text-stato-ok'
+  if (/^(Scende|Ripescaggio)/.test(e)) return 'bg-amber-50 text-stato-attenzione'
+  return 'bg-schiuma text-blue-600'
+}
+
+// Casella del tempo: si salva uscendo dalla casella (o con Invio), solo se il tempo è scritto bene
+function CasellaTempo({ valore, nome, onSalva }) {
+  const salvato = valore === NP ? '' : valore
+  const [testo, setTesto] = useState(null) // null = non sto scrivendo
+  const [errore, setErrore] = useState(false)
+  function esci() {
+    if (testo === null) return
+    const t = normalizzaTempo(testo)
+    if (t && !tempoValido(t)) return setErrore(true)
+    setErrore(false)
+    setTesto(null)
+    if (t !== salvato) onSalva(t)
+  }
+  function invio(e) {
+    if (e.key !== 'Enter') return
+    const campi = [...document.querySelectorAll('input[data-tempo]')]
+    const dopo = campi[campi.indexOf(e.currentTarget) + 1]
+    if (dopo) dopo.focus()
+    else e.currentTarget.blur()
+  }
+  return (
+    <input data-tempo value={testo ?? salvato} placeholder={valore === NP ? 'NP' : 'tempo'} aria-label={`Tempo di ${nome}`}
+      aria-invalid={errore || undefined} inputMode="decimal" autoComplete="off" enterKeyHint="next"
+      onChange={(e) => { setErrore(false); setTesto(e.target.value) }} onBlur={esci} onKeyDown={invio}
+      className={`w-[88px] min-h-[44px] border rounded-campo px-1 text-center text-[16px] font-bold tabular-nums text-abisso focus:outline-none focus:ring-2 ${errore ? 'border-red-500 ring-2 ring-red-200' : 'border-slate-200 bg-bordo focus:ring-blue-400 focus:bg-white'}`} />
+  )
+}
+
+function Batteria({ stato, fase, indice, nomi, io, fai }) {
+  const [aperto, setAperto] = useState(null)
+  const ids = stato.batterie[fase][indice]
+  const corsia = (id) => corsiaDi(ids.indexOf(id))
+  const tutti = ids.length > 0 && ids.every((id) => tempoDi(stato, fase, id))
+  const ordine = classifica(stato, fase, ids)
+  // chi scrive i tempi li vede sempre per corsia; gli altri, a batteria finita, per arrivo
+  const righe = fai || !tutti ? [...ids].sort((a, b) => corsia(a) - corsia(b)) : ordine
+  const altri = stato.batterie[fase].flat().filter((id) => !ids.includes(id))
+  return (
+    <section className="bg-white rounded-3xl p-4 shadow-card">
+      <h3 className="font-display text-lg font-extrabold text-abisso mb-1">{nomeBatteria(fase, indice)}</h3>
+      {!ids.length && <p className="text-sm text-slate-500">Nessuno in questa batteria.</p>}
+      <ul className="divide-y divide-slate-100">
+        {righe.map((id) => {
+          const t = tempoDi(stato, fase, id)
+          const e = esito(stato, fase, indice, id)
+          return (
+            <li key={id} className="py-2">
+              <div className="flex items-center gap-2">
+                <span className="w-9 h-9 shrink-0 rounded-campo bg-schiuma text-blue-600 font-extrabold flex items-center justify-center"><span className="sr-only">Corsia </span>{corsia(id)}</span>
+                <span className="flex-1 min-w-0">
+                  {fai ? (
+                    <button type="button" onClick={() => setAperto(aperto === id ? null : id)} aria-expanded={aperto === id}
+                      className="flex w-full min-h-[44px] items-center gap-1 text-left text-[15px] font-bold text-abisso">
+                      <span className="min-w-0 break-words leading-tight">{nomi[id]}</span><span className="text-slate-400" aria-hidden="true">⋯</span>
+                    </button>
+                  ) : <span className={`block text-[15px] font-bold break-words ${id === io ? 'text-blue-600' : 'text-abisso'}`}>{nomi[id]}{id === io && ' (tu)'}</span>}
+                  {tutti && (
+                    <span className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-bold text-slate-500">{t === NP ? 'Non partito' : `${ordine.indexOf(id) + 1}°`}</span>
+                      {e && <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${coloreEsito(e)}`}>{e}</span>}
+                    </span>
+                  )}
+                </span>
+                {fai ? (
+                  <>
+                    <CasellaTempo valore={t} nome={nomi[id]} onSalva={(valore) => fai({ tipo: 'tempo', fase, id, valore })} />
+                    <button type="button" aria-label={`${nomi[id]} non partito`} aria-pressed={t === NP} disabled={!!stato.ritirati[id]}
+                      onClick={() => fai({ tipo: 'tempo', fase, id, valore: t === NP ? '' : NP })}
+                      className={`w-11 h-11 shrink-0 rounded-campo text-xs font-extrabold ${t === NP ? 'bg-abisso text-white' : 'bg-bordo text-slate-500'}`}>NP</button>
+                  </>
+                ) : <span className="text-[16px] font-bold tabular-nums text-abisso">{t}</span>}
+              </div>
+              {fai && aperto === id && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button type="button" className={SECONDARIO} onClick={() => { fai({ tipo: 'ritira', id, si: !stato.ritirati[id] }); setAperto(null) }}>
+                    {stato.ritirati[id] ? 'Riammetti' : 'Ritirato dalla gara'}
+                  </button>
+                  {altri.length > 0 && (
+                    <select value="" aria-label={`Scambia ${nomi[id]} con`} className={`${CAMPO} flex-1 min-w-[160px]`}
+                      onChange={(ev) => { fai({ tipo: 'scambia', fase, a: id, b: ev.target.value }); setAperto(null) }}>
+                      <option value="">Scambia batteria con…</option>
+                      {altri.map((x) => <option key={x} value={x}>{nomi[x]}</option>)}
+                    </select>
+                  )}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+// Pari tempo che decide qualcosa: si toccano gli atleti nell'ordine di arrivo
+function Spareggio({ gruppo, fase, nomi, fai }) {
+  const [ordine, setOrdine] = useState([])
+  const restano = gruppo.filter((id) => !ordine.includes(id))
+  function tocca(id) {
+    const n = [...ordine, id]
+    if (restano.length > 2) return setOrdine(n)
+    fai({ tipo: 'spareggio', fase, ordine: [...n, ...restano.filter((x) => x !== id)] })
+  }
+  return (
+    <section className="bg-amber-50 rounded-3xl p-4" role="alert">
+      <p className="font-bold text-abisso">Stesso tempo: chi è arrivato {ordine.length ? 'subito dopo' : 'prima'}?</p>
+      <p className="text-sm text-slate-600 mb-2">Da questo arrivo dipende chi passa. Se non si è visto, fate uno spareggio o tirate a sorte.</p>
+      <div className="flex flex-wrap gap-2">
+        {restano.map((id) => <button key={id} type="button" onClick={() => tocca(id)} className="cliccabile min-h-[44px] rounded-2xl bg-white text-abisso font-bold px-4 shadow-card">{nomi[id]}</button>)}
+      </div>
+    </section>
+  )
+}
+
+function ClassificaTurno1({ stato, nomi, io }) {
+  const ids = stato.batterie.t1.flat()
+  if (!ids.every((id) => tempoDi(stato, 't1', id))) return null
+  return (
+    <section className="bg-white rounded-3xl p-4 shadow-card">
+      <h3 className="font-display text-lg font-extrabold text-abisso mb-1">Classifica del Turno 1</h3>
+      <ol className="text-[15px]">
+        {classifica(stato, 't1', ids).map((id, i) => (
+          <li key={id} className={`flex justify-between gap-2 py-1 ${i && i % 5 === 0 ? 'border-t-2 border-blue-200' : ''} ${id === io ? 'text-blue-600' : 'text-abisso'}`}>
+            <span className="font-semibold min-w-0 break-words">{i + 1}° {nomi[id]}</span>
+            <span className="font-bold tabular-nums">{tempoDi(stato, 't1', id)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function Podio({ stato, nomi }) {
+  const finali = ['oro', 'arg'].filter((k) => vincitore(stato, k))
+  if (!finali.length) return null
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 mb-3">
+      {finali.map((k) => (
+        <section key={k} className="bg-white rounded-3xl p-5 shadow-card">
+          <h2 className="font-display text-xl font-extrabold text-abisso">{k === 'oro' ? 'Finale Oro' : 'Finale Argento'}</h2>
+          <ol className="mt-2">
+            {arriviFinale(stato, k).map((id, i) => <li key={id} className={`py-0.5 ${i ? 'text-[15px] font-semibold text-slate-600' : 'text-lg font-extrabold text-blue-600'}`}>{i + 1}° {nomi[id]}</li>)}
+          </ol>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+export function Tabellone({ stato, nomi, io }) {
+  return (
+    <>
+      <Podio stato={stato} nomi={nomi} />
+      {TUTTE.filter((f) => stato.batterie[f]).reverse().map((f) => (
+        <div key={f} className="mb-5">
+          <h2 className="font-display text-xl font-extrabold text-abisso px-1">{nomeFase(f)}</h2>
+          <p className="text-sm text-slate-600 px-1 mb-2">{spiega(f)}</p>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {stato.batterie[f].map((_, i) => <Batteria key={i} stato={stato} fase={f} indice={i} nomi={nomi} io={io} />)}
+            {f === 't1' && <ClassificaTurno1 stato={stato} nomi={nomi} io={io} />}
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+export function Gestione({ stato, nomi, fai, onElimina }) {
+  const aperte = inCorso(stato)
+  const nuove = daCreare(stato)
+  const create = TUTTE.filter((f) => stato.batterie[f])
+  const [scelta, setScelta] = useState(null)
+  const [tardi, setTardi] = useState('')
+  const fase = stato.batterie[scelta] ? scelta : aperte[0] || create.at(-1)
+  const mancano = mancanti(stato, fase).length
+  const pari = mancano ? [] : pariDaDecidere(stato, fase)
+  const iniziato = Object.keys(stato.tempi.t1 || {}).length > 0
+  function crea(f, rifai = false) {
+    const daChiedere = rifai && (f !== 't1' || iniziato)
+    if (daChiedere && !window.confirm(`${nomeFase(f)}: rifaccio le batterie. I tempi di questo turno e di quelli dopo si cancellano. Continuo?`)) return
+    fai({ tipo: 'crea', fase: f, batterie: f === 't1' ? sorteggia(stato.atleti) : componi(stato, f), rifai })
+    setScelta(f)
+    window.scrollTo(0, 0)
+  }
+  function aggiungi(e) {
+    e.preventDefault()
+    if (!tardi.trim()) return
+    fai({ tipo: 'aggiungi', atleta: { id: crypto.randomUUID(), nome: tardi.trim().slice(0, 60) } })
+    setTardi('')
+  }
+  return (
+    <>
+      <Podio stato={stato} nomi={nomi} />
+      <div className="flex gap-2 overflow-x-auto pb-2 mb-1" role="group" aria-label="Turni">
+        {create.map((f) => (
+          <button key={f} type="button" aria-pressed={f === fase} onClick={() => setScelta(f)}
+            className={`shrink-0 min-h-[44px] rounded-full px-4 text-sm font-bold ${f === fase ? 'bg-blue-600 text-white' : 'bg-white text-slate-600'}`}>
+            {nomeFase(f)}{aperte.includes(f) && <span aria-label=", in corso"> •</span>}
+          </button>
+        ))}
+      </div>
+      {nuove.length > 0 && (
+        <div className="space-y-2 mb-3">
+          {nuove.map((f) => <button key={f} type="button" className={PRINCIPALE} onClick={() => crea(f)}>Crea {nomeFase(f)}</button>)}
+        </div>
+      )}
+      <h2 className="font-display text-xl font-extrabold text-abisso px-1">{nomeFase(fase)}</h2>
+      <p className="text-sm text-slate-600 px-1 mb-2">{spiega(fase)}{mancano > 0 && <b className="text-abisso"> Tempi da scrivere: {mancano}.</b>}</p>
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {pari.map((g) => <Spareggio key={g.join()} gruppo={g} fase={fase} nomi={nomi} fai={fai} />)}
+        {stato.batterie[fase].map((_, i) => <Batteria key={fase + i} stato={stato} fase={fase} indice={i} nomi={nomi} fai={fai} />)}
+        {fase === 't1' && <ClassificaTurno1 stato={stato} nomi={nomi} />}
+      </div>
+      {fase === 't1' && !stato.batterie.t2 && stato.atleti.length < MASSIMO && (
+        <form onSubmit={aggiungi} className="flex gap-2 mt-3">
+          <input value={tardi} onChange={(e) => setTardi(e.target.value)} maxLength={60} aria-label="Nome di chi arriva in ritardo" placeholder="Chi arriva in ritardo: nome" className={`${CAMPO} flex-1 min-w-0`} />
+          <button className={SECONDARIO}>Aggiungi</button>
+        </form>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {(fase === 't1' || componi(stato, fase)) && <button type="button" className={SECONDARIO} onClick={() => crea(fase, true)}>{fase === 't1' ? 'Sorteggia di nuovo' : 'Rifai questo turno'}</button>}
+        <button type="button" onClick={onElimina} className="cliccabile min-h-[44px] rounded-2xl text-stato-errore text-sm font-bold px-4">Elimina la gara</button>
+      </div>
+    </>
+  )
+}
+
+const FINE = { Eliminato: 'La tua gara finisce qui', Vince: 'Hai vinto!' }
+export function MiaGara({ stato, io, nomi }) {
+  const strada = percorso(stato, io)
+  const adesso = strada.filter((x) => !x.tempo).at(-1)
+  const conNome = adesso && /^t\d$/.test(adesso.fase) // ripescaggio e finali hanno una batteria sola
+  return (
+    <>
+      <section className="bg-blue-600 text-white rounded-3xl p-5 mb-3 shadow-card" aria-live="polite">
+        <p className="text-sm font-semibold">{nomi[io]}</p>
+        {adesso ? (
+          <>
+            <p className="font-display text-2xl font-extrabold">{nomeFase(adesso.fase)}</p>
+            <p className="text-lg font-bold">{conNome && `${nomeBatteria(adesso.fase, adesso.batteria)}, `}corsia {adesso.corsia}</p>
+          </>
+        ) : <p className="font-display text-2xl font-extrabold">{FINE[strada.at(-1)?.esito] || strada.at(-1)?.esito || 'Aspetta gli altri tempi'}</p>}
+      </section>
+      <ul className="space-y-2">
+        {strada.filter((x) => x.tempo).reverse().map((x) => (
+          <li key={x.fase} className="bg-white rounded-3xl p-4 shadow-card flex items-center gap-3">
+            <span className="flex-1 min-w-0">
+              <span className="block font-bold text-abisso">{nomeFase(x.fase)}</span>
+              <span className="block text-sm text-slate-500">Corsia {x.corsia}{x.posto && x.tempo !== NP ? `, ${x.posto}° in batteria` : ''}</span>
+              {x.esito && <span className={`inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full ${coloreEsito(x.esito)}`}>{x.esito}</span>}
+            </span>
+            <span className="text-lg font-extrabold tabular-nums text-abisso">{x.tempo}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+const REGOLE = [
+  ['Turno 1: il sorteggio', 'Si sorteggiano 4 batterie. Non esce nessuno. I tempi di tutti si mettono in fila: i primi 5 vanno in batteria A, poi B, C e D.'],
+  ['Turno 2: si sale e si scende', 'L\'ultimo di A scambia il posto con il primo di B. Lo stesso tra B e C e tra C e D. Non esce nessuno.'],
+  ['Turno 3: i primi che escono', 'Si nuota nelle batterie nuove. Il 5° di C e il 5° di D sono eliminati: restano in 18.'],
+  ['Ripescaggio', 'Nuotano 4° e 5° di A, 4° di B, 1° di C e 1° di D. Nessuno esce: il 1° va in batteria A, il 2° in B, il 3° in C, 4° e 5° in D.'],
+  ['Turno 4: chi va in finale', 'Dalla A passano i primi 3 e dalla B i primi 2: Finale Oro. Dalla C i primi 3 e dalla D i primi 2: Finale Argento. Gli altri hanno finito.'],
+  ['Finali', 'Si parte in 5 e a ogni giro esce l\'ultimo: 5, 4, 3, 2. Chi resta vince.'],
+  ['Chi non parte', 'Chi non parte o è squalificato conta come ultimo. In finale esce lui, e gli altri passano al giro dopo.'],
+  ['Corsie', 'Il primo della lista sta al centro (corsia 3), poi 4, 2, 5 e 1. Nel Turno 1 decide il sorteggio.'],
+]
+export const Regole = () => (
+  <ol className="space-y-2">
+    {REGOLE.map(([t, x]) => (
+      <li key={t} className="bg-white rounded-3xl p-4 shadow-card"><p className="font-bold text-abisso">{t}</p><p className="text-[15px] text-slate-600">{x}</p></li>
+    ))}
+  </ol>
+)

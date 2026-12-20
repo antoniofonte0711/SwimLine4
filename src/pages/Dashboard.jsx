@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
+import AvvisoAustraliana from '../components/AvvisoAustraliana'
 import { coloreLavoro, dataLocale } from '../lib/lavori'
 import { leggiCoda } from '../lib/codaOffline'
 import { STATI } from '../lib/presenze'
@@ -164,6 +165,7 @@ function HomeAtleta() {
         </div>
       )}
 
+      {ruolo !== 'genitore' && <AvvisoAustraliana squadraId={profile?.squadra_id} />}
       {(adminReale || ['atleta', 'genitore'].includes(profile?.role)) && <RichiesteSquadra />}
 
       {ruolo === 'genitore' && puo('g_orgoglio') && <VistaOrgoglio giorno={giorno} />}
@@ -471,6 +473,7 @@ function HomeCoach() {
       {!pronto ? <p className="text-center text-slate-500 py-8">Carico…</p>
         : !squadra ? <SenzaSquadra />
         : <>
+            <AvvisoAustraliana squadraId={squadra.id} />
             <RichiesteCoach squadra={squadra} />
             <DomandeIngresso squadra={squadra} />
             <ProposteFuoriPiano squadra={squadra} />
