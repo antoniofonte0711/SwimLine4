@@ -65,11 +65,29 @@ function CasellaTempo({ valore, nome, onSalva }) {
     if (dopo) dopo.focus()
     else e.currentTarget.blur()
   }
+  const scritto = testo ?? salvato
+  const capito = testo !== null ? normalizzaTempo(testo) : ''
+  // ' e " come negli allenamenti: due tasti sotto la casella mentre si scrive (non tolgono il cursore dalla casella)
+  const tasto = (c, nomeTasto) => (
+    <button key={c} type="button" aria-label={`Inserisci ${nomeTasto}`} tabIndex={-1}
+      onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}
+      onClick={() => { setErrore(false); setTesto((testo ?? salvato) + c) }}
+      className="w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold">{c}</button>
+  )
   return (
-    <input data-tempo value={testo ?? salvato} placeholder={valore === NP ? 'NP' : 'tempo'} aria-label={`Tempo di ${nome}`}
-      aria-invalid={errore || undefined} inputMode="decimal" autoComplete="off" enterKeyHint="next"
-      onChange={(e) => { setErrore(false); setTesto(e.target.value) }} onBlur={esci} onKeyDown={invio}
-      className={`w-[88px] min-h-[44px] border rounded-campo px-1 text-center text-[16px] font-bold tabular-nums text-abisso focus:outline-none focus:ring-2 ${errore ? 'border-red-500 ring-2 ring-red-200' : 'border-slate-200 bg-bordo focus:ring-blue-400 focus:bg-white'}`} />
+    <div className="flex flex-col items-end">
+      <input data-tempo value={scritto} placeholder={valore === NP ? 'NP' : 'tempo'} aria-label={`Tempo di ${nome}`}
+        aria-invalid={errore || undefined} inputMode="decimal" autoComplete="off" enterKeyHint="next"
+        onChange={(e) => { setErrore(false); setTesto(e.target.value) }} onBlur={esci} onKeyDown={invio}
+        className={`w-[88px] min-h-[44px] border rounded-campo px-1 text-center text-[16px] font-bold tabular-nums text-abisso focus:outline-none focus:ring-2 ${errore ? 'border-red-500 ring-2 ring-red-200' : 'border-slate-200 bg-bordo focus:ring-blue-400 focus:bg-white'}`} />
+      {testo !== null && (
+        <span className="flex items-center gap-1 mt-1">
+          {capito && capito !== testo && tempoValido(capito) && <span className="text-xs text-slate-500 mr-1">{capito}</span>}
+          {tasto("'", 'minuti')}{tasto('"', 'secondi')}
+        </span>
+      )}
+      {errore && <span role="alert" className="text-xs text-red-600 mt-1 max-w-[150px] text-right">Scrivilo come 59"50 oppure 1'22"34</span>}
+    </div>
   )
 }
 

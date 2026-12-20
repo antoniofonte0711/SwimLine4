@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   FINALI, NP, applica, arriviFinale, classifica, completa, componi, daCreare, esito, estrai, inCorso, provaDi, pariDaDecidere, percorso, ripescaggioDaRifare, sorteggia, statoVuoto, vincitore,
 } from './australiana'
-import { secondiInTempo } from './tempo'
+import { normalizzaTempo, secondiInTempo } from './tempo'
 
 const atleti = (n) => Array.from({ length: n }, (_, i) => ({ id: 'a' + (i + 1), nome: 'Atleta ' + (i + 1) }))
 function casuale(seme) { return () => { seme = (seme * 16807) % 2147483647; return seme / 2147483647 } }
@@ -145,6 +145,44 @@ describe('australiana', () => {
     expect(provaDi(s, 't1')).toBe(prima)
     expect(estrai(s, () => 0)).not.toBe(prima)
     expect(applica(s, { tipo: 'prova', fase: 't1', testo: '' }).prove.t1).toBeUndefined()
+  })
+
+  it('gara vera: i 20 del foglio, tempi scritti come in allenamento, tutto automatico fino ai due vincitori', () => {
+    const nomi = ['Franzon', 'Galbiati', 'Friggi', 'Certa', 'Bisiacchi', 'Fonte', 'Brena', 'Buzzi', 'Bucciarelli C.', 'Peduzzi',
+      'Castellana', 'Bucciarelli T.', 'Centini', 'Gramegna', 'Iovino', 'Bertoletti', 'Bologni', 'Scalia', 'De Palma', 'Righetti']
+    const at = nomi.map((nome, i) => ({ id: 'a' + (i + 1), nome }))
+    const sorteggio = [0, 1, 2, 3].map((b) => at.slice(b * 5, b * 5 + 5).map((a) => a.id))
+    let s = applica(statoVuoto(at), { tipo: 'crea', fase: 't1', batterie: sorteggio })
+    // formati diversi, come si scrivono in allenamento: 3045, 30"45, 1'05"20, 59,5 senza virgolette
+    const scritto = (id, k) => {
+      const sec = 28 + numero(id) * 0.37 + (k % 3) * 0.01
+      const [m, r] = [Math.floor(sec / 60), sec % 60]
+      const cc = String(Math.round((r % 1) * 100)).padStart(2, '0')
+      const ss = String(Math.floor(r)).padStart(2, '0')
+      return [`${m ? m : ''}${m ? ss : Math.floor(r)}${cc}`, `${m ? m + "'" : ''}${ss}"${cc}`][k % 2]
+    }
+    const visti = new Set()
+    for (let giro = 0; giro < 60 && !(vincitore(s, 'oro') && vincitore(s, 'arg')); giro++) {
+      const aperte = inCorso(s)
+      expect(aperte.length).toBeGreaterThan(0) // ogni turno nasce da solo: nessuna creazione a mano
+      aperte.forEach((f) => {
+        visti.add(f)
+        s.batterie[f].flat().forEach((id, k) => {
+          const v = normalizzaTempo(scritto(id, k))
+          s = applica(s, { tipo: 'tempo', fase: f, id, valore: v })
+        })
+        pariDaDecidere(s, f).forEach((g) => { s = applica(s, { tipo: 'spareggio', fase: f, ordine: g }) })
+      })
+    }
+    expect([...visti]).toEqual(expect.arrayContaining(['t1', 't2', 't3', 'rip', 't4', 'arg1', 'oro1']))
+    expect(s.batterie.t1.every((b) => b.length === 5)).toBe(true)
+    expect(s.batterie.t4.flat().length).toBe(18)
+    const oro = arriviFinale(s, 'oro'), arg = arriviFinale(s, 'arg')
+    expect(oro).toHaveLength(5)
+    expect(arg).toHaveLength(5)
+    expect(new Set([...oro, ...arg]).size).toBe(10)
+    expect(vincitore(s, 'oro')).toBe(oro[0])
+    expect(vincitore(s, 'arg')).toBe(arg[0])
   })
 
   it('rifare una finale non tocca l\'altra', () => {
