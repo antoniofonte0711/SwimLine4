@@ -168,9 +168,18 @@ function Podio({ stato, nomi }) {
       {finali.map((k) => (
         <section key={k} className="bg-white rounded-3xl p-5 shadow-card">
           <h2 className="font-display text-xl font-extrabold text-abisso">{k === 'oro' ? 'Finale Oro' : 'Finale Argento'}</h2>
-          <ol className="mt-2">
-            {arriviFinale(stato, k).map((id, i) => <li key={id} className={`py-0.5 ${i ? 'text-[15px] font-semibold text-slate-600' : 'text-lg font-extrabold text-blue-600'}`}>{i + 1}° {nomi[id]}</li>)}
+          <p className="text-xs font-bold tracking-widest text-slate-500 uppercase mt-1">Podio</p>
+          <ol className="mt-2 space-y-2">
+            {arriviFinale(stato, k).slice(0, 3).map((id, i) => (
+              <li key={id} className={`flex items-center gap-3 rounded-2xl px-3 min-h-[52px] ${['bg-amber-100', 'bg-slate-100', 'bg-orange-100'][i]}`}>
+                <span className="text-2xl" aria-hidden="true">{['🥇', '🥈', '🥉'][i]}</span>
+                <span className={`font-extrabold text-abisso ${i ? 'text-base' : 'text-lg'}`}><span className="sr-only">{i + 1}° </span>{nomi[id]}</span>
+              </li>
+            ))}
           </ol>
+          {arriviFinale(stato, k).length > 3 && (
+            <p className="mt-2 text-sm text-slate-600">{arriviFinale(stato, k).slice(3).map((id, i) => `${i + 4}° ${nomi[id]}`).join(' · ')}</p>
+          )}
         </section>
       ))}
     </div>
