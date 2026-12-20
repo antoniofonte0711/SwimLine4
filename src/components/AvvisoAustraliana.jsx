@@ -4,8 +4,9 @@ import { supabase } from '../lib/supabaseClient'
 import { dataLocale } from '../lib/lavori'
 import Icona from './Icona'
 
-// In Oggi, solo il giorno della gara interna (e la vigilia): un tocco e si è nel tabellone
-export default function AvvisoAustraliana({ squadraId }) {
+// In Oggi, il giorno della gara interna e la vigilia: un tocco e si è nel tabellone.
+// Guardando proprio il giorno della gara non serve: ci sono già le batterie (AustralianaDelGiorno)
+export default function AvvisoAustraliana({ squadraId, giorno }) {
   const [gara, setGara] = useState(null)
   useEffect(() => {
     if (!squadraId) return
@@ -17,7 +18,7 @@ export default function AvvisoAustraliana({ squadraId }) {
       .then(({ data }) => { if (attivo) setGara(data?.[0] || null) })
     return () => { attivo = false }
   }, [squadraId])
-  if (!gara) return null
+  if (!gara || gara.data === giorno) return null
   return (
     <Link to="/australiana" className="cliccabile bg-blue-600 text-white rounded-3xl p-4 mb-3 flex items-center gap-3 shadow-card">
       <Icona nome="medaglia" />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
@@ -53,12 +54,12 @@ function GaraAperta({ id, gestisce, onEliminata }) {
   )
 }
 
-function NuovaGara({ squadra, onCreata, onAnnulla }) {
+function NuovaGara({ squadra, giorno, onCreata, onAnnulla }) {
   const [persone, setPersone] = useState([])
   const [scelti, setScelti] = useState([])
   const [extra, setExtra] = useState([]) // chi non è nell'app: solo il nome
   const [nome, setNome] = useState('')
-  const [form, setForm] = useState({ nome: 'Australiana', data: dataLocale(), distanza: 50, stile: 'Stile libero' })
+  const [form, setForm] = useState({ nome: 'Australiana', data: giorno || dataLocale(), distanza: 50, stile: 'Stile libero' })
   const [errore, setErrore] = useState('')
   const [salvo, setSalvo] = useState(false)
   useEffect(() => {
@@ -138,7 +139,12 @@ export default function Australiana() {
   const [gare, setGare] = useState(null)
   const [errore, setErrore] = useState(false)
   const [scelta, setScelta] = useState(null)
-  const [nuova, setNuova] = useState(false)
+  // ?nuova=2026-12-21 arriva da Oggi: apre il modulo con quel giorno già scritto
+  const [parametri, setParametri] = useSearchParams()
+  const richiesto = /^\d{4}-\d{2}-\d{2}$/.test(parametri.get('nuova') || '') ? parametri.get('nuova') : null
+  const [apri, setApri] = useState(false)
+  const nuova = isCoach && (apri || !!richiesto)
+  const setNuova = (si) => { setApri(si); if (!si && richiesto) setParametri({}, { replace: true }) }
   const carica = useCallback(async () => {
     if (!squadra) return
     const { data, error } = await leggiGare(squadra.id)
@@ -159,7 +165,7 @@ export default function Australiana() {
       {!pronto ? <p className="text-center text-slate-500 py-8">Carico…</p>
         : !squadra ? <p className="bg-white rounded-3xl p-5 text-center text-slate-600 shadow-card">Per vedere la gara devi essere in una squadra.</p>
         : !gare ? <p className="text-center text-slate-500 py-8">{errore ? 'Non riesco a leggere le gare: controlla la connessione. Riprovo da solo.' : 'Carico…'}</p>
-        : nuova ? <NuovaGara squadra={squadra} onAnnulla={() => setNuova(false)} onCreata={async (id) => { await carica(); setScelta(id); setNuova(false); window.scrollTo(0, 0) }} />
+        : nuova ? <NuovaGara squadra={squadra} giorno={richiesto} onAnnulla={() => setNuova(false)} onCreata={async (id) => { await carica(); setScelta(id); setNuova(false); window.scrollTo(0, 0) }} />
         : (
           <>
             {gare.length > 1 && (

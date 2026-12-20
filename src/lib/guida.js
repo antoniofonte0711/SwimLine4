@@ -203,6 +203,7 @@ export const GUIDA = [
     id: 'australiana', titolo: 'Australiana', pagine: ['/australiana'], per: ['atleta'],
     intro: 'La gara interna della squadra. I tempi nuovi compaiono da soli ogni pochi secondi.',
     passi: [
+      ['Il giorno della gara, in Oggi', 'Trovi tutte le batterie del turno. La tua è quella azzurra con scritto "La tua".'],
       ['La mia gara', 'In che batteria e corsia nuoti adesso, e tutti i turni che hai già fatto.'],
       ['Tabellone', 'Tutte le batterie con tempi e posti. Sotto ogni nome c\'è scritto se passa, scende o esce.'],
       ['Regole', 'Il regolamento spiegato turno per turno.'],

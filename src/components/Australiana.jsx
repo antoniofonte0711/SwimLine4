@@ -61,18 +61,22 @@ function Batteria({ stato, fase, indice, nomi, io, fai }) {
   // chi scrive i tempi li vede sempre per corsia; gli altri, a batteria finita, per arrivo
   const righe = fai || !tutti ? [...ids].sort((a, b) => corsia(a) - corsia(b)) : ordine
   const altri = stato.batterie[fase].flat().filter((id) => !ids.includes(id))
+  const mia = !!io && ids.includes(io)
   return (
-    <section className="bg-white rounded-3xl p-4 shadow-card">
-      <h3 className="font-display text-lg font-extrabold text-abisso mb-1">{nomeBatteria(fase, indice)}</h3>
+    <section className={`rounded-3xl p-4 shadow-card ${mia ? 'bg-schiuma ring-[3px] ring-inset ring-blue-600' : 'bg-white'}`}>
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <h3 className="font-display text-lg font-extrabold text-abisso">{nomeBatteria(fase, indice)}</h3>
+        {mia && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-600 text-white">La tua</span>}
+      </div>
       {!ids.length && <p className="text-sm text-slate-500">Nessuno in questa batteria.</p>}
-      <ul className="divide-y divide-slate-100">
+      <ul className={`divide-y ${mia ? 'divide-blue-200' : 'divide-slate-100'}`}>
         {righe.map((id) => {
           const t = tempoDi(stato, fase, id)
           const e = esito(stato, fase, indice, id)
           return (
             <li key={id} className="py-2">
               <div className="flex items-center gap-2">
-                <span className="w-9 h-9 shrink-0 rounded-campo bg-schiuma text-blue-600 font-extrabold flex items-center justify-center"><span className="sr-only">Corsia </span>{corsia(id)}</span>
+                <span className={`w-9 h-9 shrink-0 rounded-campo font-extrabold flex items-center justify-center ${id === io ? 'bg-blue-600 text-white' : mia ? 'bg-white text-blue-600' : 'bg-schiuma text-blue-600'}`}><span className="sr-only">Corsia </span>{corsia(id)}</span>
                 <span className="flex-1 min-w-0">
                   {fai ? (
                     <button type="button" onClick={() => setAperto(aperto === id ? null : id)} aria-expanded={aperto === id}
@@ -251,13 +255,33 @@ export function Gestione({ stato, nomi, fai, onElimina }) {
   )
 }
 
+// Il turno che si nuota adesso (o l'ultimo finito): tutte le sue batterie. Con le due finali insieme, tutte e due
+export function TurnoInCorso({ stato, nomi, io }) {
+  const aperte = inCorso(stato)
+  const fasi = aperte.length ? aperte : TUTTE.filter((f) => stato.batterie[f]).slice(-1)
+  return (
+    <>
+      <Podio stato={stato} nomi={nomi} />
+      {fasi.map((f) => (
+        <div key={f} className="mb-3">
+          <h3 className="font-display text-xl font-extrabold text-abisso px-1">{nomeFase(f)}</h3>
+          <p className="text-sm text-slate-600 px-1 mb-2">{spiega(f)}</p>
+          <div className="grid grid-cols-1 gap-3">
+            {stato.batterie[f].map((_, i) => <Batteria key={i} stato={stato} fase={f} indice={i} nomi={nomi} io={io} />)}
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
 const FINE = { Eliminato: 'La tua gara finisce qui', Vince: 'Hai vinto!' }
-export function MiaGara({ stato, io, nomi }) {
+// Riquadro blu: dove nuoto adesso, oppure com'è andata
+export function Adesso({ stato, io, nomi }) {
   const strada = percorso(stato, io)
   const adesso = strada.filter((x) => !x.tempo).at(-1)
   const conNome = adesso && /^t\d$/.test(adesso.fase) // ripescaggio e finali hanno una batteria sola
   return (
-    <>
       <section className="bg-blue-600 text-white rounded-3xl p-5 mb-3 shadow-card" aria-live="polite">
         <p className="text-sm font-semibold">{nomi[io]}</p>
         {adesso ? (
@@ -267,6 +291,14 @@ export function MiaGara({ stato, io, nomi }) {
           </>
         ) : <p className="font-display text-2xl font-extrabold">{FINE[strada.at(-1)?.esito] || strada.at(-1)?.esito || 'Aspetta gli altri tempi'}</p>}
       </section>
+  )
+}
+
+export function MiaGara({ stato, io, nomi }) {
+  const strada = percorso(stato, io)
+  return (
+    <>
+      <Adesso stato={stato} io={io} nomi={nomi} />
       <ul className="space-y-2">
         {strada.filter((x) => x.tempo).reverse().map((x) => (
           <li key={x.fase} className="bg-white rounded-3xl p-4 shadow-card flex items-center gap-3">
