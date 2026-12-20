@@ -149,6 +149,41 @@ export function disegnaRiquadriVasche(ctx, area, scheda, velocita = {}, { margin
   ctx.restore()
 }
 
+// Riquadri dopo l'analisi automatica (nuotatore seguito da SAM 2): velocità istantanea, velocità media e
+// subacquea, nello stesso stile della scheda delle vasche. In alto, in fila; su un telefono in verticale
+// stretto (meno di 330 px) la velocità sta sopra e gli altri due sotto.
+// d = { istantanea, media, fase, affidabilita, subacquea: { metri, secondi, finita, fine } | null, t }
+const COLORI_AFF = { alta: '#22c55e', media: '#f59e0b', bassa: '#ef4444' }
+export function disegnaRiquadriAnalisi(ctx, area, d = {}, { margineAlto = 0 } = {}) {
+  const stretto = area.w < 640
+  const u = stretto ? Math.min(1.1, Math.max(0.8, area.w / 375)) : Math.min(1.5, Math.max(0.9, area.w / 1000))
+  const m = 8 * u
+  const hQ = 72 * u
+  const sub = d.subacquea
+  const sottoVel = d.fase === 'subacquea' ? 'sott\'acqua' : d.istantanea === null || d.istantanea === undefined ? 'non misurabile qui' : 'adesso'
+  const quadri = [
+    { etichetta: 'Velocità', valore: virgola(d.istantanea, 2), unita: 'm/s', sotto: sottoVel, colore: COLORI_AFF[d.affidabilita] || COLORI.media },
+    { etichetta: 'Vel. media', valore: virgola(d.media, 2), unita: 'm/s', sotto: 'dall\'inizio', colore: COLORI.media },
+    sub
+      ? { etichetta: 'Subacquea', valore: virgola(sub.metri, 1), unita: 'm', sotto: `${virgola(sub.secondi, 1)} s${sub.finita ? ' · uscito' : ''}`, colore: COLORI.subacquea, salto: sub.finita ? Math.min(1, ((d.t ?? 0) - sub.fine) / 0.25) : 1 }
+      : { etichetta: 'Subacquea', valore: '—', unita: 'm', sotto: d.subacqueaAssente || '', colore: COLORI.subacquea },
+  ]
+  ctx.save()
+  ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = 'left'
+  const y0 = area.y + m + margineAlto
+  if (stretto && area.w < 330) {
+    const wQ = (area.w - 3 * m) / 2
+    riquadro(ctx, area.x + m, y0, area.w - 2 * m, hQ, u, quadri[0])
+    quadri.slice(1).forEach((q, i) => riquadro(ctx, area.x + m + i * (wQ + m), y0 + hQ + m, wQ, hQ, u, q))
+  } else {
+    const wQ = stretto ? (area.w - 4 * m) / 3 : 150 * u
+    const inizio = stretto ? area.x + m : area.x + area.w - m - 3 * wQ - 2 * m
+    quadri.forEach((q, i) => riquadro(ctx, inizio + i * (wQ + m), y0, wQ, hQ, u, q))
+  }
+  ctx.restore()
+}
+
 // Segni sulla corsia. punto(d) → { x, y } sullo schermo a d metri dal muro di partenza, o null.
 // Linea della subacquea: sfumata, con un alone, un pallino che pulsa sulla testa e l'etichetta dei metri.
 export function disegnaCorsia(ctx, punto, scheda) {
