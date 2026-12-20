@@ -1,0 +1,21 @@
+{
+ "versione": "2.1-tiny-512-int8-1",
+ "lato": 512,
+ "byte": 51964016,
+ "modelli": {
+  "encoder": [
+   "encoder.onnx.0",
+   "encoder.onnx.1"
+  ],
+  "decoder": [
+   "decoder.onnx"
+  ],
+  "memenc": [
+   "memenc.onnx"
+  ],
+  "memattn": [
+   "memattn.onnx"
+  ]
+ },
+ "costanti": "costanti.json"
+}

@@ -15,6 +15,7 @@ import { applicaProposte, leggiFileTracciamento, proposteDa } from '../lib/anali
 import { calibra, LARGHEZZA_CORSIA } from '../lib/analisiVideo/calibrazione'
 import { eventiVuoti, haEventi, riferimenti, schedaAl, segna, velocitaMassima } from '../lib/analisiVideo/vasche'
 import { disegnaCorsia, disegnaRiepilogo, disegnaRiquadriVasche, riassuntoDa } from '../lib/analisiVideo/disegnoVasche'
+import { guidaDa, inizioInAcqua } from '../lib/analisiVideo/sam/inseguitore'
 
 // Analisi video: si carica un video dal dispositivo e si tocca il nuotatore. L'app analizza tutto il video
 // (al centro: "Analizzo il video" con la percentuale), capisce da sola in che punto della vasca è il nuotatore
@@ -57,7 +58,7 @@ function campioneAl(campioni, t) {
   return Math.abs(campioni[hi].t - t) < Math.abs(campioni[lo].t - t) ? campioni[hi] : campioni[lo]
 }
 
-function Lettore({ url, nome, onChiudi, stile, vasca }) {
+export function Lettore({ url, nome, onChiudi, stile, vasca }) {
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
   const areaRef = useRef(null) // zona del video (con un pannello aperto lascia spazio sotto)
@@ -79,6 +80,10 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   // Analisi
   const [analisi, setAnalisi] = useState(null) // stato del motore: campioni, serie, scala, avanzamento, finito
   const [inCorso, setInCorso] = useState(false)
+  // fase della preparazione prima del motore: { titolo, frazione, nota } (scarico del modello, inseguimento SAM 2)
+  const [fase, setFase] = useState(null)
+  const [riquadro, setRiquadro] = useState(null) // rettangolo che il coach sta disegnando (pixel dello schermo)
+  const trascina = useRef(null)
   const [dubbioDaCorreggere, setDubbioDaCorreggere] = useState(null)
   const [scaricando, setScaricando] = useState(null)
   const annullaRef = useRef(false)
@@ -437,8 +442,32 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
     const k = v.videoWidth / r.w
     return { x: (sx - r.x) * k, y: (sy - r.y) * k }
   }
+  // In "scegli" si può trascinare un rettangolo attorno al nuotatore (più preciso) oppure toccarlo
+  function inizioTocco(e) {
+    if (modo !== 'scegli' || !pronto || inCorso) return
+    const b = areaRef.current.getBoundingClientRect()
+    trascina.current = { e0: { clientX: e.clientX, clientY: e.clientY }, x0: e.clientX - b.left, y0: e.clientY - b.top }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+  function muoviTocco(e) {
+    const d = trascina.current
+    if (!d) return
+    const b = areaRef.current.getBoundingClientRect()
+    const x = e.clientX - b.left, y = e.clientY - b.top
+    if (Math.hypot(x - d.x0, y - d.y0) > 12) setRiquadro({ x: Math.min(x, d.x0), y: Math.min(y, d.y0), w: Math.abs(x - d.x0), h: Math.abs(y - d.y0) })
+  }
   function tocco(e) {
     if (!pronto || inCorso) return
+    const d = trascina.current
+    trascina.current = null
+    if (modo === 'scegli' && d) {
+      setRiquadro(null)
+      const a = aVideo(d.e0), b = aVideo(e)
+      if (a && b && Math.abs(b.x - a.x) > 8 && Math.abs(b.y - a.y) > 4) {
+        avviaAnalisi({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)])
+        return
+      }
+    }
     const p = aVideo(e)
     if (!p) return
     if (modo === 'scegli') avviaAnalisi(p)
@@ -455,25 +484,63 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   }
 
   // ---- Analisi ----
-  async function avviaAnalisi(tap) {
+  // Prima SAM 2 segue il nuotatore in tutto il video (anche prima del punto indicato), poi il motore misura
+  // i metri con il nuotatore "guidato" da quella traccia. Se SAM 2 non parte (telefono senza le funzioni
+  // necessarie, modello non scaricato) si usa il motore da solo, come prima.
+  async function preparaGuida(tap, box, t0, avvisi) {
+    if (calib?.ok || typeof WebAssembly === 'undefined') return null
+    try {
+      const { caricaModello } = await import('../lib/analisiVideo/sam/modello')
+      const { seguiNuotatore } = await import('../lib/analisiVideo/sam/segui')
+      setFase({ titolo: 'Preparo il riconoscimento', frazione: 0, nota: 'Solo la prima volta scarico il modello (52 MB): poi resta sul telefono.' })
+      const modello = await caricaModello({ onAvanzamento: (f) => setFase((x) => x && { ...x, frazione: f }) })
+      if (annullaRef.current) return null
+      setFase({ titolo: 'Seguo il nuotatore', frazione: 0, nota: 'Lo cerco in tutto il video, anche dopo virate e ostacoli. Ci vuole qualche minuto: tieni la pagina aperta.' })
+      const r = await seguiNuotatore(url, {
+        t0, prompt: box ? { box } : { punto: [tap.x, tap.y] }, modello,
+        onAvanzamento: (f) => setFase((x) => x && { ...x, frazione: f }), annullato: () => annullaRef.current,
+      })
+      if (!r) return null
+      const visti = r.traccia.filter((p) => p.x != null)
+      if (visti.length < r.traccia.length * 0.3) { avvisi.push('Il riconoscimento ha perso il nuotatore quasi sempre: lo seguo con il metodo di prima.'); return null }
+      // i metri si misurano da quando è in acqua (sul blocco e in volo la prospettiva inganna il motore)
+      const acqua = inizioInAcqua(r.traccia)
+      return { traccia: r.traccia, guida: guidaDa(r.traccia), da: acqua ?? visti[0].t, a: visti[visti.length - 1].t }
+    } catch {
+      avvisi.push('Il riconoscimento del nuotatore non è partito su questo dispositivo: lo seguo con il metodo di prima (meno sicuro con virate e altri nuotatori).')
+      return null
+    } finally {
+      setFase(null)
+    }
+  }
+
+  async function avviaAnalisi(tap, box = null) {
     const v = videoRef.current
     v.pause()
-    const tInizio = v.currentTime
+    const tScelto = v.currentTime
     stileAnalisi.current = stile
     annullaRef.current = false
     setInCorso(true)
     setAnalisi(null)
     try {
+      const avvisiGuida = []
+      const sam = await preparaGuida(tap, box, tScelto, avvisiGuida)
+      if (annullaRef.current) { setAnalisi(null); return }
+      // con la traccia di SAM 2 si misura da quando il nuotatore compare (anche prima del tocco) fino alla fine
+      const tInizio = sam ? sam.da : tScelto
+      const tapInizio = sam ? sam.guida(tInizio) || tap : tap
       const fine = await eseguiAnalisi(
         // con i riferimenti della scheda la camera è ferma e i metri vengono dai punti toccati
-        { url, tInizio, tFine: durata, tap, camera: calib?.ok ? 'ferma' : 'movimento', stile, vasca, calib: calib?.ok ? calib : null, punti: calib?.ok ? punti : [], tCalib: tInizio },
-        { onAggiornamento: (s) => setAnalisi({ ...s }), annullato: () => annullaRef.current },
+        { url, tInizio, tFine: sam ? Math.min(durata, sam.a + 0.05) : durata, tap: tapInizio, guida: sam?.guida || null, camera: calib?.ok ? 'ferma' : 'movimento', stile, vasca, calib: calib?.ok ? calib : null, punti: calib?.ok ? punti : [], tCalib: tInizio },
+        { onAggiornamento: (s) => setAnalisi({ ...s, traccia: sam?.traccia }), annullato: () => annullaRef.current },
       )
+      fine.avvisi.unshift(...avvisiGuida)
+      if (sam) fine.traccia = sam.traccia
       if (annullaRef.current) { setAnalisi(null); return }
       if (fine.nonMisurabile) { setAnalisi(null); setErrore(fine.nonMisurabile); return }
       setAnalisi({ ...fine, avanzamento: 1, finito: true })
       // il "video con i dati": riparte da dove è iniziata l'analisi, al tempo del video, con i numeri sopra
-      rivedi(tInizio)
+      rivedi(tScelto)
     } catch {
       setEsito('Analisi non riuscita: il video non si riesce a leggere fotogramma per fotogramma su questo dispositivo.')
       setAnalisi(null)
@@ -543,7 +610,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   }
 
   const tocchiAttivi = (modo === 'scegli' || modo === 'correggi' || (modo === 'segna' && (nRif < listaRif.length || attesaUscita !== null))) && !inCorso
-  const avanzamento = inCorso ? (analisi?.avanzamento ?? 0) : null
+  const avanzamento = inCorso ? (fase ? fase.frazione : analisi?.avanzamento ?? 0) : null
   const tratto = analisi?.finito ? analisi.tratto : null
   const mediaTotale = analisi?.finito ? analisi.serie?.riepilogo?.media : null
 
@@ -564,7 +631,13 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />
         {tocchiAttivi && (
           <div className="absolute inset-0 cursor-crosshair" style={{ touchAction: 'none' }}
-            onPointerUp={tocco} aria-label="Tocca il nuotatore da seguire" />
+            onPointerDown={inizioTocco} onPointerMove={muoviTocco} onPointerUp={tocco}
+            onPointerCancel={() => { trascina.current = null; setRiquadro(null) }}
+            aria-label="Disegna un rettangolo attorno al nuotatore da seguire, oppure toccalo" />
+        )}
+        {riquadro && (
+          <div className="absolute border-2 border-yellow-300 rounded-sm pointer-events-none shadow-[0_0_0_9999px_rgba(0,0,0,0.25)]"
+            style={{ left: riquadro.x, top: riquadro.y, width: riquadro.w, height: riquadro.h }} aria-hidden="true" />
         )}
       </div>
 
@@ -599,7 +672,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
       {modo === 'scegli' && !inCorso && pronto && !errore && (
         <div className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] inset-x-0 flex justify-center px-16 pointer-events-none">
           <p className="bg-blue-600/90 rounded-full px-4 py-2 text-sm font-bold text-center shadow-flottante">
-            Tocca il nuotatore da analizzare
+            Disegna un rettangolo attorno al nuotatore (dalla testa ai piedi)
           </p>
         </div>
       )}
@@ -607,12 +680,12 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
       {avanzamento !== null && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/55 px-6" role="status" aria-live="polite">
           <div className="w-full max-w-xs text-center">
-            <p className="font-display text-2xl font-extrabold">{dubbioDaCorreggere ? 'Correggo' : 'Analizzo il video'}</p>
+            <p className="font-display text-2xl font-extrabold">{fase ? fase.titolo : dubbioDaCorreggere ? 'Correggo' : 'Misuro i metri'}</p>
             <p className="font-display text-6xl font-extrabold tabular-nums my-3">{Math.round(avanzamento * 100)}%</p>
             <div className="h-2 rounded-full bg-white/20 overflow-hidden">
               <div className="h-full bg-blue-500 transition-[width]" style={{ width: `${Math.round(avanzamento * 100)}%` }} />
             </div>
-            <p className="text-[12px] text-white/70 mt-3">Tieni la pagina aperta: alla fine il video riparte con le velocità sopra.</p>
+            <p className="text-[12px] text-white/70 mt-3">{fase ? fase.nota : 'Tieni la pagina aperta: alla fine il video riparte con le velocità sopra.'}</p>
             <button type="button" onClick={() => { annullaRef.current = true }} className="mt-4 h-10 px-5 rounded-full bg-white/15 text-sm font-bold">Annulla</button>
           </div>
         </div>
@@ -724,6 +797,19 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
 }
 
 export default function AnalisiVideo() {
+  // La pagina deve essere "isolata" (intestazioni in public/_headers) per usare più processori nel
+  // riconoscimento del nuotatore. Arrivando da un'altra pagina dell'app non lo è: si ricarica una volta.
+  useEffect(() => {
+    if (import.meta.env.DEV) return
+    try {
+      // isolata: si toglie il segno, così la prossima volta che si arriva da un'altra pagina si ricarica di nuovo
+      if (globalThis.crossOriginIsolated) { sessionStorage.removeItem('swimline4-analisi-isolata'); return }
+      // già ricaricata e ancora non isolata (browser che non lo permette): niente giri a vuoto
+      if (sessionStorage.getItem('swimline4-analisi-isolata')) return
+      sessionStorage.setItem('swimline4-analisi-isolata', '1')
+      window.location.reload()
+    } catch { /* senza sessionStorage si resta così: un processore solo, più lento */ }
+  }, [])
   const [video, setVideo] = useState(null) // { url, nome }
   const [stile, setStile] = useState('crawl')
   const [vasca, setVasca] = useState(25)

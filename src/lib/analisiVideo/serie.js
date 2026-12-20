@@ -134,6 +134,29 @@ export function fattoreCronometro(t, m, catena, cron) {
   return { ok: true, k: distanza / misurata, media, distanza, tempo, catena: pa.catena }
 }
 
+// Strada percorsa tra i0 e i1 con andata e ritorno (virata nello stesso video): somma dei tratti in una
+// direzione. Il verso cambia solo dopo almeno 1 m nell'altro senso, così il tremolio della misura non
+// allunga la strada.
+export function stradaPercorsa(m, i0, i1, isteresi = 1) {
+  let strada = 0, ancora = null, estremo = null, verso = 0
+  for (let i = i0; i <= i1; i++) {
+    const x = m[i]
+    if (x === null || x === undefined) continue
+    if (ancora === null) { ancora = estremo = x; continue }
+    if (verso === 0) {
+      if (Math.abs(x - ancora) >= isteresi) { verso = Math.sign(x - ancora); estremo = x }
+      continue
+    }
+    if ((x - estremo) * verso > 0) estremo = x
+    else if (Math.abs(x - estremo) >= isteresi) {
+      strada += Math.abs(estremo - ancora)
+      ancora = estremo; estremo = x; verso = -verso
+    }
+  }
+  if (ancora !== null) strada += Math.abs(estremo - ancora)
+  return strada
+}
+
 export function calcolaSerie(campioni, opts) {
   const n = campioni.length
   const statica = opts.camera === 'ferma' && opts.calib?.ok
@@ -362,7 +385,7 @@ export function calcolaSerie(campioni, opts) {
   let riepilogo = null
   for (const { i0, i1 } of perCatena.values()) {
     const dur = t[i1] - t[i0]
-    if (!riepilogo || dur > riepilogo.tempo) riepilogo = { distanza: Math.abs(m[i1] - m[i0]), tempo: dur, da: t[i0], a: t[i1] }
+    if (!riepilogo || dur > riepilogo.tempo) riepilogo = { distanza: stradaPercorsa(m, i0, i1), tempo: dur, da: t[i0], a: t[i1] }
   }
   if (riepilogo) riepilogo.media = riepilogo.tempo > 0 ? riepilogo.distanza / riepilogo.tempo : null
   // dalla testata (virata in mezzo) la distanza è la strada percorsa: somma di velocità × tempo

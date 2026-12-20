@@ -67,6 +67,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // modelli del riconoscimento (50 MB): li conserva già la pagina nella sua cache, qui non si duplicano
+  if (url.pathname.startsWith('/modelli/')) return
 
   // Pagine: prima la rete, se offline la versione in cache
   if (req.mode === 'navigate') {
