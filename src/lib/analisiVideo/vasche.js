@@ -7,10 +7,12 @@
 //   muri: [s]               un tocco del muro chiude la vasca
 //   bracciate: [s]
 //   uscite: [{ t, d }]      testa che esce dall'acqua; d = metri dal muro di PARTENZA (0 … vasca)
+//   passaggi: [{ t, m }]    testa che passa un segno; m = metri dal muro da cui è partito in quella vasca
 // }
+// uscite e passaggi possono avere fonte: 'tracciamento' (proposti dal prototipo e accettati dal coach)
 
-export const eventiVuoti = () => ({ via: null, movimento: null, muri: [], bracciate: [], uscite: [] })
-export const haEventi = (e) => !!e && (e.via !== null || e.movimento !== null || e.muri.length > 0 || e.bracciate.length > 0 || e.uscite.length > 0)
+export const eventiVuoti = () => ({ via: null, movimento: null, muri: [], bracciate: [], uscite: [], passaggi: [] })
+export const haEventi = (e) => !!e && (e.via !== null || e.movimento !== null || e.muri.length > 0 || e.bracciate.length > 0 || e.uscite.length > 0 || (e.passaggi?.length ?? 0) > 0)
 
 const inOrdine = (xs) => [...xs].sort((a, b) => a - b)
 
@@ -74,7 +76,7 @@ export function schedaAl(eventi, t, vasca = 25) {
   // l'inizio di un'altra vasca. Se le bracciate non si segnano affatto non si può dire: resta la vasca in corso.
   const da = v[i].da
   const segnate = eventi.bracciate.length > 0
-  const arrivato = i > 0 && segnate && v[i].a === Infinity && !eventi.bracciate.some((x) => x > da) && !eventi.uscite.some((u) => u.t > da)
+  const arrivato = i > 0 && segnate && v[i].a === Infinity && !eventi.bracciate.some((x) => x > da) && !eventi.uscite.some((u) => u.t > da) && !(eventi.passaggi || []).some((p) => p.t > da)
 
   const via = inizioCronometro(eventi)
   const partito = via !== null && t >= via - EPS
@@ -100,13 +102,19 @@ export function schedaAl(eventi, t, vasca = 25) {
 }
 
 // Aggiunge un momento senza doppioni (due tocchi entro un decimo sono lo stesso) e lascia traccia per "Annulla"
-export function segna(eventi, tipo, t, d) {
+export function segna(eventi, tipo, t, d, fonte) {
   if (tipo === 'via' || tipo === 'movimento') return { ...eventi, [tipo]: t }
   if (tipo === 'uscita') {
     // una sola uscita per vasca: la nuova sostituisce la vecchia
     const v = limiti(eventi).find((x) => t > x.da && t <= x.a)
     const altre = eventi.uscite.filter((u) => !v || u.t <= v.da || u.t > v.a)
-    return { ...eventi, uscite: [...altre, { t, d }] }
+    return { ...eventi, uscite: [...altre, fonte ? { t, d, fonte } : { t, d }] }
+  }
+  if (tipo === 'passaggio') {
+    // d = metri dal muro della vasca in corso. Stesso segno ritoccato entro 1 s: vale l'ultimo
+    const altri = (eventi.passaggi || []).filter((p) => !(p.m === d && Math.abs(p.t - t) < 1))
+    const nuovo = fonte ? { t, m: d, fonte } : { t, m: d }
+    return { ...eventi, passaggi: [...altri, nuovo].sort((a, b) => a.t - b.t) }
   }
   const campo = tipo === 'muro' ? 'muri' : 'bracciate'
   if (eventi[campo].some((x) => Math.abs(x - t) < 0.1)) return eventi

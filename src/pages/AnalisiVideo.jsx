@@ -8,6 +8,10 @@ import { correggi, eseguiAnalisi } from '../lib/analisiVideo/analisi'
 import { esportaVideo, esportazionePossibile } from '../lib/analisiVideo/esporta'
 import { PannelloRisultati } from '../components/analisiVideo/PannelloAnalisi'
 import PannelloSegna from '../components/analisiVideo/PannelloSegna'
+import PannelloVelocita from '../components/analisiVideo/PannelloVelocita'
+import PannelloProposte from '../components/analisiVideo/PannelloProposte'
+import { calcolaVelocita, segniVasca, trattoAl } from '../lib/analisiVideo/velocita'
+import { applicaProposte, leggiFileTracciamento, proposteDa } from '../lib/analisiVideo/tracciamento'
 import { calibra, LARGHEZZA_CORSIA } from '../lib/analisiVideo/calibrazione'
 import { eventiVuoti, haEventi, riferimenti, schedaAl, segna, velocitaMassima } from '../lib/analisiVideo/vasche'
 import { disegnaCorsia, disegnaRiepilogo, disegnaRiquadriVasche, riassuntoDa } from '../lib/analisiVideo/disegnoVasche'
@@ -28,6 +32,7 @@ function messaggioErrore(codice) {
 
 // 75.34 -> "1:15,3"
 const num1 = (v) => v.toFixed(1).replace('.', ',')
+const metriCorti = (m) => (m % 1 ? m.toFixed(1) : String(m)).replace('.', ',')
 
 export function scriviTempo(s) {
   if (!Number.isFinite(s) || s < 0) s = 0
@@ -67,6 +72,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   const [esito, setEsito] = useState('')
 
   // 'scegli' (si tocca il nuotatore) | 'guarda' | 'risultati' | 'correggi' | 'segna' (scheda delle vasche)
+  // | 'velocita' (tabella delle velocità per tratto) | 'proposte' (punti dal file del tracciamento)
   const [modo, setModo] = useState('scegli')
   const [altezzaPannello, setAltezzaPannello] = useState(0)
 
@@ -85,15 +91,19 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   const [storia, setStoria] = useState([]) // per "Annulla l'ultimo"
   const [attesaUscita, setAttesaUscita] = useState(null) // momento in cui è uscito, in attesa del tocco
   const [altezzaSegna, setAltezzaSegna] = useState(0)
+  const [attesaSegno, setAttesaSegno] = useState(null) // momento in cui passa un segno, in attesa dei metri
+  const [tracciamento, setTracciamento] = useState(null) // { dati, inizio } dal file del prototipo
+  const calcolo = useMemo(() => calcolaVelocita(eventi, vasca), [eventi, vasca])
+  const proposte = useMemo(() => (tracciamento ? proposteDa(tracciamento.dati, { vasca, inizio: tracciamento.inizio }) : null), [tracciamento, vasca])
   const calib = useMemo(() => (punti.length >= 2 ? calibra(punti) : null), [punti])
   const listaRif = useMemo(() => riferimenti(vasca), [vasca])
 
   const stato = useRef({})
-  stato.current = { modo, analisi, eventi, calib, punti, vasca }
+  stato.current = { modo, analisi, eventi, calib, punti, vasca, calcolo }
   // solo in sviluppo: per le verifiche dalla console
   useEffect(() => { if (import.meta.env.DEV) window.__analisiVideo = analisi }, [analisi])
 
-  const conPannello = modo === 'risultati'
+  const conPannello = modo === 'risultati' || modo === 'velocita' || modo === 'proposte'
 
   // Disegna la scheda delle vasche al secondo t. area = spazio disegnabile, r = rettangolo del video,
   // larghezza = pixel veri del video. Usata da schermo, screenshot e video scaricato.
@@ -109,17 +119,30 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
         return p ? { x: r.x + p.x * k, y: r.y + p.y * k } : null
       }, scheda)
     }
-    // media: dall'ultima vasca finita (metri / tempo); nella prima vasca quella dell'inseguimento solo se affidabile
-    const massima = velocitaMassima(s.analisi?.finito ? s.analisi.serie : null, s.eventi, t)
-    const media = scheda.media ?? (scheda.vasca === 1 && massima !== null ? dati.media : null)
-    disegnaRiquadriVasche(ctx, area, scheda, { media, massima }, { margineAlto })
+    // Con i punti noti (Via, muri, uscite, segni) la velocità è quella del tratto in cui si trova adesso:
+    // metri / secondi tra due punti, con il suo margine. Altrimenti come prima: media dell'ultima vasca finita
+    // e, nella prima vasca, quella dell'inseguimento solo se affidabile.
+    const tratto = trattoAl(s.calcolo?.tratti, t)
+    const nuotati = (s.calcolo?.tratti || []).filter((x) => x.tipo === 'nuoto' && x.aM - x.daM >= 4.5 && x.affidabilita !== 'bassa' && x.aT <= t + 0.02)
+    const migliore = nuotati.reduce((m, x) => (!m || x.v > m.v ? x : m), null)
+    const massimaInseguimento = velocitaMassima(s.analisi?.finito ? s.analisi.serie : null, s.eventi, t)
+    const massima = migliore ? migliore.v : massimaInseguimento
+    const media = tratto ? tratto.v : scheda.media ?? (scheda.vasca === 1 && massimaInseguimento !== null ? dati.media : null)
+    const nella = (m) => metriCorti(m - Math.floor((m - 1e-6) / s.vasca) * s.vasca)
+    disegnaRiquadriVasche(ctx, area, scheda, {
+      media, massima,
+      etichettaMedia: tratto ? 'Vel. tratto' : undefined,
+      sottoMedia: tratto ? `${nella(tratto.daM)}→${nella(tratto.aM)} m ±${tratto.errore.toFixed(2).replace('.', ',')}` : undefined,
+      sottoMassima: migliore ? `${nella(migliore.daM)}→${nella(migliore.aM)} m` : undefined,
+    }, { margineAlto })
     if (riepilogo !== null) {
       const tempi = scheda.parziali.filter((p) => p.tempo)
       const mediaTot = tempi.length ? (tempi.length * s.vasca) / tempi.reduce((a, p) => a + p.tempo, 0) : null
       const nomeStile = STILI.find(([k]) => k === stileAnalisi.current)?.[1] ?? ''
       const oggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
       disegnaRiepilogo(ctx, area, riassuntoDa(scheda, {
-        titolo: `Prova ${/^(8|11) /.test(oggi) ? "dell'" : 'del '}${oggi}`, sottotitolo: `${nomeStile} · vasca da ${s.vasca} m`, massima, media: mediaTot,
+        titolo: `Prova ${/^(8|11) /.test(oggi) ? "dell'" : 'del '}${oggi}`, sottotitolo: `${nomeStile} · vasca da ${s.vasca} m`,
+        massima: s.calcolo?.massima?.v ?? massima, media: s.calcolo?.mediaTotale?.v ?? mediaTot, nuoto: s.calcolo?.nuotoTotale ?? null,
       }), riepilogo)
     }
   }, [])
@@ -262,8 +285,39 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
       setAttesaUscita(v.currentTime)
       return
     }
+    if (tipo === 'passaggio') {
+      v.pause()
+      setAttesaSegno(v.currentTime)
+      return
+    }
     cambiaEventi(segna(stato.current.eventi, tipo, v.currentTime))
   }, [cambiaEventi])
+
+  function segnaSegno(m) {
+    if (attesaSegno === null) return
+    cambiaEventi(segna(stato.current.eventi, 'passaggio', attesaSegno, m))
+    setAttesaSegno(null)
+  }
+
+  async function caricaTracciamento(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    videoRef.current?.pause()
+    try {
+      const dati = await leggiFileTracciamento(file)
+      setTracciamento({ dati, inizio: null })
+      setModo('proposte')
+    } catch (err) {
+      setEsito(err.message || 'File non letto.')
+    }
+  }
+
+  function aggiungiProposte(scelte) {
+    cambiaEventi(applicaProposte(stato.current.eventi, scelte, segna))
+    setEsito(`${scelte.length} punti aggiunti: apri "Velocità per tratto" per i numeri.`)
+    setModo('segna')
+  }
 
   function annullaUltimo() {
     if (!storia.length) return
@@ -277,7 +331,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
   }
 
   async function scaricaVasche() {
-    const momenti = [eventi.via, eventi.movimento, ...eventi.muri, ...eventi.bracciate, ...eventi.uscite.map((u) => u.t)].filter((t) => t !== null)
+    const momenti = [eventi.via, eventi.movimento, ...eventi.muri, ...eventi.bracciate, ...eventi.uscite.map((u) => u.t), ...(eventi.passaggi || []).map((p) => p.t)].filter((t) => t !== null)
     if (!momenti.length) return
     videoRef.current?.pause()
     setScaricando(0)
@@ -307,7 +361,7 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
       else if (e.key === 'ArrowRight') { e.preventDefault(); fotogramma(1) }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); fotogramma(-1) }
       else if (stato.current.modo === 'segna' && !e.ctrlKey && !e.metaKey && !e.repeat) {
-        const tipo = { v: 'via', m: 'movimento', e: 'uscita', b: 'bracciata', t: 'muro' }[e.key.toLowerCase()]
+        const tipo = { v: 'via', m: 'movimento', e: 'uscita', b: 'bracciata', t: 'muro', p: 'passaggio' }[e.key.toLowerCase()]
         if (tipo) premi(tipo)
       }
     }
@@ -585,6 +639,15 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
       {/* Pannelli in basso */}
       {!errore && conPannello && (
         <div ref={pannelloRef} className="absolute bottom-0 inset-x-0">
+          {modo === 'velocita' && (
+            <PannelloVelocita calcolo={calcolo} vasca={vasca} onVai={(t) => { videoRef.current?.pause(); vaiA(t) }} onChiudi={() => setModo('segna')} />
+          )}
+          {modo === 'proposte' && proposte && (
+            <PannelloProposte key={proposte.scarto} proposte={proposte.proposte} avvisi={proposte.avvisi} scarto={proposte.scarto}
+              onScarto={(x) => setTracciamento((tr) => ({ ...tr, inizio: x }))}
+              onVai={(t) => { videoRef.current?.pause(); vaiA(t) }}
+              onAggiungi={aggiungiProposte} onChiudi={() => setModo('segna')} />
+          )}
           {modo === 'risultati' && analisi && (
             <PannelloRisultati analisi={analisi} onCorreggi={chiediCorrezione} onScarica={scaricaVideo} scaricando={scaricando}
               esportabile={esportazionePossibile()}
@@ -606,7 +669,10 @@ function Lettore({ url, nome, onChiudi, stile, vasca }) {
               onVelocita={() => { videoRef.current?.pause(); setAnalisi(null); setModo('scegli') }}
               onRivedi={() => rivedi(Math.max(0, (eventi.via ?? 0) - 1))}
               onScarica={scaricaVasche} scaricando={scaricando} esportabile={esportazionePossibile()}
-              onChiudi={() => { setAttesaUscita(null); setModo('guarda') }} />
+              onChiudi={() => { setAttesaUscita(null); setAttesaSegno(null); setModo('guarda') }}
+              attesaSegno={attesaSegno !== null} segni={segniVasca(vasca)} onSegno={segnaSegno} onAnnullaSegno={() => setAttesaSegno(null)}
+              onTabella={() => { videoRef.current?.pause(); setAttesaSegno(null); setModo('velocita') }}
+              onCaricaTracciamento={caricaTracciamento} />
           )}
           <div className="flex justify-between text-xs font-semibold tabular-nums px-1">
             <span>{scriviTempo(tempo)}</span>
@@ -719,6 +785,8 @@ export default function AnalisiVideo() {
           <li>Si devono vedere le due file di galleggianti ai lati del nuotatore.</li>
           <li>Più vasca si vede, più i metri sono precisi: con i due cambi di colore dei 5 m nel video la misura è esatta.</li>
           <li>Dove l'immagine non basta l'app lascia un buco ("—") invece di un numero sbagliato.</li>
+          <li>Velocità più sicura: premi <b>Vasche</b> e segna Via, tocchi del muro, uscita dall'acqua e i segni che la testa passa (5 m, 10 m, metà vasca…). La velocità è metri / secondi tra questi punti, con il margine di errore.</li>
+          <li>Se hai fatto girare il tracciamento in Colab, in <b>Vasche</b> premi <b>Carica il tracciamento</b>: l'app ti propone i punti da controllare.</li>
         </ul>
       </div>
       {video && <Lettore key={video.url} url={video.url} nome={video.nome} stile={stile} vasca={vasca} onChiudi={() => setVideo(null)} />}
