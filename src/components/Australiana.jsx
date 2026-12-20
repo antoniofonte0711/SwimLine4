@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { normalizzaTempo, tempoValido } from '../lib/tempo'
 import {
   FINALI, MASSIMO, NP, TURNI, arriviFinale, classifica, componi, corsiaDi, daCreare, esito, inCorso, mancanti,
-  nomeBatteria, nomeFase, pariDaDecidere, percorso, sorteggia, tempoDi, vincitore,
+  nomeBatteria, nomeFase, pariDaDecidere, percorso, ripescaggioDaRifare, sorteggia, tempoDi, vincitore,
 } from '../lib/australiana'
 
 const CAMPO = 'min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
@@ -195,7 +195,7 @@ export function Tabellone({ stato, nomi, io }) {
   )
 }
 
-export function Gestione({ stato, nomi, fai, onElimina }) {
+export function Gestione({ stato, nomi, fai: salva, onElimina }) {
   const aperte = inCorso(stato)
   const nuove = daCreare(stato)
   const create = TUTTE.filter((f) => stato.batterie[f])
@@ -203,12 +203,15 @@ export function Gestione({ stato, nomi, fai, onElimina }) {
   const [tardi, setTardi] = useState('')
   const fase = stato.batterie[scelta] ? scelta : aperte[0] || create.at(-1)
   const mancano = mancanti(stato, fase).length
+  // scritto l'ultimo tempo si resta qui a ricontrollare: al turno dopo si va con il tasto
+  const fai = (azione) => { setScelta(fase); salva(azione) }
+  const pronti = aperte.filter((f) => f !== fase && TUTTE.indexOf(f) > TUTTE.indexOf(fase))
   const pari = mancano ? [] : pariDaDecidere(stato, fase)
   const iniziato = Object.keys(stato.tempi.t1 || {}).length > 0
   function crea(f, rifai = false) {
     const daChiedere = rifai && (f !== 't1' || iniziato)
     if (daChiedere && !window.confirm(`${nomeFase(f)}: rifaccio le batterie. I tempi di questo turno e di quelli dopo si cancellano. Continuo?`)) return
-    fai({ tipo: 'crea', fase: f, batterie: f === 't1' ? sorteggia(stato.atleti) : componi(stato, f), rifai })
+    salva({ tipo: 'crea', fase: f, batterie: f === 't1' ? sorteggia(stato.atleti) : componi(stato, f), rifai })
     setScelta(f)
     window.scrollTo(0, 0)
   }
@@ -229,6 +232,18 @@ export function Gestione({ stato, nomi, fai, onElimina }) {
           </button>
         ))}
       </div>
+      {ripescaggioDaRifare(stato) && (
+        <div role="alert" className="bg-amber-50 rounded-3xl p-4 mb-3">
+          <p className="text-sm font-semibold text-abisso mb-2">Hai corretto il Turno 3: al ripescaggio vanno persone diverse. Va rinuotato con i nomi giusti.</p>
+          <button type="button" className={PRINCIPALE} onClick={() => crea('rip', true)}>Rifai il ripescaggio</button>
+        </div>
+      )}
+      {!mancano && !pari.length && pronti.length > 0 && (
+        <div className="space-y-2 mb-3">
+          <p className="text-sm font-semibold text-stato-ok px-1">Tempi completi: chi si è qualificato è già passato. Controllali, poi vai avanti.</p>
+          {pronti.map((f) => <button key={f} type="button" className={PRINCIPALE} onClick={() => { setScelta(f); window.scrollTo(0, 0) }}>Vai a: {nomeFase(f)}</button>)}
+        </div>
+      )}
       {nuove.length > 0 && (
         <div className="space-y-2 mb-3">
           {nuove.map((f) => <button key={f} type="button" className={PRINCIPALE} onClick={() => crea(f)}>Crea {nomeFase(f)}</button>)}
@@ -241,7 +256,7 @@ export function Gestione({ stato, nomi, fai, onElimina }) {
         {stato.batterie[fase].map((_, i) => <Batteria key={fase + i} stato={stato} fase={fase} indice={i} nomi={nomi} fai={fai} />)}
         {fase === 't1' && <ClassificaTurno1 stato={stato} nomi={nomi} />}
       </div>
-      {fase === 't1' && !stato.batterie.t2 && stato.atleti.length < MASSIMO && (
+      {fase === 't1' && !Object.keys(stato.tempi.t2 || {}).length && stato.atleti.length < MASSIMO && (
         <form onSubmit={aggiungi} className="flex gap-2 mt-3">
           <input value={tardi} onChange={(e) => setTardi(e.target.value)} maxLength={60} aria-label="Nome di chi arriva in ritardo" placeholder="Chi arriva in ritardo: nome" className={`${CAMPO} flex-1 min-w-0`} />
           <button className={SECONDARIO}>Aggiungi</button>

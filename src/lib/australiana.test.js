@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  FINALI, NP, applica, arriviFinale, classifica, completa, componi, daCreare, esito, inCorso, pariDaDecidere, percorso, sorteggia, statoVuoto, vincitore,
+  FINALI, NP, applica, arriviFinale, classifica, completa, componi, daCreare, esito, inCorso, pariDaDecidere, percorso, ripescaggioDaRifare, sorteggia, statoVuoto, vincitore,
 } from './australiana'
 import { secondiInTempo } from './tempo'
 
@@ -109,6 +109,33 @@ describe('australiana', () => {
     const rifatto = applica(s, { tipo: 'crea', fase: 't2', batterie: componi(s, 't2'), rifai: true })
     expect(rifatto.tempi.t2).toBeUndefined()
     expect(rifatto.tempi.t1.a1).toBeTruthy()
+  })
+
+  it('passaggio di livello automatico: il turno dopo nasce con l\'ultimo tempo e segue le correzioni finché non si nuota', () => {
+    let s = scrivi(inizio(20), 't1', perBravura)
+    expect(s.batterie.t2[0]).toEqual(['a1', 'a2', 'a3', 'a4', 'a5'])
+    // tempo corretto prima di nuotare il Turno 2: le batterie si aggiornano
+    s = applica(s, { tipo: 'tempo', fase: 't1', id: 'a20', valore: '29"00' })
+    expect(s.batterie.t2[0]).toEqual(['a20', 'a1', 'a2', 'a3', 'a4'])
+    // tempo tolto: il Turno 2 aspetta
+    expect(applica(s, { tipo: 'tempo', fase: 't1', id: 'a20', valore: '' }).batterie.t2).toBeUndefined()
+    // uno scambio a mano resta anche se si scrivono i tempi di altri
+    let q = applica(s, { tipo: 'scambia', fase: 't2', a: 'a1', b: 'a19' })
+    // Turno 2 iniziato: correggere il Turno 1 non lo rimescola più
+    q = applica(q, { tipo: 'tempo', fase: 't2', id: 'a2', valore: '30"00' })
+    q = applica(q, { tipo: 'tempo', fase: 't1', id: 'a20', valore: '59"00' })
+    expect(q.batterie.t2[0]).toEqual(['a20', 'a19', 'a2', 'a3', 'a4'])
+  })
+
+  it('Turno 3 corretto dopo il ripescaggio: si chiede di rifarlo, nessuno finisce in due batterie', () => {
+    let s = ['t1', 't2', 't3', 'rip'].reduce((x, f) => scrivi(x, f, perBravura), inizio(20))
+    expect(s.batterie.t4).toBeTruthy()
+    s = applica(s, { tipo: 'tempo', fase: 't3', id: 'a4', valore: '29"00' }) // a4 era 4° in A, ora è 1°
+    expect(s.batterie.t4).toBeUndefined()
+    expect(ripescaggioDaRifare(s)).toBe(true)
+    s = applica(s, { tipo: 'crea', fase: 'rip', batterie: componi(s, 'rip'), rifai: true })
+    s = scrivi(s, 'rip', perBravura)
+    expect(new Set(s.batterie.t4.flat()).size).toBe(18)
   })
 
   it('rifare una finale non tocca l\'altra', () => {

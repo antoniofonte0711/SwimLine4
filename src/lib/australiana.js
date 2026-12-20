@@ -1,5 +1,6 @@
 // Gara "australiana" interna (regolamento del 20/12/2026: 20 atleti, 5 corsie). Solo calcoli, niente schermo né database.
-// Le batterie di ogni turno si fissano quando il coach crea il turno: correggere un tempo vecchio non rimescola i turni già nuotati.
+// Appena un turno ha tutti i tempi si crea da solo quello dopo. Correggere un tempo aggiorna i turni dopo solo se
+// nessuno li ha ancora nuotati: quelli con almeno un tempo scritto non si rimescolano mai da soli.
 import { tempoInSecondi } from './tempo'
 
 export const MASSIMO = 20
@@ -92,6 +93,7 @@ export function superstiti(s, fase) {
 
 const classifiche = (s, fase) => s.batterie[fase].map((ids) => classifica(s, fase, ids))
 const pieni = (ids) => ids.filter(Boolean)
+const stessi = (a, b) => a.length === b.length && a.every((id) => b.includes(id))
 
 // Le batterie del turno, calcolate dai risultati di quelli prima. null = non si può ancora creare
 export function componi(s, fase) {
@@ -122,7 +124,10 @@ export function componi(s, fase) {
     return n
   }
   const [a, b, c, d] = classifiche(s, 't3')
-  if (fase === 'rip') return [pieni([a[3], a[4], b[3], c[0], d[0]])]
+  const ripescati = pieni([a[3], a[4], b[3], c[0], d[0]])
+  if (fase === 'rip') return [ripescati]
+  // Turno 3 corretto dopo il ripescaggio: prima va rifatto quello, o qualcuno finirebbe in due batterie
+  if (!stessi(ripescati, s.batterie.rip[0])) return null
   const r = classifica(s, 'rip', s.batterie.rip[0])
   return [
     pieni([a[0], a[1], a[2], r[0]]),
@@ -134,6 +139,9 @@ export function componi(s, fase) {
 
 // I turni che il coach può creare adesso
 export const daCreare = (s) => TUTTE.filter((f) => f !== 't1' && !s.batterie[f] && componi(s, f))
+// Il ripescaggio già nuotato non va più con il Turno 3 (corretto dopo)
+export const ripescaggioDaRifare = (s) => !!s.batterie.rip && !s.batterie.t4 && completa(s, 't3') && !stessi(componi(s, 'rip')[0], s.batterie.rip[0])
+
 // I turni creati e non ancora finiti
 export const inCorso = (s) => TUTTE.filter((f) => s.batterie[f] && !completa(s, f))
 
@@ -201,10 +209,30 @@ export function sorteggia(atleti, caso = Math.random) {
   return b
 }
 
+const iniziato = (s, fase) => Object.keys(s.tempi[fase] || {}).length > 0
+
+// Passaggio di livello automatico: dopo una modifica crea i turni diventati pronti e aggiorna quelli non ancora nuotati
+function avanza(prima, s) {
+  for (const f of TUTTE.slice(1)) {
+    const nuove = componi(s, f)
+    if (!s.batterie[f]) {
+      if (nuove) s = { ...s, batterie: { ...s.batterie, [f]: nuove } }
+    } else if (!iniziato(s, f) && JSON.stringify(componi(prima, f)) !== JSON.stringify(nuove)) {
+      s = { ...s, batterie: nuove ? { ...s.batterie, [f]: nuove } : senza(s.batterie, [f]), spareggi: senza(s.spareggi, [f]) }
+    }
+  }
+  return s
+}
+
 const senza = (oggetto, chiavi) => Object.fromEntries(Object.entries(oggetto || {}).filter(([k]) => !chiavi.includes(k)))
 
 // Ogni modifica è un'azione: se due persone scrivono insieme, o manca la rete, si riapplica sull'ultima versione salvata
 export function applica(s, a) {
+  const dopoAzione = modifica(s, a)
+  return dopoAzione !== s && ['tempo', 'spareggio', 'ritira', 'aggiungi'].includes(a.tipo) ? avanza(s, dopoAzione) : dopoAzione
+}
+
+function modifica(s, a) {
   const { fase } = a
   switch (a.tipo) {
     case 'iscritti': return s.batterie.t1 ? s : statoVuoto(a.atleti)
@@ -235,7 +263,7 @@ export function applica(s, a) {
       return { ...s, batterie: { ...s.batterie, [fase]: b.map((ids) => ids.map((id) => (id === a.a ? a.b : id === a.b ? a.a : id))) } }
     }
     case 'aggiungi': { // chi arriva in ritardo, durante il Turno 1
-      if (!s.batterie.t1 || s.batterie.t2 || s.atleti.length >= MASSIMO || s.atleti.some((x) => x.id === a.atleta.id)) return s
+      if (!s.batterie.t1 || iniziato(s, 't2') || s.atleti.length >= MASSIMO || s.atleti.some((x) => x.id === a.atleta.id)) return s
       const corta = s.batterie.t1.reduce((m, ids, i, t) => (ids.length < t[m].length ? i : m), 0)
       return { ...s, atleti: [...s.atleti, a.atleta], batterie: { ...s.batterie, t1: s.batterie.t1.map((ids, i) => (i === corta ? [...ids, a.atleta.id] : ids)) } }
     }

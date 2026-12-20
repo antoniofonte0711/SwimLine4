@@ -218,7 +218,7 @@ export const GUIDA = [
       ['NP', 'Non partito o squalificato in quel turno: vale come ultimo.'],
       ['Tocca il nome', '"Ritirato dalla gara" lo mette ultimo anche nei turni dopo. "Scambia batteria con" sposta due atleti.'],
       ['Stesso tempo', 'Se un pari tempo decide chi passa, l\'app si ferma e ti chiede chi è arrivato prima.'],
-      ['Crea il turno dopo', 'Il tasto compare quando ci sono tutti i tempi: le batterie si formano da sole.'],
+      ['Vai al turno dopo', 'Scritto l\'ultimo tempo, chi si qualifica passa da solo e le batterie nuove sono già pronte (anche sui telefoni degli atleti). Se correggi un tempo prima che si nuoti, si aggiornano.'],
       ['Rifai questo turno', 'Se hai corretto un tempo vecchio: rifà le batterie e cancella i tempi da quel turno in poi.'],
     ],
   },
