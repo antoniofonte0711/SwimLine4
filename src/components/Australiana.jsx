@@ -280,7 +280,7 @@ export function Gestione({ stato, nomi, fai: salva, onElimina }) {
 }
 
 // Il turno che si nuota adesso (o l'ultimo finito): tutte le sue batterie. Con le due finali insieme, tutte e due
-export function TurnoInCorso({ stato, nomi, io }) {
+export function TurnoInCorso({ stato, nomi, io, fai }) {
   const aperte = inCorso(stato)
   const fasi = aperte.length ? aperte : TUTTE.filter((f) => stato.batterie[f]).slice(-1)
   return (
@@ -291,7 +291,7 @@ export function TurnoInCorso({ stato, nomi, io }) {
           <h3 className="font-display text-xl font-extrabold text-abisso px-1">{nomeFase(f)}</h3>
           <p className="text-sm text-slate-600 px-1 mb-2">{spiega(f)}</p>
           <div className="grid grid-cols-1 gap-3">
-            {stato.batterie[f].map((_, i) => <Batteria key={i} stato={stato} fase={f} indice={i} nomi={nomi} io={io} />)}
+            {stato.batterie[f].map((_, i) => <Batteria key={i} stato={stato} fase={f} indice={i} nomi={nomi} io={io} fai={fai} />)}
           </div>
         </div>
       ))}
