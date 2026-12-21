@@ -63,6 +63,10 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 
 /* Testo più grande (Profilo → Aspetto): le misure in rem crescono tutte insieme */
 html.testo-grande { font-size: 112.5%; }
 
+/* Emoji accanto alle etichette (ConEmoji): un piccolo spazio dopo, e si possono spegnere dal Profilo */
+.emoji-campo { margin-right: 0.35em; font-style: normal; font-weight: normal; letter-spacing: 0; text-transform: none; }
+html.senza-emoji .emoji-campo { display: none; }
+
 /* Tema scuro (Profilo → Aspetto). Le pagine usano i colori chiari di Limpida: qui si rimappano
    fondi, testi e bordi neutri. I bottoni blu col testo bianco restano uguali. */
 html.scuro { color-scheme: dark; }

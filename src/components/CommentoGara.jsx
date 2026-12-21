@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import ConEmoji from './ConEmoji'
 
 // In un elenco ci sono tante gare: le richieste dello stesso momento diventano una lettura sola
 let coda = null
@@ -52,7 +53,7 @@ export default function CommentoGara({ g }) {
 
   return (
     <div className="mt-3">
-      <label htmlFor={`commento-${g.id}`} className="block text-xs font-bold text-slate-500 mb-1">Commento (lo vedono atleta e coach)</label>
+      <label htmlFor={`commento-${g.id}`} className="block text-xs font-bold text-slate-500 mb-1"><ConEmoji>Commento (lo vedono atleta e coach)</ConEmoji></label>
       <textarea id={`commento-${g.id}`} value={testo} rows={2} maxLength={1000} placeholder="Scrivi un commento…"
         onChange={(e) => setTesto(e.target.value)}
         className="w-full border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white" />

@@ -6,6 +6,7 @@ import { PERMESSI_SQUADRA, ricaricaRegole, DA_ACCENDERE, sceltaCoach } from '../
 import GestioneLavori from '../GestioneLavori'
 import { dataLocale } from '../../lib/lavori'
 import { BOTTONE_PIENO, ChipRuolo, Gruppo, Interruttore, Interruttori, Numero, plurale, Salvato, Scheda, Scheletro, Vuoto } from './ui'
+import ConEmoji from '../ConEmoji'
 
 const COLORI = ['#0b4fd9', '#0f6b3f', '#b45309', '#6d28c9', '#c2309f', '#0a1a2f']
 const sigla = (nome = '') => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?'
@@ -82,10 +83,10 @@ function FormSocieta({ dati, societa, onFatto, onAnnulla }) {
   return (
     <Scheda titolo={societa ? `Modifica ${societa.nome}` : 'Nuova società'} nota="Una società raccoglie più gruppi. Ha un solo capo.">
       <form onSubmit={salva}>
-        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="nome-societa">Nome della società</label>
+        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="nome-societa"><ConEmoji>Nome della società</ConEmoji></label>
         <input id="nome-societa" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} placeholder="Es. C.S.D.C"
           className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 text-[15px] font-semibold mb-3" />
-        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="capo-societa">Capo della società</label>
+        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="capo-societa"><ConEmoji>Capo della società</ConEmoji></label>
         <select id="capo-societa" value={capo} onChange={(e) => setCapo(e.target.value)}
           className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 text-[15px] font-semibold mb-3">
           <option value="">Nessun capo per ora</option>
@@ -128,16 +129,16 @@ function NuovaSquadra({ dati, societaId, onCreata, onAnnulla }) {
   return (
     <Scheda titolo="Nuovo gruppo" nota="Puoi crearne quanti vuoi. Il coach si può scegliere anche dopo.">
       <form onSubmit={crea}>
-        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="nuova-squadra">Nome del gruppo</label>
+        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="nuova-squadra"><ConEmoji>Nome del gruppo</ConEmoji></label>
         <input id="nuova-squadra" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} placeholder="Es. Test Team Esordienti"
           className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 text-[15px] font-semibold mb-3" />
-        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="nuova-societa">Società</label>
+        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="nuova-societa"><ConEmoji>Società</ConEmoji></label>
         <select id="nuova-societa" value={societa} onChange={(e) => setSocieta(e.target.value)}
           className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 text-[15px] font-semibold mb-3">
           <option value="">Nessuna società</option>
           {dati.societa.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
         </select>
-        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="nuovo-coach">Coach (facoltativo)</label>
+        <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="nuovo-coach"><ConEmoji>Coach (facoltativo)</ConEmoji></label>
         <select id="nuovo-coach" value={coach} onChange={(e) => setCoach(e.target.value)}
           className="w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 text-[15px] font-semibold mb-1">
           <option value="">Nessun coach per ora</option>
@@ -450,7 +451,7 @@ function CoachESocieta({ dati, squadra, coach, ricarica }) {
     <Scheda titolo="Nome, coach e società" azioni={<Salvato stato={esito} />}
       nota={`Gruppo creato il ${new Date(squadra.created_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}. Entrando come coach lo vedi esattamente come lo vede lui.`}>
       <form onSubmit={rinomina} className="mb-3">
-        <label className="block text-sm font-semibold text-slate-600" htmlFor="nome-gruppo">Nome del gruppo</label>
+        <label className="block text-sm font-semibold text-slate-600" htmlFor="nome-gruppo"><ConEmoji>Nome del gruppo</ConEmoji></label>
         <div className="flex gap-2 mt-1">
           <input id="nome-gruppo" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} className={campo} />
           <button type="submit" disabled={!nome.trim() || nome.trim() === squadra.nome}
@@ -458,13 +459,13 @@ function CoachESocieta({ dati, squadra, coach, ricarica }) {
         </div>
       </form>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-semibold text-slate-600">Coach del gruppo
+        <label className="block text-sm font-semibold text-slate-600"><ConEmoji>Coach del gruppo</ConEmoji>
           <select value={coach?.id || ''} onChange={(e) => cambiaCoach(e.target.value)} className={campo + ' mt-1'}>
             <option value="">Nessun coach</option>
             {persone.map((p) => <option key={p.id} value={p.id}>{nomeDi(p)}{allena(p.id) ? ` (allena ${allena(p.id).nome})` : ''}</option>)}
           </select>
         </label>
-        <label className="block text-sm font-semibold text-slate-600">Società
+        <label className="block text-sm font-semibold text-slate-600"><ConEmoji>Società</ConEmoji>
           <select value={squadra.societa_id || ''} onChange={(e) => cambiaSocieta(e.target.value)} className={campo + ' mt-1'}>
             <option value="">Nessuna società</option>
             {dati.societa.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
@@ -516,7 +517,7 @@ function PersoneSquadra({ dati, membri, squadra, ricarica }) {
       {scelti.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 bg-abisso text-white rounded-2xl p-2.5 pl-4 mb-2">
           <span className="font-bold flex-1 min-w-[120px]">{scelti.length} {scelti.length === 1 ? 'selezionata' : 'selezionate'}</span>
-          <label className="sr-only" htmlFor="azione">Cosa fare</label>
+          <label className="sr-only" htmlFor="azione"><ConEmoji>Cosa fare</ConEmoji></label>
           <select id="azione" value={azione} onChange={(e) => { setAzione(e.target.value); setValore('') }} className="min-h-[44px] rounded-xl px-3 text-abisso font-semibold">
             <option value="">Cosa fare?</option>
             <option value="ruolo">Cambia ruolo</option>

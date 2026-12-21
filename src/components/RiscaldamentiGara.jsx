@@ -8,6 +8,7 @@ import { TUTTE, garaDi, perGara, riscaldamentiDelGiorno, stessoRiscaldamento } f
 import PianoCard from './PianoCard'
 import EditorRighe, { conIdRighe, senzaIdRighe } from './EditorRighe'
 import { infoLavoro } from '../lib/tipiLavoro'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const DISTANZE = [50, 100, 200, 400, 800, 1500]
@@ -75,7 +76,7 @@ function SceltaGara({ prossime, esistenti, onScegli, onAnnulla }) {
       <button type="button" onClick={() => onScegli(TUTTE)} className="w-full font-bold text-blue-600 bg-schiuma rounded-2xl min-h-[48px] mb-4">
         Uno per tutte le gare
       </button>
-      <label htmlFor="risc-nome" className="block text-xs font-bold tracking-widest text-slate-500 uppercase mb-2">Oppure dagli un nome tuo</label>
+      <label htmlFor="risc-nome" className="block text-xs font-bold tracking-widest text-slate-500 uppercase mb-2"><ConEmoji>Oppure dagli un nome tuo</ConEmoji></label>
       <div className="flex gap-2 mb-3">
         <input id="risc-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} placeholder="Es. 100 Stile libero · finale"
           className={CAMPO} />
@@ -159,7 +160,7 @@ export default function RiscaldamentiGara({ atletaId, prossime = [], soloLettura
           <p className="font-display text-xl font-extrabold text-abisso">Riscaldamento · {aperta}</p>
         </div>
         <EditorRighe righe={righe} setRighe={setRighe} tipiPersonali={tipiPersonali} />
-        <label htmlFor="risc-note" className="block text-xs text-slate-500 mb-1 mt-2">Note (facoltative)</label>
+        <label htmlFor="risc-note" className="block text-xs text-slate-500 mb-1 mt-2"><ConEmoji>Note (facoltative)</ConEmoji></label>
         <textarea id="risc-note" rows={2} maxLength={1000} value={bozza.note} onChange={(e) => setBozza({ ...bozza, note: e.target.value })}
           placeholder="Es. partenze dal blocco, 2 tuffi, ultima vasca a ritmo gara" className={CAMPO + ' mb-3 resize-none'} />
         {msg.errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mb-3">{msg.errore}</p>}

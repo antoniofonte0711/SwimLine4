@@ -23,6 +23,7 @@ import {
   leggiCoda, aggiungiInCoda, rimuoviDaCoda, sincronizza,
   salvaCache, leggiCache, erroreDiRete, useOnline,
 } from '../lib/codaOffline'
+import ConEmoji from '../components/ConEmoji'
 
 const TABELLA = 'gare'
 const VISTE = ['Nuova gara', 'Le mie gare', 'Riscaldamenti']
@@ -285,18 +286,18 @@ function GareAtleta() {
 
       {vista === 'Nuova gara' && viste.includes('Nuova gara') && (
         <form onSubmit={salva} className="bg-white rounded-3xl p-5 shadow-card">
-          <label className="block text-xs text-slate-500 mb-1">Nome gara</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Nome gara</ConEmoji></label>
           <input value={form.nome_gara} placeholder="Es. Trofeo d'Autunno"
             onChange={(e) => setForm({ ...form, nome_gara: e.target.value })} className={CAMPO + ' mb-3'} />
 
           <div className="grid grid-cols-2 gap-3 mb-3">
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Data</label>
+              <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Data</ConEmoji></label>
               <input type="date" value={form.data_gara} required
                 onChange={(e) => setForm({ ...form, data_gara: e.target.value })} className={CAMPO} />
             </div>
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Distanza (m)</label>
+              <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Distanza (m)</ConEmoji></label>
               <select value={form.distanza} onChange={(e) => setForm({ ...form, distanza: e.target.value, passaggi: [] })} className={CAMPO}>
                 {DISTANZE.map((x) => <option key={x}>{x}</option>)}
               </select>
@@ -305,13 +306,13 @@ function GareAtleta() {
 
           <div className="grid grid-cols-2 gap-3 mb-3">
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Stile</label>
+              <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Stile</ConEmoji></label>
               <select value={form.stile} onChange={(e) => setForm({ ...form, stile: e.target.value })} className={CAMPO}>
                 {STILI.map((s) => <option key={s}>{s}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Vasca</label>
+              <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Vasca</ConEmoji></label>
               <select value={vascaDi(form)} onChange={(e) => setForm({ ...form, vasca: Number(e.target.value) })} className={CAMPO}>
                 {VASCHE.map(([v, nome]) => <option key={v} value={v}>{nome}</option>)}
               </select>
@@ -336,7 +337,7 @@ function GareAtleta() {
             </>
           )}
 
-          <label className="block text-xs text-slate-500 mb-1">Video della gara (finisce anche nella sezione Video)</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Video della gara (finisce anche nella sezione Video)</ConEmoji></label>
           <input key={fileKey} type="file" accept="video/*" className="w-full text-sm disabled:opacity-50" disabled={!VIDEO_ATTIVI}
             onChange={(e) => setForm({ ...form, file: e.target.files[0] || null })} />
           {!VIDEO_ATTIVI && <p className="text-xs font-semibold text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mt-1">{AVVISO_VIDEO}</p>}

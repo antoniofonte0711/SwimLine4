@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import Icona from './Icona'
+import ConEmoji from './ConEmoji'
 
 // Coach senza squadra (ruolo coach_in_attesa, migrazioni 61 e 62): aspetta il primo coach, oppure diventa
 // titolare con il codice. Un coach non crea squadre da solo.
@@ -55,14 +56,14 @@ export default function AttesaCoach() {
       </section>
 
       <section className={CARD} aria-label="Altre scelte">
-        <label htmlFor="chiedi-squadra" className="block font-bold text-abisso mb-1">Chiedi di allenare in un'altra squadra</label>
+        <label htmlFor="chiedi-squadra" className="block font-bold text-abisso mb-1"><ConEmoji>Chiedi di allenare in un'altra squadra</ConEmoji></label>
         <p className="text-xs text-slate-500 mb-2">Scrivi il nome come lo vede il suo coach.</p>
         <div className="flex gap-2 mb-4">
           <input id="chiedi-squadra" className={CAMPO} value={daChiedere} onChange={(e) => setDaChiedere(e.target.value)} maxLength={60} placeholder="Nome della squadra" />
           <button type="button" disabled={!daChiedere.trim() || invio} onClick={() => azione('chiedi_di_allenare', { p_nome: daChiedere })}
             className="shrink-0 min-h-[46px] px-4 rounded-2xl font-bold text-white bg-blue-600 disabled:opacity-50">Chiedi</button>
         </div>
-        <label htmlFor="codice-titolare" className="block font-bold text-abisso mb-1">Oppure usa il codice titolare</label>
+        <label htmlFor="codice-titolare" className="block font-bold text-abisso mb-1"><ConEmoji>Oppure usa il codice titolare</ConEmoji></label>
         <p className="text-xs text-slate-500 mb-2">Lo ricevi quando la squadra viene attivata. Diventi primo coach.</p>
         <div className="flex gap-2">
           <input id="codice-titolare" className={CAMPO + ' tracking-widest'} value={codice} onChange={(e) => setCodice(e.target.value.toUpperCase())}

@@ -11,6 +11,7 @@ import { useMiaSquadra } from '../lib/pianoSquadra'
 import { raggruppaArchivio } from '../lib/archivio'
 import { ordinaPersone } from '../lib/persone'
 import { dataLocale } from '../lib/lavori'
+import ConEmoji from '../components/ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const dataIt = (s) => new Date(s + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -73,7 +74,7 @@ export default function Archivio() {
           <>
             {coach && atleti.length > 0 && (
               <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
-                <label htmlFor="archivio-atleta" className="block text-xs text-slate-500 mb-1">Atleta</label>
+                <label htmlFor="archivio-atleta" className="block text-xs text-slate-500 mb-1"><ConEmoji>Atleta</ConEmoji></label>
                 <select id="archivio-atleta" value={scelto} onChange={(e) => setScelto(e.target.value)} className={CAMPO}>
                   <option value="">Tutta la squadra</option>
                   {atleti.map((a) => <option key={a.id} value={a.id}>{a.nome} {a.cognome}</option>)}

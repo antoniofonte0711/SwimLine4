@@ -9,6 +9,7 @@ import { SenzaSquadra } from '../components/PianoCard'
 import { dataLocale } from '../lib/lavori'
 import { useMiaSquadra } from '../lib/pianoSquadra'
 import { ordinaPersone } from '../lib/persone'
+import ConEmoji from '../components/ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 
@@ -58,7 +59,7 @@ export default function RisultatiAllenamento() {
           <>
             <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
               <SelettoreData etichetta="Data dell'allenamento" valore={giorno} onChange={setGiorno} />
-              <label className="block text-xs text-slate-500 mt-3 mb-1">Atleta</label>
+              <label className="block text-xs text-slate-500 mt-3 mb-1"><ConEmoji>Atleta</ConEmoji></label>
               <select value={scelto} onChange={(e) => setAtleta(e.target.value)} className={CAMPO}>
                 <option value={TUTTI}>Tutta la squadra (elenco di tutti)</option>
                 {visibili.length === 0 && <option value="" disabled>{atleti.length ? 'Nessun atleta presente' : 'Nessun atleta nella squadra'}</option>}

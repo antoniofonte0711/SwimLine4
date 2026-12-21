@@ -13,6 +13,7 @@ import InputTempo from './InputTempo'
 import { CondividiGara } from './CondividiAllenamento'
 import { chiaveGara } from '../lib/gareDoppie'
 import GareInArrivo from './GareInArrivo'
+import ConEmoji from './ConEmoji'
 
 const CARD = 'bg-white rounded-3xl p-5 mb-3 shadow-card'
 const giornoIt = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : 'data da capire')
@@ -388,7 +389,7 @@ function SchedaGaraOggi({ g, onSalvata }) {
 
       <div className="grid grid-cols-2 gap-3 mt-4">
         <div>
-          <label className="block text-xs text-slate-500 mb-1">Tempo di iscrizione</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Tempo di iscrizione</ConEmoji></label>
           <p className="w-full border border-slate-200 bg-slate-100 rounded-xl px-3 py-2.5 font-semibold text-slate-600" aria-readonly="true">
             {g.tempo_iscrizione || 'Senza tempo'}
           </p>

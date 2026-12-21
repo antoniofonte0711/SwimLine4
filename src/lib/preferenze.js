@@ -10,6 +10,7 @@ export const PREFERENZE_BASE = {
   distanzaGara: '100', // distanza già scelta quando inserisci una gara
   schermoAcceso: true, // In vasca: lo schermo non si spegne
   vibrazione: true, // In vasca: vibra quando premi "Fatto"
+  emoji: true, // emoji accanto alle etichette dei campi, nelle impostazioni e nella guida
 }
 
 export function leggiPreferenze() {
@@ -40,6 +41,7 @@ export function applicaAspetto(p = leggiPreferenze()) {
   const html = document.documentElement
   html.classList.toggle('scuro', p.tema === 'scuro' || (p.tema === 'sistema' && scuroSistema()))
   html.classList.toggle('testo-grande', !!p.testoGrande)
+  html.classList.toggle('senza-emoji', p.emoji === false)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', html.classList.contains('scuro') ? '#0a1626' : '#f2f6f9')
 }
 

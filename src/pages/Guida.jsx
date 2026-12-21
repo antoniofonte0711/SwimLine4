@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AddobbiNatale, { useNatale } from '../components/AddobbiNatale'
 import { RUOLI_GUIDA, guidaPer } from '../lib/guida'
+import ConEmoji from '../components/ConEmoji'
 
 // Guida all'app: ogni tasto spiegato, sezione per sezione, per il proprio ruolo.
 // Si apre anche senza accesso (es. dalla registrazione).
@@ -36,7 +37,7 @@ export default function Guida() {
         {sezioni.map((s, i) => (
           <details key={s.id} open={i === 0} className="group bg-white rounded-3xl mb-3 overflow-hidden">
             <summary className="list-none cursor-pointer select-none min-h-[56px] px-5 py-4 flex items-center justify-between gap-3">
-              <span className="font-display text-lg font-extrabold text-abisso">{s.titolo}</span>
+              <span className="font-display text-lg font-extrabold text-abisso"><ConEmoji testo={s.titolo} /></span>
               <span aria-hidden="true" className="text-slate-500 text-xl transition-transform group-open:rotate-90">›</span>
             </summary>
             <div className="px-5 pb-5">
@@ -44,7 +45,7 @@ export default function Guida() {
               <dl>
                 {s.passi.map(([tasto, cosa]) => (
                   <div key={tasto} className="py-2.5 border-t border-gray-100 first:border-t-0">
-                    <dt className="font-bold text-abisso">{tasto}</dt>
+                    <dt className="font-bold text-abisso"><ConEmoji testo={tasto} /></dt>
                     <dd className="text-[15px] text-slate-600 mt-0.5">{cosa}</dd>
                   </div>
                 ))}

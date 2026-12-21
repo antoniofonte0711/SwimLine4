@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { normalizzaTempo, tempoValido, ESEMPIO_TEMPO, ERRORE_TEMPO_BREVE } from '../lib/tempo'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full border bg-gray-50 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2'
 
@@ -20,7 +21,7 @@ export default function InputTempo({ value, onChange, etichetta, ariaLabel, vuot
 
   return (
     <div>
-      {etichetta && <label className="block text-xs text-slate-500 mb-1">{etichetta}</label>}
+      {etichetta && <label className="block text-xs text-slate-500 mb-1"><ConEmoji testo={etichetta} /></label>}
       <div className="relative">
         <input value={value || ''} placeholder={ESEMPIO_TEMPO} aria-label={ariaLabel || etichetta}
           inputMode="decimal" autoComplete="off"

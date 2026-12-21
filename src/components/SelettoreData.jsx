@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { dataLocale, formattaGiorno } from '../lib/lavori'
 import Quadratini, { useEtichette } from './Quadratini'
 import { useCarosello, STILE_PISTA } from '../lib/useCarosello'
+import ConEmoji from './ConEmoji'
 
 const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre']
 const INTEST = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
@@ -101,7 +102,7 @@ export default function SelettoreData({ valore, onChange, etichetta = 'Data' }) 
   const [aperto, setAperto] = useState(false)
   return (
     <>
-      <label className="block text-xs text-slate-500 mb-1">{etichetta}</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji testo={etichetta} /></label>
       <button type="button" onClick={() => setAperto(true)}
         className="w-full flex items-center justify-between border border-gray-200 bg-gray-50 rounded-xl px-3 py-2.5 text-left">
         <span className="capitalize leading-snug">{formattaGiorno(valore)}</span>

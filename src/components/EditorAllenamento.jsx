@@ -19,6 +19,7 @@ import { AvvisoProgrammato, QuandoSiVede } from './Programmazione'
 import { leggiOrario } from '../lib/orarioSquadra'
 import PeriodoSettimana from './PeriodoSettimana'
 import { SUBITO, momentoDa, programmato, sceltaCompleta, sceltaDa, statoPiano } from '../lib/programmazione'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const GG = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab']
@@ -46,7 +47,7 @@ const chiaveBlocco = (b) => (b.serie ? 's:' + b.righe[0].riga._id : b.riga._id)
 function InputRipartenza({ value, onChange, etichetta, placeholder = `Es. 1'30"` }) {
   return (
     <div>
-      <label className="block text-xs text-slate-500 mb-1">{etichetta}</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji testo={etichetta} /></label>
       <input value={value ?? ''} placeholder={placeholder} inputMode="decimal" autoComplete="off"
         onChange={(e) => onChange(e.target.value)}
         onBlur={(e) => onChange(normalizzaRipartenza(e.target.value))}
@@ -379,12 +380,12 @@ export function FoglioLavoro({ r, i, n, inSerie, semplice = false, squadraId, ti
         ) : (
           <div className="mt-3 space-y-3">
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Note (recupero, ritmo...)</label>
+              <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Note (recupero, ritmo...)</ConEmoji></label>
               <input value={r.note} onChange={(e) => cambia(i, 'note', e.target.value)} placeholder={'Es. rec 20", gambe veloci'} className={CAMPO} />
             </div>
             {!inSerie && (
               <div>
-                <label className="block text-xs text-slate-500 mb-1">Durata lavoro (min)</label>
+                <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Durata lavoro (min)</ConEmoji></label>
                 <input type="number" min="1" step="1" inputMode="numeric" value={r.minuti ?? ''} placeholder="Es. 10"
                   onChange={(e) => cambia(i, 'minuti', e.target.value)} className={CAMPO} />
               </div>
@@ -510,7 +511,7 @@ function CampoGiri({ giri, annulli, onGiri }) {
   const tasto = 'w-10 shrink-0 rounded-xl bg-white border border-gray-200 text-blue-600 font-bold text-lg disabled:opacity-30 active:scale-90 transition'
   return (
     <div>
-      <label className="block text-xs text-slate-500 mb-1">Giri</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Giri</ConEmoji></label>
       <div className="flex gap-1">
         <button onClick={() => onGiri(giri - 1)} disabled={giri <= 1} aria-label="Togli un giro" className={tasto}>−</button>
         <input type="number" min="1" max="20" inputMode="numeric" value={testo} onChange={(e) => setTesto(e.target.value)}
@@ -542,7 +543,7 @@ function SerieGiri({ chiave, serie, righe, annulli, cambiaSerie, cambiaGiri, cam
         <InputRipartenza etichetta="Recupero tra i giri" placeholder={'Es. 20"'} value={serie.recupero}
           onChange={(v) => cambiaSerie(serie.id, 'recupero', v)} />
         <div>
-          <label className="block text-xs text-slate-500 mb-1">Durata (min)</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Durata (min)</ConEmoji></label>
           <input type="number" min="1" step="1" inputMode="numeric" value={serie.minuti ?? ''} placeholder="Es. 45"
             onChange={(e) => cambiaSerie(serie.id, 'minuti', e.target.value)} className={CAMPO} />
         </div>
@@ -1142,7 +1143,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         )}
         {opzioni && (
           <div className="mt-3 border-t border-slate-100 pt-3">
-            <label className="block text-sm font-bold mb-1">Titolo (facoltativo)</label>
+            <label className="block text-sm font-bold mb-1"><ConEmoji>Titolo (facoltativo)</ConEmoji></label>
             <input value={titolo} onChange={(e) => setTitolo(e.target.value)} placeholder="Es. Resistenza aerobica" className={CAMPO + ' mb-4'} />
             <p className="text-sm font-bold mb-2">Chi lo vede</p>
             <div className="grid grid-cols-2 gap-2 mb-4">

@@ -3,6 +3,7 @@ import { AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContai
 import { supabase } from '../../lib/supabaseClient'
 import { BOTTONE, BOTTONE_PIENO, ChipRuolo, Salvato, Scheda, Scheletro, Vuoto } from './ui'
 import { OpzioniGruppi } from './AdminSquadre'
+import ConEmoji from '../ConEmoji'
 
 const nomeDi = (p) => `${p?.nome || ''} ${p?.cognome || ''}`.trim() || 'Senza nome'
 
@@ -263,13 +264,13 @@ function ModificaUtente({ p, dati, io, squadra, onSalva, onChiudi }) {
           <ChipRuolo ruolo={p.role} />
         </div>
 
-        <label className="block text-sm font-semibold text-slate-600 mb-3">Gruppo
+        <label className="block text-sm font-semibold text-slate-600 mb-3"><ConEmoji>Gruppo</ConEmoji>
           <select value={attesa?.campo === 'gruppo' ? attesa.nuovo : p.squadra_id || ''} onChange={(e) => scegli('gruppo', e.target.value)} disabled={lavoro} className={campo}>
             <option value="">Senza gruppo</option>
             <OpzioniGruppi dati={dati} />
           </select>
         </label>
-        <label className="block text-sm font-semibold text-slate-600 mb-1">Ruolo
+        <label className="block text-sm font-semibold text-slate-600 mb-1"><ConEmoji>Ruolo</ConEmoji>
           <select value={attesa?.campo === 'ruolo' ? attesa.nuovo : p.role} onChange={(e) => scegli('ruolo', e.target.value)} disabled={lavoro || sonoIo} className={campo}>
             <option value="atleta">Atleta</option><option value="genitore">Genitore</option><option value="coach">Coach</option>
             {p.role === 'coach_in_attesa' && <option value="coach_in_attesa">Coach in attesa</option>}
@@ -282,7 +283,7 @@ function ModificaUtente({ p, dati, io, squadra, onSalva, onChiudi }) {
           <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <p className="text-sm font-semibold text-amber-900">{domanda}</p>
             {serveNome && (
-              <label className="block text-sm text-amber-900 mt-3">Per confermare scrivi <b>{nomeDi(p)}</b>
+              <label className="block text-sm text-amber-900 mt-3"><ConEmoji>Per confermare scrivi</ConEmoji> <b>{nomeDi(p)}</b>
                 <input value={scritto} onChange={(e) => setScritto(e.target.value)} autoComplete="off"
                   className="mt-1 w-full min-h-[44px] border border-amber-300 rounded-xl px-3 bg-white" />
               </label>
@@ -355,7 +356,7 @@ export function CoachDaApprovare({ ricarica }) {
           <div key={c.id} className="py-3 border-t border-slate-100 first:border-t-0">
             <b>{nomeDi(c)}</b> <span className="text-sm text-slate-500">· {c.email}</span>
             <p className="text-xs text-slate-500 mb-2">Registrato il {new Date(c.created_at).toLocaleString('it-IT')}</p>
-            <label className="block text-xs text-slate-500 mb-1" htmlFor={'sq' + c.id}>Nome del gruppo</label>
+            <label className="block text-xs text-slate-500 mb-1" htmlFor={'sq' + c.id}><ConEmoji>Nome del gruppo</ConEmoji></label>
             <input id={'sq' + c.id} value={nomi[c.id] || ''} onChange={(e) => setNomi({ ...nomi, [c.id]: e.target.value })}
               placeholder={`Squadra di ${c.nome || 'nuovo coach'}`} className="w-full min-h-[44px] border border-slate-300 rounded-xl px-3 mb-2" />
             <div className="flex gap-2">

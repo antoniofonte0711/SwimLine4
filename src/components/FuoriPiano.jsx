@@ -4,6 +4,7 @@ import { dataLocale } from '../lib/lavori'
 import { addGiorni } from '../lib/pianoSquadra'
 import { km } from '../lib/riepilogo'
 import Icona from './Icona'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const STATO = {
@@ -86,17 +87,17 @@ export function ProponiFuoriPiano({ atletaId, giorno }) {
           <p className="text-xs text-slate-500 mb-3">Di {giornoIt(giorno)}. Lo vede il coach: se lo accetta, conta nei tuoi km.</p>
           <div className="grid grid-cols-2 gap-3 mb-3">
             <div>
-              <label htmlFor="extra-metri" className="block text-xs text-slate-500 mb-1">Metri fatti</label>
+              <label htmlFor="extra-metri" className="block text-xs text-slate-500 mb-1"><ConEmoji>Metri fatti</ConEmoji></label>
               <input id="extra-metri" type="number" inputMode="numeric" min="100" max="30000" step="50" value={f.metri}
                 onChange={(e) => setF({ ...f, metri: e.target.value })} placeholder="Es. 3000" className={CAMPO} required />
             </div>
             <div>
-              <label htmlFor="extra-minuti" className="block text-xs text-slate-500 mb-1">Minuti (facoltativo)</label>
+              <label htmlFor="extra-minuti" className="block text-xs text-slate-500 mb-1"><ConEmoji>Minuti (facoltativo)</ConEmoji></label>
               <input id="extra-minuti" type="number" inputMode="numeric" min="5" max="600" value={f.minuti}
                 onChange={(e) => setF({ ...f, minuti: e.target.value })} placeholder="Es. 60" className={CAMPO} />
             </div>
           </div>
-          <label htmlFor="extra-cosa" className="block text-xs text-slate-500 mb-1">Cosa hai fatto (facoltativo)</label>
+          <label htmlFor="extra-cosa" className="block text-xs text-slate-500 mb-1"><ConEmoji>Cosa hai fatto (facoltativo)</ConEmoji></label>
           <textarea id="extra-cosa" value={f.descrizione} onChange={(e) => setF({ ...f, descrizione: e.target.value })} rows={3} maxLength={1000}
             placeholder="Es. 10×100 A2, 400 sciolto" className={CAMPO + ' mb-3 resize-none'} />
           {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mb-3">{errore}</p>}

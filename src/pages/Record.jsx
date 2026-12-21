@@ -9,6 +9,7 @@ import { STILI, VASCHE, vascaDi } from '../lib/lavori'
 import { tempoInSecondi, secondiInTempo, normalizzaTempo, tempoValido, tempoPlausibile, erroreTempoImpossibile, ERRORE_TEMPO_BREVE } from '../lib/tempo'
 import InputTempo from '../components/InputTempo'
 import SceltaFiglio, { useAtletaVisto } from '../components/SceltaFiglio'
+import ConEmoji from '../components/ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 
@@ -99,14 +100,14 @@ export default function Record() {
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
         <div className="grid grid-cols-2 gap-3 mb-3">
           {!visto.genitore && <div>
-            <label className="block text-xs text-slate-500 mb-1">Fonte</label>
+            <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Fonte</ConEmoji></label>
             <select value={fonte} onChange={(e) => setFonte(e.target.value)} className={CAMPO}>
               <option>Gare</option>
               <option>Allenamenti</option>
             </select>
           </div>}
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Di chi</label>
+            <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Di chi</ConEmoji></label>
             <select value={ambito} onChange={(e) => setAmbito(e.target.value)} className={CAMPO}>
               <option value="I miei">{visto.genitore ? `Di ${visto.figlio?.nome || 'mio figlio'}` : 'I miei'}</option>
               <option>Squadra</option>
@@ -115,14 +116,14 @@ export default function Record() {
         </div>
         <div className={fonte === 'Gare' ? 'grid grid-cols-2 gap-3' : ''}>
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Stile</label>
+            <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Stile</ConEmoji></label>
             <select value={stile} onChange={(e) => setStile(e.target.value)} className={CAMPO}>
               {STILI.map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
           {fonte === 'Gare' && (
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Vasca</label>
+              <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Vasca</ConEmoji></label>
               <select value={vasca} onChange={(e) => setVasca(Number(e.target.value))} className={CAMPO}>
                 {VASCHE.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
               </select>

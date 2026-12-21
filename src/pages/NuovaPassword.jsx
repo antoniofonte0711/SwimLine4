@@ -7,6 +7,7 @@ import BarraPassword from '../components/BarraPassword'
 import { chiudiAltriTelefoni } from '../lib/uscita'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 import { ripristinaAccesso } from '../lib/accessoDalLink'
+import ConEmoji from '../components/ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4'
 
@@ -83,11 +84,11 @@ export default function NuovaPassword() {
         ) : (
           <form onSubmit={salva}>
             <p className="text-sm text-slate-500 text-center mb-6">Scegli la nuova password per il tuo account.</p>
-            <label className="block text-sm font-semibold text-slate-600 mb-1">Nuova password</label>
+            <label className="block text-sm font-semibold text-slate-600 mb-1"><ConEmoji>Nuova password</ConEmoji></label>
             <InputPassword value={password} onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password" className={`${CAMPO} text-gray-900`} />
             <BarraPassword password={password} />
-            <label className="block text-sm font-semibold text-slate-600 mb-1">Ripeti la password</label>
+            <label className="block text-sm font-semibold text-slate-600 mb-1"><ConEmoji>Ripeti la password</ConEmoji></label>
             <InputPassword value={ripeti} onChange={(e) => setRipeti(e.target.value)}
               autoComplete="new-password" className={`${CAMPO} text-gray-900`} />
             {errore && <p className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mb-4">{errore}</p>}

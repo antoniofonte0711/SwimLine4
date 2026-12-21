@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import Icona from './Icona'
 import FinestraAttesa from './FinestraAttesa'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 
@@ -92,7 +93,7 @@ export default function BoxSquadra() {
           : 'Scrivi il nome della squadra (te lo dà il coach) per chiedere di entrare: il coach deve approvare.'}
       </p>
       {vice ? <p className="text-sm text-slate-600">Sei secondo coach di <b>{attuale}</b>: il nome lo cambia il primo coach.</p> : <>
-      <label className="block text-xs text-slate-500 mb-1">Nome squadra</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Nome squadra</ConEmoji></label>
       <input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Es. Delfini Nuoto Club" className={CAMPO + ' mb-3'} />
       {errore && <p className="text-sm text-white bg-red-600 rounded-lg px-3 py-2 mb-3">{errore}</p>}
       {ok && <p className="text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2 mb-3">{ok}</p>}
