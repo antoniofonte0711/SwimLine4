@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { dataLocale } from '../lib/lavori'
 import { ORA_PRIMA, ORA_STESSO, SUBITO, orarioTesto, orarioValido } from '../lib/programmazione'
 import { applicaOrario, daAggiornare, giaVisibili, leggiOrario, salvaOrario } from '../lib/orarioSquadra'
+import ConEmoji from './ConEmoji'
 
 const SCELTE = [['subito', 'Nessuno'], ['stesso', 'Il giorno stesso'], ['prima', 'La sera prima']]
 
@@ -76,13 +77,13 @@ export default function OrarioFisso({ squadra, giorno, onApplicato }) {
             ))}
           </div>
           {bozza.modo !== 'subito' && (
-            <label className="block mt-2 text-xs font-semibold text-slate-500">Ora
+            <label className="block mt-2 text-xs font-semibold text-slate-500"><ConEmoji>Ora</ConEmoji>
               <input type="time" value={bozza.ora} onChange={(e) => setBozza({ ...bozza, ora: e.target.value })}
                 className="block w-full min-w-0 min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white" />
             </label>
           )}
           {bozza.modo !== 'subito' && (
-            <label className="block mt-2 text-xs font-semibold text-slate-500">Vale dal giorno (anche per gli allenamenti già scritti, da lì in poi)
+            <label className="block mt-2 text-xs font-semibold text-slate-500"><ConEmoji>Vale dal giorno (anche per gli allenamenti già scritti, da lì in poi)</ConEmoji>
               <input type="date" value={dal} min={dataLocale()} onChange={(e) => e.target.value && setDal(e.target.value)}
                 className="block w-full min-w-0 min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white" />
             </label>

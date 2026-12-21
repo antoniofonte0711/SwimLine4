@@ -8,6 +8,7 @@ import { LIVELLI, formattaVoto } from '../lib/difficolta'
 import { leggiLavori, ricaricaTipiLavoro } from '../lib/useTipiLavoro'
 import { BOTTONE, BOTTONE_PIENO, Salvato, Scheda } from './admin/ui'
 import { siglaLavoro } from './PianoCard'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 text-[15px] font-semibold text-abisso'
 const nomeGruppo = (g) => GRUPPI_LAVORO.find(([id]) => id === g)?.[1] || g
@@ -59,24 +60,24 @@ export function FormLavoro({ iniziale, esistenti, admin, conSquadra, onSalva, on
 
       <div className="grid gap-3 sm:grid-cols-[160px_1fr]">
         <div>
-          <label htmlFor="lav-sigla" className="block text-sm font-semibold text-slate-600 mb-1">Sigla</label>
+          <label htmlFor="lav-sigla" className="block text-sm font-semibold text-slate-600 mb-1"><ConEmoji>Sigla</ConEmoji></label>
           <input id="lav-sigla" value={sigla} onChange={(e) => setSigla(e.target.value)} disabled={modifica} maxLength={20}
             placeholder="Es. A1" className={CAMPO + ' bg-white disabled:opacity-60'} />
         </div>
         <div>
-          <label htmlFor="lav-descr" className="block text-sm font-semibold text-slate-600 mb-1">Che lavoro è?</label>
+          <label htmlFor="lav-descr" className="block text-sm font-semibold text-slate-600 mb-1"><ConEmoji>Che lavoro è?</ConEmoji></label>
           <input id="lav-descr" value={descrizione} onChange={(e) => setDescrizione(e.target.value)} maxLength={200}
             placeholder="Es. aerobico lentissimo, si parla mentre si nuota" className={CAMPO + ' bg-white'} />
         </div>
       </div>
       {modifica && <p className="text-xs text-slate-500 mt-1">La sigla non si cambia: è quella scritta negli allenamenti già fatti.</p>}
 
-      <label htmlFor="lav-intensita" className="block text-sm font-semibold text-slate-600 mt-3 mb-1">Quanto stanca? Confrontalo con quelli che conosci</label>
+      <label htmlFor="lav-intensita" className="block text-sm font-semibold text-slate-600 mt-3 mb-1"><ConEmoji>Quanto stanca? Confrontalo con quelli che conosci</ConEmoji></label>
       <select id="lav-intensita" value={posizione} onChange={(e) => setPosizione(e.target.value)} className={CAMPO + ' bg-white'}>
         {POSIZIONI.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
       </select>
 
-      <label htmlFor="lav-gruppo" className="block text-sm font-semibold text-slate-600 mt-3 mb-1">Che tipo di fatica?</label>
+      <label htmlFor="lav-gruppo" className="block text-sm font-semibold text-slate-600 mt-3 mb-1"><ConEmoji>Che tipo di fatica?</ConEmoji></label>
       <select id="lav-gruppo" value={gruppoFinale} onChange={(e) => setGruppo(e.target.value)} className={CAMPO + ' bg-white'}>
         {GRUPPI_LAVORO.map(([id, nome, nota]) => <option key={id} value={id}>{nome} — {nota}</option>)}
       </select>

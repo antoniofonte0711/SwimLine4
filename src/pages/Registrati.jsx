@@ -19,6 +19,7 @@ import { VERSIONE_INFORMATIVA } from '../lib/privacy'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 import { registraErrore } from '../lib/registroErrori'
 import { Marchio, Scritta } from '../components/Logo'
+import ConEmoji from '../components/ConEmoji'
 
 export default function Registrati() {
   const [nome, setNome] = useState('')
@@ -180,21 +181,21 @@ export default function Registrati() {
         <h1 className="flex justify-center mb-2"><Scritta className="h-14 drop-shadow-[0_6px_18px_rgba(2,14,45,0.65)]" /></h1>
         <p className="text-base font-semibold text-white/90 text-center mb-6">Crea il tuo account</p>
 
-        <label className="block text-sm font-bold text-white mb-1">Nome</label>
+        <label className="block text-sm font-bold text-white mb-1"><ConEmoji>Nome</ConEmoji></label>
         <input value={nome} onChange={(e) => setNome(e.target.value)}
           className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
 
-        <label className="block text-sm font-bold text-white mb-1">Cognome</label>
+        <label className="block text-sm font-bold text-white mb-1"><ConEmoji>Cognome</ConEmoji></label>
         <input value={cognome} onChange={(e) => setCognome(e.target.value)}
           className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
 
-        <label htmlFor="data-nascita" className="block text-sm font-bold text-white mb-1">Data di nascita</label>
+        <label htmlFor="data-nascita" className="block text-sm font-bold text-white mb-1"><ConEmoji>Data di nascita</ConEmoji></label>
         <InputData id="data-nascita" valore={dataNascita} required
           onChange={(iso, testo) => { setDataNascita(iso); setDataScritta(testo) }}
           className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition" />
         <p id="data-nascita-aiuto" className="text-xs text-white/85 mt-1 mb-4">Scrivi solo i numeri, es. 05032012: le barre si mettono da sole.</p>
 
-        <label className="block text-sm font-bold text-white mb-1">Sei...</label>
+        <label className="block text-sm font-bold text-white mb-1"><ConEmoji>Sei...</ConEmoji></label>
         <select value={role} onChange={(e) => setRole(e.target.value)}
           className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4">
           <option value="atleta">Atleta</option>
@@ -204,7 +205,7 @@ export default function Registrati() {
 
         {role === 'atleta' && (
           <>
-            <label htmlFor="sesso" className="block text-sm font-bold text-white mb-1">Categoria nelle gare</label>
+            <label htmlFor="sesso" className="block text-sm font-bold text-white mb-1"><ConEmoji>Categoria nelle gare</ConEmoji></label>
             <select id="sesso" value={sesso} onChange={(e) => setSesso(e.target.value)} required
               className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition">
               <option value="" disabled>Scegli</option>
@@ -243,7 +244,7 @@ export default function Registrati() {
 
         {role === 'coach' && !conAltroCoach ? (
           <>
-            <label htmlFor="codice-titolare" className="block text-sm font-bold text-white mb-1">Codice titolare</label>
+            <label htmlFor="codice-titolare" className="block text-sm font-bold text-white mb-1"><ConEmoji>Codice titolare</ConEmoji></label>
             <input id="codice-titolare" value={codice} onChange={(e) => setCodice(e.target.value.toUpperCase())} required
               maxLength={20} autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck="false" placeholder="Es. K7MP-2QXD"
               className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold tracking-widest text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-1" />
@@ -263,11 +264,11 @@ export default function Registrati() {
           </>
         )}
 
-        <label className="block text-sm font-bold text-white mb-1">Email</label>
+        <label className="block text-sm font-bold text-white mb-1"><ConEmoji>Email</ConEmoji></label>
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
           className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" required />
 
-        <label className="block text-sm font-bold text-white mb-1">Password (almeno 8 caratteri)</label>
+        <label className="block text-sm font-bold text-white mb-1"><ConEmoji>Password (almeno 8 caratteri)</ConEmoji></label>
         <InputPassword value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
           className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4" />
         <BarraPassword password={password} />

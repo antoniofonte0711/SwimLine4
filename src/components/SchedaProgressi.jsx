@@ -10,6 +10,7 @@ import { useTipiLavoro } from '../lib/useTipiLavoro'
 import { tempoInSecondi, secondiInTempo, formattaData, normalizzaTempo, tempoValido, tempoPlausibile, erroreTempoImpossibile, ERRORE_TEMPO_BREVE } from '../lib/tempo'
 import { STILI_COACH } from '../lib/pianoSquadra'
 import { eDoppione, messaggioDoppione } from '../lib/gareDoppie'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 // I tempi si confrontano dentro lo stesso lavoro (un 100 in A2 e uno in B1 sono velocità diverse per scelta)
@@ -163,14 +164,14 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
         <div className="grid grid-cols-2 gap-3 mb-3">
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Distanza</label>
+            <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Distanza</ConEmoji></label>
             <select value={distanza} onChange={(e) => setDistanza(e.target.value)} className={CAMPO}>
               {distanze.length === 0 && <option value="">—</option>}
               {distanze.map((d) => <option key={d} value={d}>{d} m</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Stile</label>
+            <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Stile</ConEmoji></label>
             <select value={stile} onChange={(e) => setStile(e.target.value)} className={CAMPO}>
               <option>{TUTTI}</option>
               {stili.map((s) => <option key={s}>{s}</option>)}
@@ -179,7 +180,7 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
         </div>
         <div className={conGare ? 'grid grid-cols-2 gap-3 mb-3' : 'mb-3'}>
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Lavoro</label>
+            <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Lavoro</ConEmoji></label>
             <select value={lavoro} onChange={(e) => setLavoro(e.target.value)} className={CAMPO}>
               {lavori.map((l) => <option key={l}>{l}</option>)}
               {lavori.length > 1 && <option>{INSIEME}</option>}
@@ -188,7 +189,7 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
           </div>
           {conGare && (
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Vasca delle gare</label>
+              <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Vasca delle gare</ConEmoji></label>
               <select value={vasca} onChange={(e) => setVasca(Number(e.target.value))} className={CAMPO}>
                 {VASCHE.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
               </select>
@@ -197,11 +198,11 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Dal</label>
+            <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Dal</ConEmoji></label>
             <input type="date" value={dal} onChange={(e) => setDal(e.target.value)} className={CAMPO} />
           </div>
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Al</label>
+            <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Al</ConEmoji></label>
             <input type="date" value={al} onChange={(e) => setAl(e.target.value)} className={CAMPO} />
           </div>
         </div>
@@ -295,16 +296,16 @@ function NuovoTempo({ atletaId, onSalvato }) {
       <div className="mb-3"><SelettoreData etichetta="Data" valore={data} onChange={setData} /></div>
       {tipo === 'gara' ? (
         <>
-          <label className="block text-xs text-slate-500 mb-1">Nome gara</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Nome gara</ConEmoji></label>
           <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Es. Trofeo Lombardia" className={CAMPO + ' mb-3'} />
-          <label className="block text-xs text-slate-500 mb-1">Vasca</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Vasca</ConEmoji></label>
           <select value={vasca} onChange={(e) => setVasca(Number(e.target.value))} className={CAMPO + ' mb-3'}>
             {VASCHE.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
           </select>
         </>
       ) : (
         <>
-          <label className="block text-xs text-slate-500 mb-1">Lavoro</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Lavoro</ConEmoji></label>
           <select value={lavoro} onChange={(e) => setLavoro(e.target.value)} className={CAMPO + ' mb-3'}>
             {lavoriDaScegliere({ tieni: lavoro }).map((t) => <option key={t}>{t}</option>)}
           </select>
@@ -312,13 +313,13 @@ function NuovoTempo({ atletaId, onSalvato }) {
       )}
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
-          <label className="block text-xs text-slate-500 mb-1">Stile</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Stile</ConEmoji></label>
           <select value={stile} onChange={(e) => setStile(e.target.value)} className={CAMPO}>
             {STILI.map((s) => <option key={s}>{s}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-xs text-slate-500 mb-1">Distanza (m)</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Distanza (m)</ConEmoji></label>
           <input type="number" min="25" step="25" value={distanza} onChange={(e) => setDistanza(e.target.value)} className={CAMPO} />
         </div>
       </div>

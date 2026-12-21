@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { riepilogoPresenze } from '../lib/presenze'
 import { dataLocale } from '../lib/lavori'
 import { SESSI, categoriaFin } from '../lib/categorie'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const BUCKET = 'documenti-atleti'
@@ -94,7 +95,7 @@ export default function Riferimenti({ atletaId }) {
         <p><span className="text-slate-500">Data di nascita:</span> {dataIt(profilo?.data_nascita)}</p>
         <p><span className="text-slate-500">Anno di nascita:</span> {anno}</p>
         <p><span className="text-slate-500">Assenze totali:</span> {nAssenze}</p>
-        <label className="block text-xs text-slate-500 mt-3 mb-1" htmlFor="rif-sesso">Gare maschili o femminili</label>
+        <label className="block text-xs text-slate-500 mt-3 mb-1" htmlFor="rif-sesso"><ConEmoji>Gare maschili o femminili</ConEmoji></label>
         <select id="rif-sesso" value={profilo?.sesso || ''} onChange={(e) => cambiaSesso(e.target.value)} className={CAMPO}>
           <option value="">Non indicato</option>
           {SESSI.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
@@ -116,24 +117,24 @@ export default function Riferimenti({ atletaId }) {
             </div>
           ))}
         </div>
-        <label className="block text-xs text-slate-500 mt-4 mb-1">Foto o PDF del tesserino</label>
+        <label className="block text-xs text-slate-500 mt-4 mb-1"><ConEmoji>Foto o PDF del tesserino</ConEmoji></label>
         <input type="file" accept="image/*,application/pdf" className="w-full text-sm" onChange={(e) => carico('tesserino', e.target.files[0])} />
         {r.tesserino_path && <button onClick={() => apri(r.tesserino_path)} className="text-xs font-semibold text-blue-600 mt-2">Apri tesserino</button>}
       </div>
 
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
         <p className="font-bold mb-2">Certificato medico</p>
-        <label className="block text-xs text-slate-500 mb-1">Scadenza</label>
+        <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Scadenza</ConEmoji></label>
         <input type="date" value={r.certificato_scadenza || ''} onChange={campo('certificato_scadenza')} className={CAMPO} />
         {scaduto && <p className="text-xs text-red-600 mt-1">Certificato scaduto.</p>}
-        <label className="block text-xs text-slate-500 mt-3 mb-1">File del certificato</label>
+        <label className="block text-xs text-slate-500 mt-3 mb-1"><ConEmoji>File del certificato</ConEmoji></label>
         <input type="file" accept="image/*,application/pdf" className="w-full text-sm" onChange={(e) => carico('certificato', e.target.files[0])} />
         {r.certificato_path && <button onClick={() => apri(r.certificato_path)} className="text-xs font-semibold text-blue-600 mt-2">Apri certificato</button>}
         <p className="text-xs text-slate-500 mt-3">I documenti sono privati: li vedono solo l'atleta e i coach della squadra.</p>
       </div>
 
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
-        <label className="block text-xs text-slate-500 mb-1">Altre informazioni</label>
+        <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Altre informazioni</ConEmoji></label>
         <textarea value={r.note || ''} onChange={campo('note')} rows={3} className={CAMPO} />
       </div>
 

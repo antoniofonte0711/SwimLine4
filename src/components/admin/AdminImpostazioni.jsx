@@ -4,6 +4,7 @@ import { leggiTutto, scaricaJson } from '../../lib/copiaDati'
 import { FUNZIONI_APP, NOTIFICHE_APP, ricaricaRegole } from '../../lib/regole'
 import { BOTTONE_PIENO, Gruppo, Interruttore, Interruttori, Salvato, Scheda, Scheletro } from './ui'
 import { OpzioniGruppi } from './AdminSquadre'
+import ConEmoji from '../ConEmoji'
 
 // Interruttori salvati in impostazioni_app (chiave 'funzioni' o 'notifiche')
 function useImpostazione(chiave) {
@@ -81,19 +82,19 @@ export function NotificheApp({ dati }) {
       </Gruppo>
       <Scheda titolo="Manda un avviso" nota="Arriva nella campanella e, a chi le ha attivate, come notifica sul telefono." azioni={<Salvato stato={esito} />}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-          <label className="text-sm text-slate-600">A chi
+          <label className="text-sm text-slate-600"><ConEmoji>A chi</ConEmoji>
             <select value={ruolo} onChange={(e) => setRuolo(e.target.value)} className="mt-1 w-full min-h-[44px] border border-slate-300 rounded-xl px-3 bg-white">
               <option value="tutti">Tutti</option><option value="atleta">Atleti</option><option value="genitore">Genitori</option><option value="coach">Coach</option>
             </select>
           </label>
-          <label className="text-sm text-slate-600">Gruppo
+          <label className="text-sm text-slate-600"><ConEmoji>Gruppo</ConEmoji>
             <select value={squadra} onChange={(e) => setSquadra(e.target.value)} className="mt-1 w-full min-h-[44px] border border-slate-300 rounded-xl px-3 bg-white">
               <option value="">Tutti i gruppi</option>
               {dati && <OpzioniGruppi dati={dati} />}
             </select>
           </label>
         </div>
-        <label className="block text-sm text-slate-600" htmlFor="avviso">Messaggio</label>
+        <label className="block text-sm text-slate-600" htmlFor="avviso"><ConEmoji>Messaggio</ConEmoji></label>
         <textarea id="avviso" value={testo} onChange={(e) => setTesto(e.target.value)} rows={3} maxLength={500}
           placeholder="Es. Sabato la piscina è chiusa: allenamento spostato a domenica alle 9."
           className="w-full mt-1 border border-slate-300 rounded-xl px-3.5 py-3 bg-slate-50 resize-y" />

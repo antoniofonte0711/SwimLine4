@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { guidaPagina } from '../lib/guida'
+import ConEmoji from './ConEmoji'
 
 // Il "?" in alto: la guida della pagina in cui sei, per il tuo ruolo, in un foglio sopra la pagina
 export default function GuidaPagina({ onChiudi }) {
@@ -25,7 +26,7 @@ export default function GuidaPagina({ onChiudi }) {
         <div className="flex items-start justify-between gap-3 mb-1">
           <div>
             <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">Come si usa</p>
-            <h2 id="titolo-guida" className="font-display text-2xl font-extrabold text-abisso">{schede[0].titolo}</h2>
+            <h2 id="titolo-guida" className="font-display text-2xl font-extrabold text-abisso"><ConEmoji testo={schede[0].titolo} /></h2>
           </div>
           <button ref={chiudi} type="button" onClick={onChiudi} aria-label="Chiudi la guida"
             className="w-11 h-11 shrink-0 -mr-2 rounded-full text-slate-500 hover:bg-bordo flex items-center justify-center">
@@ -35,12 +36,12 @@ export default function GuidaPagina({ onChiudi }) {
 
         {schede.map((s, i) => (
           <section key={s.id} className={i ? 'mt-5' : ''}>
-            {i > 0 && <h3 className="font-display text-lg font-extrabold text-abisso mb-1">{s.titolo}</h3>}
+            {i > 0 && <h3 className="font-display text-lg font-extrabold text-abisso mb-1"><ConEmoji testo={s.titolo} /></h3>}
             {s.intro && <p className="text-[15px] text-slate-600 mb-2">{s.intro}</p>}
             <dl>
               {s.passi.map(([tasto, cosa]) => (
                 <div key={tasto} className="py-2.5 border-t border-gray-100 first:border-t-0">
-                  <dt className="font-bold text-abisso">{tasto}</dt>
+                  <dt className="font-bold text-abisso"><ConEmoji testo={tasto} /></dt>
                   <dd className="text-[15px] text-slate-600 mt-0.5">{cosa}</dd>
                 </div>
               ))}

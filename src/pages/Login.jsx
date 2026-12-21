@@ -9,6 +9,7 @@ import ControllaEmail from '../components/ControllaEmail'
 import { erroreAuth } from '../lib/erroriAuth'
 import { registraErrore } from '../lib/registroErrori'
 import { Marchio, Scritta } from '../components/Logo'
+import ConEmoji from '../components/ConEmoji'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -82,7 +83,7 @@ export default function Login() {
         <h1 className="flex justify-center mb-2"><Scritta className="h-14 drop-shadow-[0_6px_18px_rgba(2,14,45,0.65)]" /></h1>
         <p className="text-base font-semibold text-white/90 text-center mb-6">Bentornato, accedi al tuo account</p>
 
-        <label className="block text-sm font-bold text-white mb-1">Email</label>
+        <label className="block text-sm font-bold text-white mb-1"><ConEmoji>Email</ConEmoji></label>
         <input
           type="email"
           autoComplete="username"
@@ -92,7 +93,7 @@ export default function Login() {
           required
         />
 
-        <label className="block text-sm font-bold text-white mb-1">Password</label>
+        <label className="block text-sm font-bold text-white mb-1"><ConEmoji>Password</ConEmoji></label>
         <InputPassword
           value={password}
           onChange={(e) => setPassword(e.target.value)}

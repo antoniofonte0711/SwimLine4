@@ -4,6 +4,7 @@ import { dataLocale } from '../lib/lavori'
 import ScriviSupporto from './ScriviSupporto'
 import GareSquadra from './GareSquadra'
 import { REGIONI, REGIONI_AUTOMATICHE, SE_NON_VA, frasePartecipazione, manifestazioni } from '../lib/fin/calendario'
+import ConEmoji from './ConEmoji'
 
 // Coach, Gare › Gare FIN: le prossime gare del calendario FIN della regione della squadra.
 // Il coach risponde "Partecipiamo" o "No"; quando escono i programmi il sistema mette da solo le gare
@@ -26,7 +27,7 @@ function ScegliRegione({ squadra, onFatto }) {
   }
   return (
     <div>
-      <label htmlFor="regione-squadra" className="block text-sm text-slate-600 mb-1">In che regione gareggia la squadra?</label>
+      <label htmlFor="regione-squadra" className="block text-sm text-slate-600 mb-1"><ConEmoji>In che regione gareggia la squadra?</ConEmoji></label>
       <div className="flex gap-2">
         <select id="regione-squadra" value={regione} onChange={(e) => setRegione(e.target.value)}
           className="flex-1 min-h-[44px] border border-slate-200 rounded-xl px-3 bg-white">

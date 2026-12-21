@@ -1,20 +1,23 @@
 // Pezzi comuni delle impostazioni (Profilo): sezione, riga con interruttore, scelta tra poche opzioni
+import ConEmoji from './ConEmoji'
 
-export function Sezione({ titolo, nota, children }) {
+// Titoli e righe hanno l'emoji davanti in automatico (icona="…" per sceglierne un'altra)
+
+export function Sezione({ titolo, icona, nota, children }) {
   return (
     <section className="mb-4">
-      <h2 className="text-xs font-bold tracking-widest text-slate-500 uppercase px-1 mb-2">{titolo}</h2>
+      <h2 className="text-xs font-bold tracking-widest text-slate-500 uppercase px-1 mb-2"><ConEmoji testo={titolo} emoji={icona} /></h2>
       <div className="bg-white rounded-3xl px-4 divide-y divide-slate-100 shadow-card">{children}</div>
       {nota && <p className="text-xs text-slate-500 px-2 mt-2">{nota}</p>}
     </section>
   )
 }
 
-export function Riga({ etichetta, descrizione, children }) {
+export function Riga({ etichetta, icona, descrizione, children }) {
   return (
     <div className="py-3.5 flex items-center justify-between gap-3 min-h-[56px]">
       <div className="min-w-0">
-        <p className="text-[15px] font-semibold text-abisso">{etichetta}</p>
+        <p className="text-[15px] font-semibold text-abisso"><ConEmoji testo={etichetta} emoji={icona} /></p>
         {descrizione && <p className="text-xs text-slate-500 mt-0.5">{descrizione}</p>}
       </div>
       <div className="shrink-0">{children}</div>

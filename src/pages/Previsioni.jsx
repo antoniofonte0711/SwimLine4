@@ -15,6 +15,7 @@ import { ordineLavoro } from '../lib/tipiLavoro'
 import { secondiInTempo } from '../lib/tempo'
 import { prevedi, scorciatoie, serieTempi, stagione } from '../lib/previsioni'
 import { ordinaPersone } from '../lib/persone'
+import ConEmoji from '../components/ConEmoji'
 
 const CARD = 'bg-white rounded-3xl p-5 mb-3 shadow-card'
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
@@ -154,7 +155,7 @@ function PrevisioniCoach() {
   return (
     <>
       <div className={CARD}>
-        <label className="block text-xs text-slate-500 mb-1">Atleta</label>
+        <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Atleta</ConEmoji></label>
         <select value={scelto} onChange={(e) => setScelto(e.target.value)} className={CAMPO}>
           {atleti.length === 0 && <option value="">Nessun atleta nella squadra</option>}
           {atleti.map((a) => <option key={a.id} value={a.id}>{a.nome} {a.cognome}</option>)}

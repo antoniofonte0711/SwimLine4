@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { ORA_PRIMA, ORA_STESSO, SUBITO, momentoDa, orarioTesto, orarioValido, programmato, quandoTesto, sceltaCompleta } from '../lib/programmazione'
 import { dataLocale } from '../lib/lavori'
+import ConEmoji from './ConEmoji'
 
 const MODI = [['subito', 'Subito'], ['prima', 'La sera prima'], ['stesso', 'Il giorno stesso'], ['data', 'Scegli data']]
 const CAMPO = 'block w-full min-w-0 min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
@@ -29,11 +30,11 @@ export function QuandoSiVede({ scelta, onCambia, giorno, copie = 0, fisso }) {
       {scelta.modo !== 'subito' && (
         <div className={`grid gap-2 mt-2 ${scelta.modo === 'data' ? 'min-[380px]:grid-cols-[3fr_2fr]' : ''}`}>
           {scelta.modo === 'data' && (
-            <label className="min-w-0 text-xs font-semibold text-slate-500">Giorno
+            <label className="min-w-0 text-xs font-semibold text-slate-500"><ConEmoji>Giorno</ConEmoji>
               <input type="date" value={scelta.data} onChange={(e) => onCambia({ ...scelta, data: e.target.value })} className={CAMPO} />
             </label>
           )}
-          <label className="min-w-0 text-xs font-semibold text-slate-500">Ora
+          <label className="min-w-0 text-xs font-semibold text-slate-500"><ConEmoji>Ora</ConEmoji>
             <input type="time" value={scelta.ora} onChange={(e) => onCambia({ ...scelta, ora: e.target.value })} className={CAMPO} />
           </label>
         </div>

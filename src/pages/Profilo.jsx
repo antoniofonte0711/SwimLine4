@@ -25,6 +25,7 @@ import { chiudiAltriTelefoni, esciDaQui } from '../lib/uscita'
 import { iMieiDati, scaricaJson } from '../lib/copiaDati'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 import { SESSI, categoriaFin } from '../lib/categorie'
+import ConEmoji from '../components/ConEmoji'
 
 const DISTANZE_GARA = ['50', '100', '200', '400', '800', '1500']
 const SILENZI = [[1, '1 ora'], [8, '8 ore'], [24, '1 giorno'], [168, '1 settimana'], [-1, 'Sempre']]
@@ -74,9 +75,9 @@ function CambiaNome() {
       </div>
       {aperto && (
         <form onSubmit={salva} className="mt-3">
-          <label className="block text-xs text-slate-500 mb-1" htmlFor="nome">Nome</label>
+          <label className="block text-xs text-slate-500 mb-1" htmlFor="nome"><ConEmoji>Nome</ConEmoji></label>
           <input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} autoComplete="given-name" className={CAMPO + ' mb-2'} />
-          <label className="block text-xs text-slate-500 mb-1" htmlFor="cognome">Cognome</label>
+          <label className="block text-xs text-slate-500 mb-1" htmlFor="cognome"><ConEmoji>Cognome</ConEmoji></label>
           <input id="cognome" value={cognome} onChange={(e) => setCognome(e.target.value)} maxLength={60} autoComplete="family-name" className={CAMPO + ' mb-3'} />
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setAperto(false)} className="font-bold text-slate-600 bg-bordo rounded-2xl py-3">Annulla</button>
@@ -133,12 +134,12 @@ function CambiaPassword() {
       </div>
       {aperto && (
         <form onSubmit={salva} className="mt-3">
-          <label className="block text-xs text-slate-500 mb-1">Password attuale</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Password attuale</ConEmoji></label>
           <InputPassword value={attuale} onChange={(e) => setAttuale(e.target.value)} autoComplete="current-password" className={CAMPO + ' mb-4'} />
-          <label className="block text-xs text-slate-500 mb-1">Nuova password (almeno 8 caratteri)</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Nuova password (almeno 8 caratteri)</ConEmoji></label>
           <InputPassword value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={CAMPO + ' mb-4'} />
           <BarraPassword password={password} />
-          <label className="block text-xs text-slate-500 mb-1">Riscrivila uguale</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Riscrivila uguale</ConEmoji></label>
           <InputPassword value={conferma} onChange={(e) => setConferma(e.target.value)} autoComplete="new-password" className={CAMPO + ' mb-3'} />
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setAperto(false)} className="font-bold text-slate-600 bg-bordo rounded-2xl py-3">Annulla</button>
@@ -344,7 +345,7 @@ function SegnalaProblema() {
       </div>
       {aperto && (
         <form onSubmit={invia} className="mt-3">
-          <label className="block text-xs text-slate-500 mb-1" htmlFor="segnalazione">Cosa è successo? In quale pagina?</label>
+          <label className="block text-xs text-slate-500 mb-1" htmlFor="segnalazione"><ConEmoji>Cosa è successo? In quale pagina?</ConEmoji></label>
           <textarea id="segnalazione" value={testo} onChange={(e) => setTesto(e.target.value)} rows={4} maxLength={2000}
             className={CAMPO + ' mb-3 resize-none'} />
           <div className="grid grid-cols-2 gap-2">
@@ -410,7 +411,7 @@ function EliminaAccount() {
         può recuperarlo (se lo hai eliminato per sbaglio, chiedi al coach); poi si cancellano per sempre profilo, tempi,
         gare, presenze, punti, documenti e video. Se vuoi tenerne una copia, prima usa «I miei dati › Scarica».
       </p>
-      <label className="block text-xs text-slate-500 mb-1" htmlFor="conferma-elimina">Per confermare scrivi ELIMINA</label>
+      <label className="block text-xs text-slate-500 mb-1" htmlFor="conferma-elimina"><ConEmoji>Per confermare scrivi ELIMINA</ConEmoji></label>
       <input id="conferma-elimina" value={conferma} onChange={(e) => setConferma(e.target.value)} autoComplete="off" className={CAMPO + ' mb-3'} />
       <Messaggio errore={errore} />
       <div className="grid grid-cols-2 gap-2 mt-2">
@@ -542,13 +543,16 @@ export default function Profilo() {
       <Sezione titolo="Aspetto">
         {puo('scuro') && (
           <div className="py-3.5">
-            <p className="text-[15px] font-semibold text-abisso mb-2">Tema</p>
+            <p className="text-[15px] font-semibold text-abisso mb-2"><ConEmoji>Tema</ConEmoji></p>
             <Scelta valore={pref.tema} onCambia={(v) => salva({ tema: v })} etichetta="Tema"
               opzioni={[['chiaro', 'Chiaro'], ['scuro', 'Scuro'], ['sistema', 'Come il telefono']]} />
           </div>
         )}
         <Riga etichetta="Testo più grande">
           <Interruttore acceso={pref.testoGrande} onCambia={(v) => salva({ testoGrande: v })} etichetta="Testo più grande" />
+        </Riga>
+        <Riga etichetta="Emoji accanto alle parole" icona="😀" descrizione="Un'immagine davanti a ogni campo, nelle impostazioni e nella guida">
+          <Interruttore acceso={pref.emoji !== false} onCambia={(v) => salva({ emoji: v })} etichetta="Emoji accanto alle parole" />
         </Riga>
       </Sezione>
 

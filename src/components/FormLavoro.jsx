@@ -7,6 +7,7 @@ import InputTempo from './InputTempo'
 import { VIDEO_ATTIVI } from '../lib/permessi'
 import { leggiPreferenze } from '../lib/preferenze'
 import { ERRORE_TEMPO, erroreTempoImpossibile, normalizzaTempo, tempoPlausibile, tempoValido } from '../lib/tempo'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const BASE = { tipo_lavoro: 'C1', distanza: 75, ripetizioni: 4, stile: 'Stile libero', passaggi: [], file: null }
@@ -95,25 +96,25 @@ export default function FormLavoro({ titolo }) {
     <form onSubmit={aggiungiAlCarrello} className="bg-white rounded-3xl p-5 mb-3 shadow-card">
       <p className="text-sm text-slate-500 mb-3">{titolo || "Scegli il tuo lavoro"}</p>
 
-      <label className="block text-xs text-slate-500 mb-1">Tipo di lavoro</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Tipo di lavoro</ConEmoji></label>
       <select value={f.tipo_lavoro} onChange={(e) => cambiaTipo(e.target.value)} className={CAMPO + ' mb-3'}>
         {tipi.map((t) => <option key={t}>{t}</option>)}
       </select>
 
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
-          <label className="block text-xs text-slate-500 mb-1">Distanza (m, da 25 in su)</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Distanza (m, da 25 in su)</ConEmoji></label>
           <input type="number" min="25" step="25" inputMode="numeric" value={f.distanza}
             onChange={(e) => setF({ ...f, distanza: e.target.value })} className={CAMPO} />
         </div>
         <div>
-          <label className="block text-xs text-slate-500 mb-1">Passaggi</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Passaggi</ConEmoji></label>
           <input type="number" min="1" max="30" inputMode="numeric" value={f.ripetizioni}
             onChange={(e) => setF({ ...f, ripetizioni: e.target.value })} className={CAMPO} />
         </div>
       </div>
 
-      <label className="block text-xs text-slate-500 mb-1">Stile</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Stile</ConEmoji></label>
       <select value={f.stile} onChange={(e) => setF({ ...f, stile: e.target.value })} className={CAMPO + ' mb-4'}>
         {STILI.map((s) => <option key={s}>{s}</option>)}
       </select>
@@ -144,7 +145,7 @@ export default function FormLavoro({ titolo }) {
       )}
 
       {VIDEO_ATTIVI && <>
-      <label className="block text-xs text-slate-500 mb-1">Video (facoltativo, finisce anche nella sezione Video)</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Video (facoltativo, finisce anche nella sezione Video)</ConEmoji></label>
       <input key={fileKey} type="file" accept="video/*" className="w-full text-sm disabled:opacity-50" disabled={!VIDEO_ATTIVI}
         onChange={(e) => setF({ ...f, file: e.target.files[0] || null })} />
       <div className="mb-4" />

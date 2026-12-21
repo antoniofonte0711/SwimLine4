@@ -22,6 +22,7 @@ import TempiUispPiccoli from './TempiUispPiccoli'
 import Parziali100 from './Parziali100'
 import { ordinaPersone } from '../lib/persone'
 import { eDoppione, messaggioDoppione, primoDoppione } from '../lib/gareDoppie'
+import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const CARD = 'bg-white rounded-3xl p-5 mb-3 shadow-card'
@@ -278,22 +279,22 @@ function ModificaTrofeo({ righe, onSalvato }) {
   }
   return (
     <div className="bg-gray-50 rounded-2xl p-3 mb-3">
-      <label className="block text-xs text-slate-500 mb-1">Nome gara / trofeo</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Nome gara / trofeo</ConEmoji></label>
       <input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} className={CAMPO + ' mb-2'} />
       <div className="grid grid-cols-2 gap-2 mb-2">
         <SelettoreData etichetta="Data" valore={f.data} onChange={(v) => setF({ ...f, data: v })} />
         <div>
-          <label className="block text-xs text-slate-500 mb-1">Orario</label>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Orario</ConEmoji></label>
           <input type="time" value={f.orario} onChange={(e) => setF({ ...f, orario: e.target.value })} className={CAMPO} />
         </div>
       </div>
-      <label className="block text-xs text-slate-500 mb-1">Luogo</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Luogo</ConEmoji></label>
       <input value={f.luogo} onChange={(e) => setF({ ...f, luogo: e.target.value })} className={CAMPO + ' mb-2'} />
-      <label className="block text-xs text-slate-500 mb-1">Vasca</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Vasca</ConEmoji></label>
       <select value={f.vasca} onChange={(e) => setF({ ...f, vasca: Number(e.target.value) })} className={CAMPO + ' mb-2'}>
         {VASCHE.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
       </select>
-      <label className="block text-xs text-slate-500 mb-1">Note</label>
+      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Note</ConEmoji></label>
       <textarea value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} rows={2} className={CAMPO + ' mb-2 resize-none'} />
       {errore && <p className="text-sm text-white bg-red-600 rounded-lg px-3 py-2 mb-2">{errore}</p>}
       <p className="text-xs text-slate-500 mb-2">Salvando, atleti e genitori ricevono l'avviso "Gara modificata".</p>
@@ -472,22 +473,22 @@ export default function GareCoach() {
             {modo === 'fin' ? <GareFinCoach squadra={squadra} onCambiate={() => caricaGare(atleti)} /> : modo === 'nuova' ? (
               <>
                 <div className={CARD}>
-                  <label className="block text-xs text-slate-500 mb-1">Nome gara / trofeo</label>
+                  <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Nome gara / trofeo</ConEmoji></label>
                   <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Es. Trofeo d'Autunno" className={CAMPO + ' mb-3'} />
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <SelettoreData etichetta="Data" valore={data} onChange={setData} />
                     <div>
-                      <label className="block text-xs text-slate-500 mb-1">Orario</label>
+                      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Orario</ConEmoji></label>
                       <input type="time" value={orario} onChange={(e) => setOrario(e.target.value)} className={CAMPO} />
                     </div>
                   </div>
-                  <label className="block text-xs text-slate-500 mb-1">Luogo (facoltativo)</label>
+                  <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Luogo (facoltativo)</ConEmoji></label>
                   <input value={luogo} onChange={(e) => setLuogo(e.target.value)} placeholder="Es. Piscina Comunale, Via Roma 1" className={CAMPO + ' mb-3'} />
-                  <label className="block text-xs text-slate-500 mb-1">Vasca</label>
+                  <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Vasca</ConEmoji></label>
                   <select value={vasca} onChange={(e) => setVasca(Number(e.target.value))} className={CAMPO + ' mb-3'}>
                     {VASCHE.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                   </select>
-                  <label className="block text-xs text-slate-500 mb-1">Note per atleti e genitori (facoltativo)</label>
+                  <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Note per atleti e genitori (facoltativo)</ConEmoji></label>
                   <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Es. ritrovo alle 8:30 all'ingresso" className={CAMPO + ' mb-3 resize-none'} />
                   <p className="text-sm font-bold mb-2">Gare del trofeo</p>
                   <Reorder.Group as="div" axis="y" values={programma} onReorder={setProgramma}>
@@ -542,14 +543,14 @@ export default function GareCoach() {
             ) : (
               <>
                 <div className={CARD}>
-                  <label className="block text-xs text-slate-500 mb-1">Trofeo</label>
+                  <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Trofeo</ConEmoji></label>
                   <select value={trofeo} onChange={(e) => { setTrofeo(e.target.value); setGaraSel('') }} className={CAMPO + ' mb-3'}>
                     <option value="">Scegli il trofeo…</option>
                     {trofei.map((t) => <option key={t.k} value={t.k}>{t.nome} · {dataIt(t.data)}</option>)}
                   </select>
                   {trofeo && (
                     <>
-                      <label className="block text-xs text-slate-500 mb-1">Gara</label>
+                      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Gara</ConEmoji></label>
                       <select value={garaSel} onChange={(e) => setGaraSel(e.target.value)} className={CAMPO}>
                         <option value="">Tutte le gare del trofeo</option>
                         {gareDelTrofeo.map((n) => <option key={n}>{n}</option>)}
