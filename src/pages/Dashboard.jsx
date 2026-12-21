@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
-import AvvisoAustraliana from '../components/AvvisoAustraliana'
-import AustralianaDelGiorno, { useAustralianaDelGiorno } from '../components/AustralianaDelGiorno'
 import { coloreLavoro, dataLocale } from '../lib/lavori'
 import { leggiCoda } from '../lib/codaOffline'
 import { STATI } from '../lib/presenze'
@@ -119,7 +117,6 @@ function HomeAtleta() {
   const [presenza, setPresenza] = useState(null)
   const [piano, setPiano] = useState(null)
   const [vasca, setVasca] = useState(false)
-  const australiana = useAustralianaDelGiorno(ruolo === 'genitore' ? null : profile?.squadra_id, giorno)
   const { squadra } = useMiaSquadra()
   const squadraNome = squadra?.nome
   const settimana = useSettimanaSquadra(profile?.squadra_id, giorno, user.id)
@@ -167,7 +164,6 @@ function HomeAtleta() {
         </div>
       )}
 
-      {ruolo !== 'genitore' && <AvvisoAustraliana squadraId={profile?.squadra_id} giorno={giorno} />}
       {(adminReale || ['atleta', 'genitore'].includes(profile?.role)) && <RichiesteSquadra />}
 
       {ruolo === 'genitore' && puo('g_orgoglio') && <VistaOrgoglio giorno={giorno} />}
@@ -177,7 +173,6 @@ function HomeAtleta() {
       {/* Computer: allenamento a sinistra, riepilogo e azioni a destra. Telefono: una colonna, stesso ordine */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
       <div>
-      {australiana && <AustralianaDelGiorno key={australiana.id} id={australiana.id} gestisce={ruolo === 'admin'} />}
       {/* giorno di gara: "Sei tu?" per gli omonimi FIN, le gare del giorno con i passaggi e il riscaldamento */}
       {ruolo !== 'genitore' && vede('gare_oggi') && <ConfermaFin atletaId={user.id} />}
       {ruolo !== 'genitore' && vede('gare_oggi') && <GareOggi atletaId={user.id} giorno={giorno} />}
@@ -199,7 +194,7 @@ function HomeAtleta() {
           </h2>
           <PianoCard piano={piano} senzaTesta />
         </>
-      ) : australiana ? null : (
+      ) : (
         <div className="bg-white rounded-3xl p-6 text-slate-500 mb-3 flex flex-col items-center text-center gap-3">
           <span className="w-12 h-12 rounded-2xl bg-schiuma text-blue-600 flex items-center justify-center">
             <Icona nome="onde" className="w-7 h-7" />
@@ -299,7 +294,6 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   const [mostrato, setMostrato] = useState(false)    // "Fallo vedere adesso": il messaggio "programmato" non vale più
   useEffect(() => { setMostrato(false) }, [avviso, giorno])
   const oggi = giorno === dataLocale()
-  const australiana = useAustralianaDelGiorno(squadra?.id, giorno)
   const { adminReale } = useAuth()
   // l'admin guarda come coach ma non vede i piani nascosti di Stefano: sa solo se ci sono
   const inseritoNascosto = useGiorniInseriti(squadra?.id, giorno, giorno, adminReale && !piano).includes(giorno)
@@ -371,7 +365,6 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
     <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
       <div>
         {avviso && !mostrato && <p role="status" className="text-sm font-semibold text-green-700 bg-green-50 rounded-2xl px-4 py-3 mb-3">{avviso}</p>}
-        {australiana && <AustralianaDelGiorno key={australiana.id} id={australiana.id} gestisce />}
         <GareGiornoCoach squadraId={squadra.id} giorno={giorno} />
         <AvvisoProgrammato piano={piano} onMostrato={() => { setPiano({ ...piano, visibile_dal: null }); setMostrato(true) }} />
         {piano ? (
@@ -395,8 +388,6 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
               </button>
             </div>
           </section>
-        ) : australiana ? (
-          <button onClick={onScrivi} className="cliccabile w-full min-h-[44px] mb-3 rounded-2xl bg-schiuma text-blue-600 text-sm font-bold px-4">Scrivi anche un allenamento</button>
         ) : (
           <div className="bg-white rounded-3xl p-6 mb-3 flex flex-col items-center text-center gap-3 shadow-card">
             <span className="w-12 h-12 rounded-2xl bg-schiuma text-blue-600 flex items-center justify-center">
@@ -410,11 +401,6 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
               className="cliccabile w-full max-w-[320px] min-h-[52px] px-6 font-display text-lg font-extrabold text-white bg-blue-600 hover:bg-blue-700 rounded-campo">
               Scrivi l'allenamento
             </button>
-            {giorno >= dataLocale() && (
-              <Link to={`/australiana?nuova=${giorno}`} className="cliccabile w-full max-w-[320px] min-h-[44px] rounded-campo bg-schiuma text-blue-600 text-[15px] font-bold flex items-center justify-center">
-                Oppure crea l'australiana
-              </Link>
-            )}
           </div>
         )}
 
@@ -485,7 +471,6 @@ function HomeCoach() {
       {!pronto ? <p className="text-center text-slate-500 py-8">Carico…</p>
         : !squadra ? <SenzaSquadra />
         : <>
-            <AvvisoAustraliana squadraId={squadra.id} giorno={giorno} />
             <RichiesteCoach squadra={squadra} />
             <DomandeIngresso squadra={squadra} />
             <ProposteFuoriPiano squadra={squadra} />

@@ -198,32 +198,6 @@ export const GUIDA = [
     ],
   },
 
-  // ---------- Australiana ----------
-  {
-    id: 'australiana', titolo: 'Australiana', pagine: ['/australiana'], per: ['atleta'],
-    intro: 'La gara interna della squadra. I tempi nuovi compaiono da soli ogni pochi secondi.',
-    passi: [
-      ['Il giorno della gara, in Oggi', 'Trovi tutte le batterie del turno. La tua è quella azzurra con scritto "La tua".'],
-      ['La mia gara', 'In che batteria e corsia nuoti adesso, e tutti i turni che hai già fatto.'],
-      ['Tabellone', 'Tutte le batterie con tempi e posti. Sotto ogni nome c\'è scritto se passa, scende o esce.'],
-      ['Regole', 'Il regolamento spiegato turno per turno.'],
-    ],
-  },
-  {
-    id: 'australiana-coach', titolo: 'Australiana (coach)', pagine: ['/australiana'], per: ['coach', 'admin'],
-    intro: 'La gara interna, dal sorteggio alle finali. Possono scrivere i tempi due persone insieme, da due telefoni.',
-    passi: [
-      ['Gara del turno', 'A ogni turno estrai la gara ("Estrai a caso") o sceglila dall\'elenco: la vedono tutti sopra le batterie.'],
-      ['+ Nuova gara', 'Data, poi scegli gli atleti (chi non è nell\'app si aggiunge scrivendo il nome) e premi "Sorteggia e crea la gara".'],
-      ['Scrivi i tempi', 'Bastano i numeri: 3045 diventa 30"45. Il tempo si salva quando passi alla casella dopo.'],
-      ['NP', 'Non partito o squalificato in quel turno: vale come ultimo.'],
-      ['Tocca il nome', '"Ritirato dalla gara" lo mette ultimo anche nei turni dopo. "Scambia batteria con" sposta due atleti.'],
-      ['Stesso tempo', 'Se un pari tempo decide chi passa, l\'app si ferma e ti chiede chi è arrivato prima.'],
-      ['Vai al turno dopo', 'Scritto l\'ultimo tempo, chi si qualifica passa da solo e le batterie nuove sono già pronte (anche sui telefoni degli atleti). Se correggi un tempo prima che si nuoti, si aggiornano.'],
-      ['Rifai questo turno', 'Se hai corretto un tempo vecchio: rifà le batterie e cancella i tempi da quel turno in poi.'],
-    ],
-  },
-
   // ---------- Storico ----------
   {
     id: 'storico', titolo: 'Storico', pagine: ['/storico'], per: ['atleta', 'genitore', 'admin'],

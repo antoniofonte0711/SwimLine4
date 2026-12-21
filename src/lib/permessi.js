@@ -9,7 +9,7 @@ export const RUOLI_VISTA = [
 
 const TUTTE = [
   '/allenamenti', '/storico', '/gare', '/video', '/progressi', '/previsioni',
-  '/record', '/archivio', '/squadra', '/calendario', '/punti', '/australiana',
+  '/record', '/archivio', '/squadra', '/calendario', '/punti',
 ]
 // Solo admin e coach (anche quando l'admin guarda l'app come coach)
 const SOLO_COACH = ['/presenze', '/impostazioni', '/lavori', '/analisi-video']
@@ -19,7 +19,7 @@ const PERMESSI = {
   coach: [...TUTTE, ...SOLO_COACH],
   atleta: TUTTE,
   // Il genitore guarda soltanto gare e presenze (11/12): niente allenamenti, storico, previsioni né punti
-  genitore: TUTTE.filter((p) => !['/allenamenti', '/punti', '/storico', '/previsioni', '/australiana'].includes(p)),
+  genitore: TUTTE.filter((p) => !['/allenamenti', '/punti', '/storico', '/previsioni'].includes(p)),
 }
 
 // Video: la sezione si vede, ma caricare e guardare video non è ancora attivo (spazio Supabase insufficiente)

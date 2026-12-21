@@ -30,7 +30,6 @@ const Funzioni = lazy(() => import('./pages/Funzioni'))
 const Profilo = lazy(() => import('./pages/Profilo'))
 const Allenamenti = lazy(() => import('./pages/Allenamenti'))
 const Gare = lazy(() => import('./pages/Gare'))
-const Australiana = lazy(() => import('./pages/Australiana'))
 const Storico = lazy(() => import('./pages/Storico'))
 const Progressi = lazy(() => import('./pages/Progressi'))
 const Previsioni = lazy(() => import('./pages/Previsioni'))
@@ -90,7 +89,6 @@ export default function App() {
               <Route path="/allenamenti" element={<ProtectedRoute><Allenamenti /></ProtectedRoute>} />
               <Route path="/gare" element={<ProtectedRoute><Gare /></ProtectedRoute>} />
 
-              <Route path="/australiana" element={<ProtectedRoute><Australiana /></ProtectedRoute>} />
               <Route path="/storico" element={<ProtectedRoute><Storico /></ProtectedRoute>} />
               <Route path="/progressi" element={<ProtectedRoute><Progressi /></ProtectedRoute>} />
               <Route path="/previsioni" element={<ProtectedRoute><Previsioni /></ProtectedRoute>} />
