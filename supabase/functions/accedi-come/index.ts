@@ -9,7 +9,7 @@ const cors = {
 const risposta = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-const SITI = ['https://swimline4.swimline.workers.dev', 'https://swimline4.vercel.app', 'http://localhost:5173']
+const SITI = ['https://swimline4.swimline.workers.dev', 'http://localhost:5173']
 function nostro(indirizzo: unknown) {
   try {
     const u = new URL(String(indirizzo))
