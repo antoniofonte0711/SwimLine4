@@ -47,6 +47,8 @@ export const PERMESSI_SQUADRA = [
     ['a_allenamento', 'Vedere l’allenamento del coach', true], ['a_difficolta', 'Vedere la difficoltà', true],
     ['a_condividi', 'Condividere allenamento e gare', true], ['a_vasca', 'Modalità In vasca', true],
     ['a_tempi', 'Registrare i propri tempi', true], ['a_fuori_piano', 'Proporre lavori fuori piano', true],
+    // dati sulla salute: spento ovunque, lo accende solo l'admin squadra per squadra (migrazione 86)
+    ['a_benessere', '«Com’è andata?»: fatica, sonno e dolori (con consenso)', false],
     ['a_recap', 'Riepilogo del giorno e della settimana in Oggi', true],
     ['a_gare_oggi', 'Gare del giorno in Oggi', true], ['a_riscaldamento', 'Riscaldamento di gara', true],
     ['a_pagina_gare', 'Pagina Gare', true], ['a_gare', 'Inserire le proprie gare', true],
