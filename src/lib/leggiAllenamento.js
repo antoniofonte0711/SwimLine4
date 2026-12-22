@@ -46,8 +46,10 @@ function pulisci(testo) {
     .replace(/[’‘′`´]/g, "'").replace(/[”“″]/g, '"').replace(/''/g, '"')
     .replace(/[×✕*]/g, 'x').replace(/[–—−]/g, '-')
     .replace(/\p{L}{3,}/gu, (p) => parolaInNumero(p.toLowerCase()) ?? p)
-    .replace(/(\d)\s*%/g, '$1 x 100') // "otto per cento" dettato diventa "8%"
-    .replace(/(\d)\s*(?:per|x|volte)\s*(?=[\d(])/gi, '$1x')
+    // "4·100" o "4.100" a inizio riga = 4x100 (così lo scrivono molti coach); "1.500" e "rip 2.50" restano
+    .replace(/(^|[+(,;]\s*)([2-9]|[1-3]\d)(?:\s*[·•]\s*|\.)(?=(?:25|50|75|100|125|150|200|250|300|400|500|600|800)(?!\d))/gm, '$1$2x')
+    .replace(/(\d)[ \t]*%/g, '$1 x 100') // "otto per cento" dettato diventa "8%"
+    .replace(/(\d)[ \t]*(?:per|x|volte)[ \t]*(?=[\d(])/gi, '$1x')
     .replace(new RegExp(INIZIO + '([abc])\\s+(uno|[1-3])' + FINE, 'giu'), (_, l, n) => l + (/uno/i.test(n) ? 1 : n))
     .replace(/(\d{1,2}|\bun)\s*minut[oi](?:\s*e)?\s*mezzo\b/gi, (_, m) => `${/un/i.test(m) ? 1 : m}'30"`)
     .replace(/(\d{1,2}|\bun)\s*minut[oi](?:\s*e)?\s*(\d{1,2})(?:\s*second[oi])?(?![\dx])/gi, (_, m, s) => `${/un/i.test(m) ? 1 : m}'${s.padStart(2, '0')}"`)
@@ -95,6 +97,8 @@ function vociTipo() {
   // prima le sigle della squadra (anche quelle aggiunte dal coach), poi i modi di dire dei lavori accesi
   return [...sigle.map((s) => [s, fuga(s)]), ...ALIAS.filter(([s]) => sigle.includes(s))]
 }
+
+const ABBREVIAZIONI = [['para', 'paracadute'], ['rem', 'remate'], ['neg', 'negativo']]
 
 // ---------- ripartenza ----------
 const TEMPO = `\\d{1,2}'\\d{0,2}"?|\\d{1,2}[:.,]\\d{2}"?|\\d{2,4}"?|\\d"`
@@ -149,6 +153,7 @@ function leggiLavoro(testo, contesto) {
   if (!distanzaBuona(distanza) || rip < 1 || rip > RIP_MAX) return null
   let resto = prima + ' ' + testo.slice(dove + m[0].length)
   const avvisi = []
+  const mancano = [] // dati obbligatori non scritti: 'tipo', 'stile'
 
   const r = leggiRipartenza(resto, rip)
   resto = r.resto
@@ -159,6 +164,7 @@ function leggiLavoro(testo, contesto) {
   if (tipo) resto = senza(resto, tipo)
   else {
     const sigla = resto.match(parola('[abc][1-5]'))
+    if (sigla || !contesto) mancano.push('tipo')
     if (sigla) avvisi.push(`${sigla[0].toUpperCase()} non è tra i tuoi tipi di lavoro: ho messo ${contesto || 'A2'}`)
     else if (!contesto) avvisi.push('Tipo di lavoro non scritto: ho messo A2')
   }
@@ -169,14 +175,16 @@ function leggiLavoro(testo, contesto) {
     // più stili nella stessa riga: vale il primo e la frase resta intera nella nota
     if (altro && altro.nome !== stile.nome) avvisi.push(`Ci sono più stili: ho messo ${stile.nome}, il resto è nella nota`)
     else resto = dopo
-  }
-  const nota = resto.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-:;,.+/]+|[\s\-:;,+/]+$/g, '').trim()
+  } else mancano.push('stile')
+  // le abbreviazioni degli appunti si scrivono per esteso, così le capisce anche l'atleta
+  const nota = ABBREVIAZIONI.reduce((s, [sigla, intera]) => s.replace(parola(sigla, 'giu'), intera), resto).replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-:;,.+/]+|[\s\-:;,+/]+$/g, '').trim()
   return {
     riga: {
       tipo_lavoro: tipo?.nome || contesto || 'A2', distanza, ripetizioni: rip, stile: stile?.nome || 'Stile libero',
       note: nota, minuti: '', ripartenza: r.ripartenza || '', ...(r.ripartenze && { ripartenze: r.ripartenze.slice(0, rip) }),
     },
     avvisi,
+    mancano,
   }
 }
 
@@ -192,7 +200,7 @@ function eAltroLavoro(primo, dopo) {
   return !m[3].replace(/[\s)]/g, '') || !!primoTra([...vociTipo(), ...STILI], m[3])
 }
 
-// Una riga con uno o più lavori. { lavori: [{ riga, avvisi }], scarti: [testo] }
+// Una riga con uno o più lavori. { lavori: [{ riga, avvisi, mancano }], scarti: [testo] }
 function leggiRiga(testo, contesto) {
   const pezzi = []
   let resto = testo
@@ -228,14 +236,16 @@ const LISTA_DISTANZE = /^\s*\d{2,4}(?:\s*[-/]\s*\d{2,4})+(?!['":\d])/
 export function leggiAllenamento(testo) {
   const righe = []      // lavori pronti per l'editor (nelle serie le ripetizioni sono di un giro)
   const avvisi = []     // { i: indice in righe, testo }
+  const mancano = []    // { i, campi: ['tipo', 'stile'] }: dati obbligatori non scritti (il valore messo è solo una proposta)
   const nonCapite = []  // righe di testo rimaste fuori
   let contesto = null   // titolo sopra i lavori ("Riscaldamento:")
   let serie = null      // serie a giri aperta: { dati, quante }
 
   const metti = ({ lavori, scarti }, dati = null) => {
-    lavori.forEach(({ riga, avvisi: a }) => {
+    lavori.forEach(({ riga, avvisi: a, mancano: campi }) => {
       const i = righe.push(dati ? { ...riga, serie: dati } : riga) - 1
       a.forEach((t) => avvisi.push({ i, testo: t }))
+      if (campi.length) mancano.push({ i, campi })
     })
     nonCapite.push(...scarti)
     return lavori.length
@@ -291,7 +301,7 @@ export function leggiAllenamento(testo) {
     else metti(letta)
   }
   chiudi()
-  return { righe, avvisi, nonCapite }
+  return { righe, avvisi, mancano, nonCapite }
 }
 
 // Dentro un giro: "400-300-200 sl B1" (tipo, stile e ripartenza valgono per tutti) oppure lavori separati da + o virgola
@@ -316,6 +326,7 @@ function leggiGiro(testo, contesto) {
       note: [x.riga.note, resto].filter(Boolean).join(' · '),
     },
     avvisi: x.avvisi.filter((a) => !(tipo && a.startsWith('Tipo'))),
+    mancano: x.mancano.filter((c) => !(c === 'tipo' ? tipo : stile)),
   }))
   return { lavori: pezzi, scarti: letta.scarti }
 }

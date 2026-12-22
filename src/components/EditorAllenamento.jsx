@@ -1097,7 +1097,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
 
       {righe.length === 0 && (
         <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 mb-2 text-center shadow-card">
-          Ancora nessun lavoro. Tocca "Aggiungi lavoro" e scegli ripetizioni, distanza, tipo e stile, oppure incolla il testo.
+          Ancora nessun lavoro. Tocca "Aggiungi lavoro" e scegli ripetizioni, distanza, tipo e stile, oppure incolla il testo o fotografa il foglio.
           {' '}Se vuoi solo segnare il giorno nel calendario, ti basta la categoria qui sopra.
         </p>
       )}

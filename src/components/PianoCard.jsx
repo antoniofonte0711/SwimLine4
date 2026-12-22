@@ -26,6 +26,12 @@ export function ChipZona({ tipo, intero = false }) {
   )
 }
 
+// Gli appunti del coach ("cambio ritmo", "paracadute"): un foglietto accanto al lavoro
+export function NotaCoach({ testo }) {
+  if (!testo) return null
+  return <span className="inline-block max-w-full mt-1 text-[13px] leading-snug text-amber-900 bg-amber-100 rounded-lg px-2 py-0.5 break-words">📝 {testo}</span>
+}
+
 // Una riga del piano; dentro una serie a giri mostra le ripetizioni di un solo giro
 function RigaPiano({ r, inSerie }) {
   // In una serie: una ripartenza per giro se il coach le ha cambiate, altrimenti quella generale
@@ -41,9 +47,8 @@ function RigaPiano({ r, inSerie }) {
       <span className="min-w-0">
         <b className="text-[15px] text-abisso">{n > 1 ? `${n}×` : ''}{r.distanza} {r.stile}</b> <PiuStili r={r} />
         {rip.length > 0 && <EtichettaRip lista={rip} perGiro={inSerie ? perGiro(r) : 1} className="ml-1 align-middle" />}
-        {(r.note || dettagli) && (
-          <span className="block text-[13px] text-slate-500 leading-snug">{[r.note, dettagli].filter(Boolean).join(' · ')}</span>
-        )}
+        {dettagli && <span className="block text-[13px] text-slate-500 leading-snug">{dettagli}</span>}
+        <NotaCoach testo={r.note} />
       </span>
       {!inSerie && <span className="text-[13px] font-bold text-slate-500">{metri(r.distanza * r.ripetizioni)}</span>}
     </div>

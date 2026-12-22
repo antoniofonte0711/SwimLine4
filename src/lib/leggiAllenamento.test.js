@@ -83,4 +83,8 @@ describe('leggiAllenamento', () => {
     expect(leggi('8x100 A1')).toEqual(['8x100 Stile libero A1'])
     expect(leggiAllenamento('8x100 B1').avvisi[0].testo).toMatch(/B1 non è tra i tuoi tipi/)
   })
+
+  it('una riga che finisce con "1x" non si attacca a quella sotto', () => {
+    expect(leggi('4x50 A2 3-3-3 c1x\n4x25 rem')).toHaveLength(2)
+  })
 })
