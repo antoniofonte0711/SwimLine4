@@ -90,6 +90,21 @@ export function inRighe(scritte) {
   return righe.map((r) => r.sort((a, b) => a.cx - b.cx))
 }
 
+// I numerini stampati a margine del quaderno e i ghirigori: molto più bassi delle scritte vere e corti
+export function senzaNumerini(scritte) {
+  const alte = scritte.map((s) => s.h).sort((a, b) => a - b)
+  const tipica = alte[alte.length >> 1]
+  return scritte.filter((s) => s.h >= tipica * 0.6 || s.w >= s.h * 1.8)
+}
+
+// Quali righe sono appunti scritti di fianco: cominciano oltre metà del foglio scritto, non sotto le altre
+export function aLato(righe) {
+  const sinistra = righe.map((r) => Math.min(...r.map((s) => s.cx - s.w / 2)))
+  const destra = Math.max(...righe.flat().map((s) => s.cx + s.w / 2))
+  const solita = [...sinistra].sort((a, b) => a - b)[sinistra.length >> 1]
+  return sinistra.map((x) => x > solita + (destra - solita) * 0.45)
+}
+
 // Dopo quali righe il coach ha lasciato una riga vuota (lì finisce, per esempio, il "Riscaldamento" scritto come titolo)
 export function righeVuote(righe) {
   const alto = righe.map((r) => r.reduce((s, x) => s + x.cy, 0) / r.length)

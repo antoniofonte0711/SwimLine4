@@ -1,7 +1,7 @@
 // Legge il foglio fotografato direttamente nel telefono: la foto non viene mandata né salvata da nessuna parte.
 // Modelli PP-OCRv6 (Apache 2.0) in /modelli/lettura/, motore onnxruntime-web: vedi strumenti/lettura-foto/LEGGIMI.md
 import { apriCache, scaricaConCache } from '../modelliTelefono'
-import { decodifica, inRighe, righeVuote, trovaScritte } from './righe'
+import { decodifica, aLato, inRighe, righeVuote, senzaNumerini, trovaScritte } from './righe'
 
 const BASE = '/modelli/lettura/'
 const LATO = 960      // la foto intera, per trovare le scritte
@@ -52,14 +52,15 @@ async function apriFoto(file) {
     const img = new Image()
     img.src = url
     await img.decode() // <img> raddrizza da sé le foto scattate col telefono girato
-    const k = Math.min(1, LATO_FOTO / Math.max(img.naturalWidth, img.naturalHeight))
+    // anche le foto piccole (arrivate da una chat) si portano a quella misura: si leggono meglio
+    const k = Math.min(3, LATO_FOTO / Math.max(img.naturalWidth, img.naturalHeight))
     const [c, x] = tela(Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k)))
     x.drawImage(img, 0, 0, c.width, c.height)
     return c
   } finally { URL.revokeObjectURL(url) }
 }
 
-// Da un file immagine alle righe scritte: [{ testo, sicurezza, vuotaDopo }]. onFase({ fase: 'scarico' | 'leggo', quanto: 0..1 })
+// Da un file immagine alle righe scritte: [{ testo, sicurezza, vuotaDopo, lato, y, alta }]. onFase({ fase: 'scarico' | 'leggo', quanto: 0..1 })
 export async function leggiFoto(file, onFase = () => {}) {
   const foto = await apriFoto(file)
   onFase({ fase: 'scarico', quanto: 0 })
@@ -74,9 +75,10 @@ export async function leggiFoto(file, onFase = () => {}) {
   piccola.width = 0
   // i rettangoli tornano nelle misure della foto (W e H sono arrotondati: le due scale differiscono di poco)
   const [sx, sy] = [foto.width / W, foto.height / H]
-  const righe = inRighe(trovaScritte(mappa.data, W, H).map((r) => ({ ...r, cx: r.cx * sx, cy: r.cy * sy, w: r.w * sx, h: r.h * sy })))
+  const righe = inRighe(senzaNumerini(trovaScritte(mappa.data, W, H)).map((r) => ({ ...r, cx: r.cx * sx, cy: r.cy * sy, w: r.w * sx, h: r.h * sy })))
 
   const vuote = righeVuote(righe)
+  const lato = aLato(righe)
   const tutte = righe.flat().length
   let fatte = 0
   const lette = []
@@ -96,7 +98,7 @@ export async function leggiFoto(file, onFase = () => {}) {
       onFase({ fase: 'leggo', quanto: ++fatte / tutte })
     }
     const testo = pezzi.map((p) => p.testo).filter(Boolean).join(' ')
-    if (testo) lette.push({ testo, vuotaDopo: !!vuote[n], sicurezza: Math.min(...pezzi.filter((p) => p.testo).map((p) => p.sicurezza)) })
+    if (testo) lette.push({ testo, vuotaDopo: !!vuote[n], lato: !!lato[n], y: riga.reduce((s, r) => s + r.cy, 0) / riga.length, alta: Math.max(...riga.map((r) => r.h)), sicurezza: Math.min(...pezzi.filter((p) => p.testo).map((p) => p.sicurezza)) })
   }
   return lette
 }

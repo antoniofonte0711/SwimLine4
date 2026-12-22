@@ -37,6 +37,20 @@ export function correggiRiga(letta) {
   // numeri con la O al posto dello zero: "5oo", "30O", "50d0"
   t = t.replace(/(?<![\p{L}\d'])[1-9][\doO]{1,3}(?![\p{L}\d])/gu, (n) => n.replace(/o/gi, '0')).replace(/(\d)d0(?!\d)/gi, '$1do')
   t = t.replace(/(?<!\p{L})[rv][iu1l|]p(?=\s|\d|$)/giu, 'rip')
+  // "4·100" = 4x100. Il 4 aperto si legge spesso G o S; davanti può restare il numerino stampato del quaderno ("104.50")
+  t = t.replace(new RegExp(`^(?:1\\d(?=[2-9GS]\\s?[.:°]))?([2-9GS]|[1-3]\\d)\\s?[.:°]\\s?(${VASCHE})(?:(?!\\d)|(?=\\d{1,2}[-\\p{L}]))`, 'u'), (_, n, d) => {
+    numeri = true
+    return `${/[GS]/.test(n) ? 4 : n}x${d} `
+  })
+  // il 2 letto 8 ("4.85" = 4x25: 85 metri non esistono), col numerino davanti
+  t = t.replace(/^(?:1\d\s+)?([2-9])\s?[.:°]\s?85(?!\d)/, (_, n) => { numeri = true; return `${n}x25` })
+  // "16400 forte": il numerino attaccato a una distanza che così non esiste
+  t = t.replace(/^1\d(?=(?:100|200|400|800)(?!\d))/, (n, i, tutto) => {
+    if (parseInt(tutto, 10) <= 5000) return n
+    numeri = true
+    return ''
+  })
+  t = t.replace(/\bM1\b/g, 'mi').replace(/N(?:E6|E&|BG|&G|EC|&6)(?!\p{L})/giu, 'NEG').replace(/FOR[UV](?!\p{L})/giu, 'forte')
   // ripartenza: "rip ss", "rip l'10", "rip 2'so", "rip 1.'10", "rip130"
   t = t.replace(new RegExp(`([rv]ip)\\.?\\s*([${LETTERE_CIFRE}][${LETTERE_CIFRE}.:,' "]*)$`, 'i'), (_, r, tempo) => {
     let c = cifre(tempo).replace(/\s/g, '').replace(/[.,:]*'/g, "'").replace(/[.,:]/g, "'")
@@ -74,6 +88,7 @@ export function correggiRiga(letta) {
   t = t.replace(/((?:^|\s|\(|\+|x)\d{2,4})(?=(?!x)\p{L})/giu, '$1 ')
     .replace(/(\s(?:sl|do|ds|ra|rn|fa|df|mx|mi|ps))(?=[ABC]\d|tec|gam|rip)/i, '$1 ')
     .replace(/([ABC]\d)(?=[rv]ip)/i, '$1 ')
+  t = t.replace(/(?<!\p{L})(tec)(?=con(?!\p{L}))/giu, '$1 ')
   t = t.replace(/\s?\+(?=ecnic)/i, ' t').replace(/(?<=\p{Ll})H(?=\p{Ll})/gu, 'lt').replace(/[\p{L}+]{5,}/gu, parolaVicina)
   return { testo: t.replace(/\s+/g, ' ').trim(), numeri }
 }
@@ -90,10 +105,21 @@ const SICURA = 0.9
 // Tutte le righe lette dalla foto -> { testo da mostrare al coach, dubbi: [{ letto, scritto }] }
 export function correggiLettura(righe) {
   const dubbi = []
-  const testo = righe.map(({ testo: letto, sicurezza, vuotaDopo }) => {
-    const { testo: scritto, numeri } = correggiRiga(letto)
-    if (/\d/.test(scritto) && (numeri || sicurezza < SICURA)) dubbi.push({ letto, scritto })
-    return scritto + (vuotaDopo ? '\n' : '')
+  // un segno solo è uno scarabocchio, non una riga
+  const fatte = righe.filter((r) => !/^[\p{L}\d]$/u.test(r.testo.trim())).map((r) => ({ ...r, ...correggiRiga(r.testo), letto: r.testo }))
+  // gli appunti scritti di fianco vanno nella riga del lavoro più vicino in altezza
+  const lavori = fatte.filter((r) => !r.lato && /\d/.test(r.testo))
+  const appunti = []
+  for (const a of fatte.filter((r) => r.lato)) {
+    const vicino = lavori.reduce((m, r) => (!m || Math.abs(r.y - a.y) < Math.abs(m.y - a.y) ? r : m), null)
+    if (!vicino || Math.abs(vicino.y - a.y) > 1.5 * a.alta) continue
+    ;(vicino.appunti ||= []).push(a.testo)
+    appunti.push(a)
+  }
+  const testo = fatte.filter((r) => !appunti.includes(r)).map((r) => {
+    const scritto = [r.testo, ...(r.appunti || [])].join(' ')
+    if (/\d/.test(scritto) && (r.numeri || r.sicurezza < SICURA)) dubbi.push({ letto: r.letto, scritto })
+    return scritto + (r.vuotaDopo ? '\n' : '')
   }).join('\n').trim()
   return { testo, dubbi }
 }

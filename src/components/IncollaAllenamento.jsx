@@ -5,6 +5,7 @@ import { STILI_PIANO, giriSerie } from '../lib/pianoSquadra'
 import { lavoriDaScegliere } from '../lib/tipiLavoro'
 import { correggiLettura, ripartenzaStrana } from '../lib/letturaFoto/correggi'
 import EtichettaRip from './EtichettaRip'
+import { NotaCoach } from './PianoCard'
 
 const ESEMPIO = `Riscaldamento
 400 sl
@@ -69,6 +70,8 @@ export default function IncollaAllenamento({ onAggiungi }) {
   const daScegliere = daFoto ? mancano.flatMap(({ i, campi }) => campi.map((campo) => ({ i, campo }))) : []
   const aperti = daScegliere.filter(({ i, campo }) => !scelte[chiave(i, campo)])
   const senzaStile = aperti.filter((x) => x.campo === 'stile')
+  const senzaTipo = aperti.filter((x) => x.campo === 'tipo')
+  const scegliTutti = (lista, valore) => setScelte((s) => ({ ...s, ...Object.fromEntries(lista.map(({ i, campo }) => [chiave(i, campo), valore])) }))
   const metri = righe.reduce((s, r) => s + r.distanza * r.ripetizioni * giriSerie(r), 0)
 
   const avvisiDi = (i) => {
@@ -166,10 +169,17 @@ export default function IncollaAllenamento({ onAggiungi }) {
 
       <div aria-live="polite">
         {senzaStile.length > 1 && (
-          <button type="button" onClick={() => setScelte((s) => ({ ...s, ...Object.fromEntries(senzaStile.map(({ i }) => [chiave(i, 'stile'), 'Stile libero'])) }))}
+          <button type="button" onClick={() => scegliTutti(senzaStile, 'Stile libero')}
             className="cliccabile w-full min-h-[44px] mt-2 rounded-2xl text-sm font-bold text-blue-600 bg-schiuma">
             Stile libero nei {senzaStile.length} lavori senza stile
           </button>
+        )}
+        {senzaTipo.length > 1 && (
+          <select value="" aria-label="Stesso tipo di lavoro per tutti quelli senza" onChange={(e) => e.target.value && scegliTutti(senzaTipo, e.target.value)}
+            className="w-full min-h-[44px] mt-2 rounded-2xl border-0 px-3 text-sm font-bold text-blue-600 bg-schiuma">
+            <option value="">Stesso tipo nei {senzaTipo.length} lavori senza tipo…</option>
+            {lavoriDaScegliere({ coach: true }).map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
         )}
         {righe.length > 0 && (
           <ul className="mt-2">
@@ -188,7 +198,7 @@ export default function IncollaAllenamento({ onAggiungi }) {
                     {!manca('tipo') && <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-md ${coloreLavoro(r.tipo_lavoro)}`}>{r.tipo_lavoro}</span>}
                     <EtichettaRip lista={r.ripartenze || [r.ripartenza]} />
                   </div>
-                  {r.note && <p className="text-[13px] text-slate-500 break-words">Nota: {r.note}</p>}
+                  <NotaCoach testo={r.note} />
                   {suoi.map((a) => <p key={a} className="mt-1 text-[13px] font-semibold text-amber-900 bg-amber-100 rounded-lg px-2 py-1">{a}</p>)}
                   {chiesti.map(({ campo }) => (
                     <label key={campo} className="flex items-center gap-2 mt-1.5 text-[13px] font-semibold text-slate-600">

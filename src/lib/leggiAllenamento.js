@@ -46,8 +46,10 @@ function pulisci(testo) {
     .replace(/[’‘′`´]/g, "'").replace(/[”“″]/g, '"').replace(/''/g, '"')
     .replace(/[×✕*]/g, 'x').replace(/[–—−]/g, '-')
     .replace(/\p{L}{3,}/gu, (p) => parolaInNumero(p.toLowerCase()) ?? p)
-    .replace(/(\d)\s*%/g, '$1 x 100') // "otto per cento" dettato diventa "8%"
-    .replace(/(\d)\s*(?:per|x|volte)\s*(?=[\d(])/gi, '$1x')
+    // "4·100" o "4.100" a inizio riga = 4x100 (così lo scrivono molti coach); "1.500" e "rip 2.50" restano
+    .replace(/(^|[+(,;]\s*)([2-9]|[1-3]\d)(?:\s*[·•]\s*|\.)(?=(?:25|50|75|100|125|150|200|250|300|400|500|600|800)(?!\d))/gm, '$1$2x')
+    .replace(/(\d)[ \t]*%/g, '$1 x 100') // "otto per cento" dettato diventa "8%"
+    .replace(/(\d)[ \t]*(?:per|x|volte)[ \t]*(?=[\d(])/gi, '$1x')
     .replace(new RegExp(INIZIO + '([abc])\\s+(uno|[1-3])' + FINE, 'giu'), (_, l, n) => l + (/uno/i.test(n) ? 1 : n))
     .replace(/(\d{1,2}|\bun)\s*minut[oi](?:\s*e)?\s*mezzo\b/gi, (_, m) => `${/un/i.test(m) ? 1 : m}'30"`)
     .replace(/(\d{1,2}|\bun)\s*minut[oi](?:\s*e)?\s*(\d{1,2})(?:\s*second[oi])?(?![\dx])/gi, (_, m, s) => `${/un/i.test(m) ? 1 : m}'${s.padStart(2, '0')}"`)
@@ -95,6 +97,8 @@ function vociTipo() {
   // prima le sigle della squadra (anche quelle aggiunte dal coach), poi i modi di dire dei lavori accesi
   return [...sigle.map((s) => [s, fuga(s)]), ...ALIAS.filter(([s]) => sigle.includes(s))]
 }
+
+const ABBREVIAZIONI = [['para', 'paracadute'], ['rem', 'remate'], ['neg', 'negativo']]
 
 // ---------- ripartenza ----------
 const TEMPO = `\\d{1,2}'\\d{0,2}"?|\\d{1,2}[:.,]\\d{2}"?|\\d{2,4}"?|\\d"`
@@ -172,7 +176,8 @@ function leggiLavoro(testo, contesto) {
     if (altro && altro.nome !== stile.nome) avvisi.push(`Ci sono più stili: ho messo ${stile.nome}, il resto è nella nota`)
     else resto = dopo
   } else mancano.push('stile')
-  const nota = resto.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-:;,.+/]+|[\s\-:;,+/]+$/g, '').trim()
+  // le abbreviazioni degli appunti si scrivono per esteso, così le capisce anche l'atleta
+  const nota = ABBREVIAZIONI.reduce((s, [sigla, intera]) => s.replace(parola(sigla, 'giu'), intera), resto).replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-:;,.+/]+|[\s\-:;,+/]+$/g, '').trim()
   return {
     riga: {
       tipo_lavoro: tipo?.nome || contesto || 'A2', distanza, ripetizioni: rip, stile: stile?.nome || 'Stile libero',
