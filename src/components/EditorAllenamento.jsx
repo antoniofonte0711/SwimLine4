@@ -20,6 +20,7 @@ import { leggiOrario } from '../lib/orarioSquadra'
 import PeriodoSettimana from './PeriodoSettimana'
 import { SUBITO, momentoDa, programmato, sceltaCompleta, sceltaDa, statoPiano } from '../lib/programmazione'
 import ConEmoji from './ConEmoji'
+import Icona from './Icona'
 import IncollaAllenamento from './IncollaAllenamento'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
@@ -601,6 +602,35 @@ function SerieGiri({ chiave, serie, righe, annulli, cambiaSerie, cambiaGiri, cam
   )
 }
 
+// I modi per aggiungere lavori, in una card sola: quello di tutti i giorni in evidenza, gli altri tre sotto, più leggeri.
+function AggiungiLavori({ vuoto, onLavoro, onSerie, onTesto, onFoto }) {
+  const altri = [['giri', 'Serie a giri', onSerie], ['matita', 'Incolla o detta', onTesto], ['fotocamera', 'Foto del foglio', onFoto]]
+  return (
+    <div className="bg-white rounded-3xl p-4 pb-2 shadow-card">
+      {vuoto && (
+        <div className="mb-3">
+          <p className="font-display text-lg font-extrabold text-abisso leading-tight">Ancora nessun lavoro</p>
+          <p className="text-xs text-slate-500">Se vuoi solo segnare il giorno, basta la categoria qui sopra.</p>
+        </div>
+      )}
+      <button type="button" onClick={onLavoro}
+        className="cliccabile w-full min-h-[48px] flex items-center justify-center gap-2 text-[15px] font-bold text-blue-600 bg-schiuma rounded-2xl">
+        <Icona nome="piu" className="w-5 h-5" spessore={2.2} />
+        Aggiungi lavoro
+      </button>
+      <div className="grid grid-cols-3 gap-1 mt-2">
+        {altri.map(([icona, nome, onTocca]) => (
+          <button key={nome} type="button" onClick={onTocca}
+            className="cliccabile min-h-[60px] px-1 flex flex-col items-center justify-center gap-1 text-[13px] leading-tight font-semibold text-slate-600">
+            <Icona nome={icona} className="w-5 h-5 text-slate-400" spessore={1.7} />
+            {nome}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // Il coach prepara l'allenamento di un giorno per la squadra (non un allenamento per sé).
 // onChiudi (facoltativo): chi apre l'editor (la home) lo richiude dopo Pubblica, Bozza o Esci.
 // La categoria del giorno: la sceglie il coach (di solito una, con + quante ne vuole). Compare nel calendario.
@@ -622,7 +652,7 @@ function CategoriaGiorno({ scelte, onCambia }) {
             className={`min-h-[44px] px-4 rounded-full text-sm font-bold ${coloreLavoro(s)}`}>{s} <span aria-hidden="true">×</span></button>
         ))}
         <button type="button" onClick={() => setApri(!apri)} aria-expanded={apri}
-          className="cliccabile min-h-[44px] px-4 rounded-full text-sm font-bold text-blue-600 border-2 border-dashed border-blue-200">
+          className="cliccabile min-h-[44px] px-4 rounded-full text-sm font-bold text-blue-600 bg-schiuma">
           + {scelte.length ? 'Aggiungi categoria' : 'Scegli la categoria'}
         </button>
       </div>
@@ -1091,16 +1121,10 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
       </div>
       <CategoriaGiorno scelte={categorie} onCambia={cambiaCategorie} />
       {/* la categoria si salva da sola: chi vuole solo cambiare quella torna indietro senza pubblicare */}
-      <button type="button" onClick={tornaIndietro} className="cliccabile w-full min-h-[48px] mb-3 text-sm font-bold text-blue-600 bg-white rounded-2xl shadow-card">
+      <button type="button" onClick={tornaIndietro} className="cliccabile w-full min-h-[44px] mb-3 text-sm font-semibold text-slate-600 rounded-2xl">
         ← Torna al calendario (la categoria è già salvata)
       </button>
 
-      {righe.length === 0 && (
-        <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 mb-2 text-center shadow-card">
-          Ancora nessun lavoro. Tocca "Aggiungi lavoro" e scegli ripetizioni, distanza, tipo e stile, oppure incolla il testo o fotografa il foglio.
-          {' '}Se vuoi solo segnare il giorno nel calendario, ti basta la categoria qui sopra.
-        </p>
-      )}
       <Reorder.Group as="div" axis="y" values={chiavi} onReorder={riordina}>
         <AnimatePresence initial={false}>
           {blocchi.map((b) => {
@@ -1113,15 +1137,9 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         </AnimatePresence>
       </Reorder.Group>
 
-      <button onClick={aggiungiLavoro}
-        className="cliccabile w-full min-h-[56px] mb-2 font-display text-lg font-extrabold text-blue-600 bg-schiuma border-2 border-dashed border-blue-200 rounded-3xl">
-        + Aggiungi lavoro
-      </button>
-      <button onClick={aggiungiSerie}
-        className="cliccabile w-full min-h-[48px] mb-3 font-display text-base font-extrabold text-blue-600 bg-schiuma border-2 border-dashed border-blue-200 rounded-3xl">
-        + Serie a giri
-      </button>
-      <IncollaAllenamento onAggiungi={(nuove) => setRighe((rr) => [...rr, ...nuove.map((r) => nuovaRiga(r))])} />
+      <IncollaAllenamento onAggiungi={(nuove) => setRighe((rr) => [...rr, ...nuove.map((r) => nuovaRiga(r))])}>
+        {(apri) => <AggiungiLavori vuoto={righe.length === 0} onLavoro={aggiungiLavoro} onSerie={aggiungiSerie} onTesto={() => apri('testo')} onFoto={() => apri('foto')} />}
+      </IncollaAllenamento>
 
       <div className="bg-white rounded-3xl p-4 mb-3 shadow-card">
         <div className="flex items-center justify-between gap-3">
