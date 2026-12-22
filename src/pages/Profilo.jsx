@@ -25,6 +25,7 @@ import { chiudiAltriTelefoni, esciDaQui } from '../lib/uscita'
 import { iMieiDati, scaricaJson } from '../lib/copiaDati'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 import { SESSI, categoriaFin } from '../lib/categorie'
+import { RitiraBenessere } from '../components/Benessere'
 import ConEmoji from '../components/ConEmoji'
 
 const DISTANZE_GARA = ['50', '100', '200', '400', '800', '1500']
@@ -307,6 +308,7 @@ function Privacy() {
       <Riga etichetta="La squadra vede le mie gare" descrizione="Compagni e loro genitori: tempi di gara nella pagina Squadra e nei Record">
         <Interruttore acceso={visibili} onCambia={cambia} etichetta="La squadra vede le mie gare" />
       </Riga>
+      <RitiraBenessere />
       {errore && <div className="py-3"><Messaggio errore={errore} /></div>}
     </Sezione>
   )

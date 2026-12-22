@@ -392,6 +392,25 @@ const interruttore = (colonna) => ({ p_squadra, p_chiave, p_valore }) => {
 RPC.imposta_funzione_squadra = interruttore('permessi')
 RPC.coach_imposta_interruttore = interruttore('permessi_coach')
 
+// migrazione 86: "Com'è andata?" (i controlli veri si provano sul database: verifiche/copia-locale/benessere.mjs)
+RPC.stato_benessere = ({ p_atleta }) => {
+  const p = tabelle.profiles.find((x) => x.id === p_atleta) || {}
+  const i = (tabelle.impostazioni_squadra || []).find((x) => x.squadra_id === p.squadra_id)
+  const limite = new Date()
+  limite.setFullYear(limite.getFullYear() - 14)
+  return {
+    acceso: i?.permessi?.a_benessere === true && i?.permessi_coach?.a_benessere !== false,
+    sotto14: p.data_nascita ? p.data_nascita > limite.toISOString().slice(0, 10) : null,
+    consenso: (tabelle.benessere_consensi || []).find((x) => x.atleta_id === p_atleta)?.dato_il || null,
+    genitori: (tabelle.genitori_figli || []).filter((x) => x.atleta_id === p_atleta && x.stato === 'approvato').length,
+  }
+}
+RPC.consenso_benessere = ({ p_atleta, p_si }) => {
+  tabelle.benessere_consensi = (tabelle.benessere_consensi || []).filter((x) => x.atleta_id !== p_atleta)
+  if (p_si) tabelle.benessere_consensi.push({ atleta_id: p_atleta, dato_il: new Date().toISOString() })
+  else tabelle.benessere = (tabelle.benessere || []).filter((x) => x.atleta_id !== p_atleta)
+}
+
 // per le prove: le tabelle si leggono dalla console con __fintoDb
 globalThis.__fintoDb = tabelle
 
