@@ -65,7 +65,8 @@ export function caselleDiRiga(r) {
       const p = pezzi[inizio]
       const distanza = p.distanza * (fine - inizio + 1)
       const dove = v.stile === 'Misti' ? p.nome : inizio === fine ? `vasca ${inizio + 1}` : `vasche ${inizio + 1}-${fine + 1}`
-      caselle.push({ stile: p.stile, nota: v.nota, distanza, breve: `${distanza} m ${dove}`, etichetta: `${j + 1}ª · ${distanza} m ${dove}` })
+      // rip e da (metri dal via della ripetizione dove inizia il tratto) servono al cronometro del coach
+      caselle.push({ rip: j, da: inizio * p.distanza, stile: p.stile, nota: v.nota, distanza, breve: `${distanza} m ${dove}`, etichetta: `${j + 1}ª · ${distanza} m ${dove}` })
     })
   })
   return caselle

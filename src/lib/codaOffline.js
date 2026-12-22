@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { pulisciSessioni } from './cronometroMemoria'
 
 // Salva sul telefono i tempi inseriti senza connessione e li invia appena torna la rete.
 
@@ -75,12 +76,14 @@ export function svuotaCache() {
     for (let i = 0; i < localStorage.length; i++) chiavi.push(localStorage.key(i))
     chiavi.filter((k) => k?.startsWith('swimline4:cache:')).forEach((k) => localStorage.removeItem(k))
   } catch { /* localStorage non disponibile */ }
+  pulisciSessioni() // cronometro del coach: restano solo i tempi non ancora mandati
 }
 
 // Account eliminato: sul telefono non resta niente di suo (nemmeno i dati in attesa, che non partirebbero più).
 // Quello che un altro ha scritto senza rete sullo stesso telefono resta al suo posto.
 export function svuotaDi(userId) {
   svuotaCache()
+  pulisciSessioni({ tutte: true })
   for (const tabella of ['allenamenti', 'gare', 'tempi']) {
     const chiave = chiaveCoda(tabella)
     const altri = leggi(chiave).filter((r) => r.atleta_id !== userId)

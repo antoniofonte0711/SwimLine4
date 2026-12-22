@@ -345,6 +345,20 @@ export const GUIDA = [
     ],
   },
   {
+    id: 'cronometro', titolo: 'Cronometro per corsia (coach)', pagine: ['/cronometro'], per: ['coach'],
+    passi: [
+      ['Chi nuota dove', 'Scegli la corsia e tocca i nomi nell\'ordine in cui partono. L\'app se lo ricorda per la volta dopo.'],
+      ['Distacco', 'Quanti secondi passano tra un atleta e l\'altro della stessa corsia: il tempo di ognuno parte dalla sua partenza.'],
+      ['Ripartenze', 'Le prende dal lavoro. Per una corsia più lenta o più veloce scrivi la sua. Senza ripartenza dai il via a ogni ripetizione.'],
+      ['VIA e un tocco all\'arrivo', 'Dopo il via tocca ogni atleta quando arriva: la partenza dopo la calcola l\'app da sola.'],
+      ['Tasto giallo', 'L\'atleta ha superato la sua ripartenza. Toccalo all\'arrivo, e poi un\'altra volta quando riparte.'],
+      ['+10" recupero · Ferma le ripartenze', 'Sposta le prossime partenze della corsia, oppure le ferma finché non dai un nuovo via.'],
+      ['⋯ sull\'atleta', 'Correggi un tempo, aggiungi un arrivo perso, salta una ripetizione o fai uscire l\'atleta dal lavoro.'],
+      ['Annulla', 'Toglie l\'ultimo tocco, anche il via dato per sbaglio.'],
+      ['Salvataggio', 'I tempi si salvano da soli quando un atleta finisce il lavoro. Senza rete restano sul telefono: riapri il cronometro quando torna.'],
+    ],
+  },
+  {
     id: 'presenze', titolo: 'Presenze (coach)', pagine: ['/presenze'], per: ['coach'],
     passi: [
       ['Giorno / Settimana', 'Giorno: un atleta per riga, giorno dalla striscia in alto. Settimana: la tabella da lunedì a venerdì (P presente · A assente · G giustificato); tocca una casella e scegli sotto.'],
@@ -444,7 +458,7 @@ export const GUIDA = [
 export const guidaPer = (ruolo) => GUIDA.filter((s) => ruolo === 'admin' || s.per.includes(ruolo))
 
 // L'admin in queste pagine vede la versione del coach (le altre le vede da atleta)
-const ADMIN_COME_COACH = ['/squadra', '/presenze', '/impostazioni', '/risultati', '/lavori']
+const ADMIN_COME_COACH = ['/squadra', '/presenze', '/impostazioni', '/risultati', '/cronometro', '/lavori']
 
 // Schede della pagina in cui sei, per il tuo ruolo; se la pagina non ne ha, la scheda del menu
 export function guidaPagina(percorso, ruolo) {
