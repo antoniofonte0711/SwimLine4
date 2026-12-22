@@ -168,11 +168,11 @@ export function disegnaRiquadriAnalisi(ctx, area, d = {}, { margineAlto = 0 } = 
       ? { etichetta: 'Subacquea', valore: virgola(sub.metri, 1), unita: 'm', sotto: `${virgola(sub.secondi, 1)} s${sub.finita ? ' · uscito' : ''}`, colore: COLORI.subacquea, salto: sub.finita ? Math.min(1, ((d.t ?? 0) - sub.fine) / 0.25) : 1 }
       : { etichetta: 'Subacquea', valore: '—', unita: 'm', sotto: d.subacqueaAssente || '', colore: COLORI.subacquea },
   ]
-  // ritmo di bracciata, solo dove il segnale dal video è netto (cicli al minuto: un ciclo = due bracciate)
+  // ritmo di bracciata, solo dove il segnale dal video è netto (cicli al minuto; a stile e dorso un ciclo = due bracciate)
   if (d.ritmoDisponibile) {
     const r = d.ritmo
     quadri.push(r
-      ? { etichetta: 'Bracciate', valore: String(Math.round(r.cicliMin)), unita: 'cicli/min', sotto: `${Math.round(r.bracciateMin)} bracciate/min`, colore: COLORI.media }
+      ? { etichetta: 'Bracciate', valore: String(Math.round(r.cicliMin)), unita: 'cicli/min', sotto: d.duePerCiclo ? `${2 * Math.round(r.cicliMin)} bracciate/min` : 'ritmo di bracciata', colore: COLORI.media }
       : { etichetta: 'Bracciate', valore: '—', unita: 'cicli/min', sotto: 'ritmo non netto', colore: COLORI.media })
   }
   const nQ = quadri.length

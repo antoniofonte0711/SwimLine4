@@ -10,15 +10,15 @@ function serie(f, secondi, rumore, seme = 5) {
 }
 
 describe('ritmoDa', () => {
-  it('trova 1,9 bracciate/s = 57 cicli/min con un po\' di rumore', () => {
-    const w = ritmoDa(serie(1.9, 12, 3))
+  it('trova 1,03 cicli/s = 62 al minuto con un po\' di rumore', () => {
+    const w = ritmoDa(serie(1.03, 12, 3))
     expect(w.length).toBeGreaterThan(3)
     for (const x of w) {
       expect(x.netto).toBe(true)
-      expect(x.cicliMin).toBeGreaterThan(54)
-      expect(x.cicliMin).toBeLessThan(60)
+      expect(x.cicliMin).toBeGreaterThan(58)
+      expect(x.cicliMin).toBeLessThan(66)
     }
-    expect(ritmoAl(w, 6).cicliMin).toBeGreaterThan(54)
+    expect(ritmoAl(w, 6).cicliMin).toBeGreaterThan(58)
   })
   it('con solo rumore non dà nessun numero', () => {
     const w = ritmoDa(serie(0, 12, 6))
@@ -26,7 +26,7 @@ describe('ritmoDa', () => {
     expect(ritmoAl(w, 6)).toBeNull()
   })
   it('con dei buchi (nuotatore perso) salta la finestra', () => {
-    const s = serie(1.9, 12, 1)
+    const s = serie(1.03, 12, 1)
     const i0 = 100, i1 = 160
     s.t.splice(i0, i1 - i0); s.e.splice(i0, i1 - i0)
     const w = ritmoDa(s)
@@ -35,15 +35,13 @@ describe('ritmoDa', () => {
 })
 
 describe('creaRitmo', () => {
-  it('misura quanto cambia il ritaglio tra un fotogramma e il successivo', () => {
+  it('conta la pelle nella metà alta del ritaglio e salta i fotogrammi senza nuotatore', () => {
     const r = creaRitmo()
     const w = 100, h = 60
-    const img = (v) => ({ w, h, data: new Uint8ClampedArray(w * h * 4).fill(v) })
-    r.aggiungi(img(10), 0, { x: 50, y: 30 })
-    r.aggiungi(img(30), 0.033, { x: 50, y: 30 })
-    r.aggiungi(img(30), 0.066, null) // perso: si riparte
-    r.aggiungi(img(40), 0.1, { x: 50, y: 30 })
-    expect(r.serie.e).toHaveLength(1)
-    expect(r.serie.e[0]).toBeCloseTo(20, 5)
+    const img = (rgb) => { const data = new Uint8ClampedArray(w * h * 4); for (let p = 0; p < w * h; p++) data.set([...rgb, 255], p * 4); return { w, h, data } }
+    r.aggiungi(img([200, 150, 120]), 0, { x: 50, y: 30 }) // pelle
+    r.aggiungi(img([20, 120, 140]), 0.033, { x: 50, y: 30 }) // acqua
+    r.aggiungi(img([200, 150, 120]), 0.066, null)
+    expect(r.serie.e).toEqual([100, 0])
   })
 })

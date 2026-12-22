@@ -1,50 +1,46 @@
 // Ritmo delle bracciate dall'analisi video, senza sensori.
 // Idea: si ritaglia una finestra fissa centrata sul nuotatore (la posizione viene dall'inseguimento SAM 2) e
-// a ogni fotogramma si misura quanto cambia rispetto al precedente. Ogni bracciata (un braccio che esce e
-// rientra) fa salire e scendere quel valore: la frequenza dominante è il numero di bracciate al secondo.
-// In stile libero un ciclo = due bracciate (una per braccio), quindi cicli/minuto = bracciate/s × 60 / 2.
-// Si dà un numero solo dove il picco è netto (nitidezza alta); altrove niente, meglio "—" che un valore inventato.
-
+// a ogni fotogramma si conta quanta pelle si vede nella metà alta (il braccio che recupera fuori dall'acqua).
+// Quel valore sale e scende una volta per ciclo: la frequenza dominante è il numero di cicli al secondo.
+// Controllato sul 50 m a stile libero di prova contando a mano i cicli tra 28 e 34 s (62 al minuto).
+// Provato solo a stile libero, da bordo vasca. Si dà un numero solo dove il picco è netto; altrove niente.
 const LX = 64, LY = 26 // risoluzione del ritaglio confrontato
 const FRAZ_L = 0.234, FRAZ_A = 0.167 // ritaglio: quota di larghezza e altezza del fotogramma
 const FINESTRA_S = 5
 const PASSO_S = 1
-const FREQ_MIN = 0.5, FREQ_MAX = 2.3, FREQ_PASSO = 0.025 // bracciate al secondo
+const FREQ_MIN = 0.4, FREQ_MAX = 2.5, FREQ_PASSO = 0.025 // cicli al secondo
+const ACCORDO = 4 // cicli/min di scarto ammesso tra due finestre vicine
+const CICLO_MIN = 0.55, CICLO_MAX = 1.6 // fuori di qui non è un ritmo di nuotata
 export const NITIDEZZA_MIN = 8 // picco / mediana dello spettro: sotto questo il ritmo non è chiaro
 
-// Raccoglie, fotogramma per fotogramma, quanto cambia il ritaglio centrato sul nuotatore.
+// Raccoglie, fotogramma per fotogramma, la quota di pelle nella metà alta del ritaglio centrato sul nuotatore.
 export function creaRitmo() {
   const t = [], e = []
-  let prima = null
   return {
     serie: { t, e },
     // img: { w, h, data RGBA }, centro: { x, y } in pixel dell'immagine (null se il nuotatore non si vede)
     aggiungi(img, tt, centro) {
-      if (!centro) { prima = null; return }
+      if (!centro) return
       const { w, h, data } = img
       const cw = FRAZ_L * w, ch = FRAZ_A * h
       const x0 = centro.x - cw / 2, y0 = centro.y - ch / 2
-      const ora = new Float32Array(LX * LY)
-      for (let j = 0; j < LY; j++) {
+      let pelle = 0
+      for (let j = 0; j < LY / 2; j++) {
         const y = Math.min(h - 1, Math.max(0, Math.round(y0 + ((j + 0.5) * ch) / LY)))
         for (let i = 0; i < LX; i++) {
           const x = Math.min(w - 1, Math.max(0, Math.round(x0 + ((i + 0.5) * cw) / LX)))
           const p = (y * w + x) * 4
-          ora[j * LX + i] = (data[p] + data[p + 1] + data[p + 2]) / 3
+          const r = data[p], g = data[p + 1], b = data[p + 2]
+          if (r > 90 && r > g * 1.08 && r > b * 1.15) pelle++
         }
       }
-      if (prima) {
-        let s = 0
-        for (let k = 0; k < ora.length; k++) s += Math.abs(ora[k] - prima[k])
-        t.push(tt)
-        e.push(s / ora.length)
-      }
-      prima = ora
+      t.push(tt)
+      e.push((100 * pelle) / ((LY / 2) * LX))
     },
   }
 }
 
-// serie { t, e } → finestre [{ da, a, cicliMin, bracciateMin, nitidezza, netto }]
+// serie { t, e } → finestre [{ da, a, cicliMin, nitidezza, netto }]
 export function ritmoDa(serie) {
   const { t, e } = serie || {}
   if (!t || t.length < 30) return []
@@ -71,8 +67,8 @@ export function ritmoDa(serie) {
       const f = t1 > t0 ? Math.min(1, Math.max(0, (ti - t0) / (t1 - t0))) : 0
       x[i] = e[idx[k]] * (1 - f) + e[idx[Math.min(k + 1, idx.length - 1)]] * f
     }
-    // via la tendenza lenta (media mobile di 0,5 s) e la media, poi finestra di Hann
-    const m = 7
+    // via la tendenza lenta (media mobile di 1 s) e la media, poi finestra di Hann
+    const m = 15
     const y = new Float64Array(n)
     for (let i = 0; i < n; i++) {
       let s = 0, c = 0
@@ -95,13 +91,12 @@ export function ritmoDa(serie) {
     const ord = [...P].sort((p, q) => p - q)
     const mediana = ord[ord.length >> 1] || 1e-12
     const nitidezza = P[kp] / mediana
-    const bordo = kp <= 1 || kp >= P.length - 2 // picco sul bordo: non è un ritmo
-    out.push({
-      da: a, a: b, bracciateMin: fr[kp] * 60, cicliMin: (fr[kp] * 60) / 2, nitidezza,
-      netto: nitidezza >= NITIDEZZA_MIN && !bordo,
-    })
+    const fuori = fr[kp] < CICLO_MIN - 1e-9 || fr[kp] > CICLO_MAX + 1e-9
+    out.push({ da: a, a: b, cicliMin: fr[kp] * 60, nitidezza, netto: nitidezza >= NITIDEZZA_MIN && !fuori })
   }
-  return out
+  // un picco isolato può venire anche dal caso: vale solo se la finestra accanto dice lo stesso ritmo
+  const conferma = out.map((w) => w.netto && out.some((v) => v !== w && v.netto && Math.abs(v.da - w.da) <= PASSO_S + 0.01 && Math.abs(v.cicliMin - w.cicliMin) <= ACCORDO))
+  return out.map((w, i) => ({ ...w, netto: conferma[i] }))
 }
 
 // Cosa mostrare al secondo tt: la finestra netta che contiene tt (la più centrata), altrimenti null
@@ -112,5 +107,5 @@ export function ritmoAl(finestre, tt) {
     const dist = Math.abs(tt - (w.da + w.a) / 2)
     if (!best || dist < best.dist) best = { w, dist }
   }
-  return best ? { cicliMin: best.w.cicliMin, bracciateMin: best.w.bracciateMin, nitidezza: best.w.nitidezza } : null
+  return best ? { cicliMin: best.w.cicliMin, nitidezza: best.w.nitidezza } : null
 }

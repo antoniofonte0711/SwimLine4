@@ -81,3 +81,13 @@ export function serieConPelle(serie, traccia) {
   })
   return { ...serie, fase, fiduciaFase: fase.map(() => 0.5) }
 }
+
+// Fase (subacquea/superficie) del campione più vicino al tempo tt; null se non si sa
+export function faseAl(serie, tt) {
+  if (!serie?.fase || !serie.t?.length) return null
+  let lo = 0, hi = serie.t.length - 1
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (serie.t[m] <= tt) lo = m; else hi = m }
+  const i = Math.abs(serie.t[hi] - tt) < Math.abs(serie.t[lo] - tt) ? hi : lo
+  const f = serie.fase[i]
+  return f === 'subacquea' || f === 'superficie' ? f : null
+}
