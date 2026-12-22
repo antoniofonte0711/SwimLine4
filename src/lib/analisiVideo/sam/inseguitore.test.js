@@ -55,3 +55,16 @@ describe('inizioInAcqua', () => {
     expect(inizioInAcqua([{ t: 0, box: [0, 0, 50, 50] }])).toBeNull()
   })
 })
+
+describe('pelleNelRiquadro', () => {
+  it('conta i pixel color pelle nel riquadro', async () => {
+    const { pelleNelRiquadro, LATO } = await import('./inseguitore')
+    const n = LATO * LATO
+    const img = new Float32Array(3 * n)
+    for (let p = 0; p < n; p++) { img[p] = 20; img[n + p] = 120; img[2 * n + p] = 140 } // acqua
+    for (let y = 0; y < LATO / 2; y++) for (let x = 0; x < LATO; x++) { const p = y * LATO + x; img[p] = 200; img[n + p] = 150; img[2 * n + p] = 120 } // pelle nella metà alta
+    expect(pelleNelRiquadro(img, [0, 0, 100, 50], 100, 100)).toBeCloseTo(1, 5)
+    expect(pelleNelRiquadro(img, [0, 50, 100, 100], 100, 100)).toBeCloseTo(0, 5)
+    expect(pelleNelRiquadro(img, null, 100, 100)).toBeNull()
+  })
+})

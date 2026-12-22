@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { subacqueaAl, subacqueaDa } from './subacquea'
+import { serieConPelle, subacqueaAl, subacqueaDa } from './subacquea'
 
 // serie finta: 10 campioni al secondo, 2 m/s, sott'acqua per i primi `sotto` secondi
 function serie({ durata = 6, sotto = 2.5, fiducia = 0.8, primaSuperficie = false } = {}) {
@@ -52,5 +52,25 @@ describe('subacqueaAl', () => {
     expect(subacqueaAl(sub, s, 4).metri).toBeCloseTo(5, 5)
     expect(subacqueaAl(sub, s, 4).finita).toBe(true)
     expect(subacqueaAl(null, s, 4)).toBeNull()
+  })
+})
+
+describe('serieConPelle', () => {
+  const t = Array.from({ length: 40 }, (_, i) => i * 0.1)
+  const m = t.map((x) => x * 1.5)
+  const traccia = Array.from({ length: 14 }, (_, i) => ({ t: i * 0.3, x: 1, y: 1, pelle: i * 0.3 < 1.5 ? 0.02 : 0.25 }))
+
+  it('chiama subacquea il tratto con poca pelle e superficie quando compare', () => {
+    const s = serieConPelle({ t, m }, traccia)
+    expect(s.fase[2]).toBe('subacquea')
+    expect(s.fase[30]).toBe('superficie')
+    const sub = subacqueaDa(s)
+    expect(sub.secondi).toBeGreaterThan(1.0)
+    expect(sub.secondi).toBeLessThan(1.8)
+    expect(sub.metri).toBeGreaterThan(1.5)
+  })
+  it('senza dati di pelle lascia la serie com\'è', () => {
+    const serie = { t, m, fase: t.map(() => 'superficie') }
+    expect(serieConPelle(serie, [{ t: 0, x: 1, y: 1 }])).toBe(serie)
   })
 })
