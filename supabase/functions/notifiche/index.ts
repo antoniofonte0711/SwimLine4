@@ -43,10 +43,10 @@ async function chiavi() {
 
 // Notifiche che arrivano senza suono né vibrazione (es. il coach decide con calma)
 const SILENZIOSE: string[] = []
-// Sul telefono arrivano solo queste: nuovi primati, assenze, avvisi del coach, gare FIN caricate (o da controllare)
+// Sul telefono arrivano solo queste: allenamento uscito, nuovi primati, assenze, avvisi del coach, gare FIN caricate (o da controllare)
 // i messaggi al supporto (arrivano all'admin) e quel che serve per entrare/accedere.
-// Tutte le altre (allenamenti, gare, cuori…) restano solo nella campanella dell'app.
-const PUSH = ['record', 'assenza', 'avviso', 'domanda_squadra', 'squadra', 'richiesta_genitore', 'risposta_genitore', 'email', 'gare_fin', 'segnalazione']
+// Tutte le altre (gare, tempi, cuori…) restano solo nella campanella dell'app.
+const PUSH = ['allenamento', 'record', 'assenza', 'avviso', 'domanda_squadra', 'squadra', 'richiesta_genitore', 'risposta_genitore', 'email', 'gare_fin', 'segnalazione']
 // Chi ha chiesto silenzio (Profilo › Notifiche) le trova solo nella campanella fino a quella data
 const inSilenzio = (fino?: string | null) => !!fino && new Date(fino).getTime() > Date.now()
 
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     }) })
   }
 
-  // Altre chiamate non ce ne sono: il coach che pubblica un allenamento non manda più notifiche sul telefono
+  // Altre chiamate non ce ne sono: anche l'avviso dell'allenamento parte dal database (migrazione 85)
   return risposta({ errore: 'Richiesta non valida' }, 400)
 })
 

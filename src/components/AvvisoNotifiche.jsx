@@ -51,7 +51,7 @@ export default function AvvisoNotifiche() {
       <p className="text-sm text-slate-500 mt-1">
         {tipo === 'home'
           ? <>Su iPhone: tocca <b>Condividi</b>, poi <b>Aggiungi alla schermata Home</b>. Apri SwimLine4 dalla nuova icona, accedi e attivale.</>
-          : 'Ricevi gli avvisi importanti anche quando l\'app è chiusa.'}
+          : 'Ti avvisa quando esce l\'allenamento e quando fai un record, anche con l\'app chiusa.'}
       </p>
       {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mt-2">{errore}</p>}
       <div className="flex gap-2 mt-3">

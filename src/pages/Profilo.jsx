@@ -182,7 +182,7 @@ function Notifiche() {
 
   return (
     <Sezione titolo="Notifiche" nota={nota}>
-      <Riga etichetta="Notifiche su questo telefono" descrizione="Nuovi record, assenze e avvisi importanti">
+      <Riga etichetta="Notifiche su questo telefono" descrizione="Allenamento uscito, nuovi record e avvisi importanti">
         <Interruttore acceso={attive} onCambia={cambia} etichetta="Notifiche su questo telefono" disabilitato={!supportate || lavoro} />
       </Riga>
       <Silenzio />
