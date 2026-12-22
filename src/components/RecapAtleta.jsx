@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { addGiorni } from '../lib/pianoSquadra'
-import { km, riepilogoPeriodo } from '../lib/riepilogo'
+import { fineConfronto, km, riepilogoPeriodo, settimanaDaRaccontare } from '../lib/riepilogo'
 import { formattaVoto } from '../lib/difficolta'
 import { secondiInTempo } from '../lib/tempo'
+import { dataLocale } from '../lib/lavori'
+import { Confronto } from './Confronto'
 import { useFigli, useFiglioScelto } from '../lib/famiglia'
 import Icona from './Icona'
 import { useRegole } from '../lib/regole'
@@ -12,12 +14,14 @@ import { useRegole } from '../lib/regole'
 const COLORE_STATO = { presente: 'bg-emerald-500', assente: 'bg-red-500', non_penale: 'bg-amber-400' }
 
 // Tutto quello che serve per riassumere un periodo di un atleta (i record si calcolano su un anno di storia)
-export function useRecap(atletaId, squadraId, da, a) {
+// confronto: calcola anche la settimana prima (r.prima)
+export function useRecap(atletaId, squadraId, da, a, confronto = false) {
   const [r, setR] = useState(null)
   useEffect(() => {
     if (!atletaId) return
     let attivo = true
-    const storia = addGiorni(da, -365)
+    const dal = confronto ? addGiorni(da, -7) : da
+    const storia = addGiorni(dal, -365)
     Promise.all([
       squadraId
         ? supabase.from('allenamenti_squadra').select('data, righe').eq('squadra_id', squadraId).eq('pubblicato', true).gte('data', da).lte('data', a)
@@ -29,13 +33,18 @@ export function useRecap(atletaId, squadraId, da, a) {
       supabase.from('allenamenti_extra').select('data, metri').eq('atleta_id', atletaId).eq('stato', 'accettato').gte('data', da).lte('data', a),
     ]).then(([p, pr, al, g, pt, ex]) => {
       if (!attivo) return
-      setR(riepilogoPeriodo({
+      const dati = {
         piani: p.data || [], presenze: pr.data || [], allenamenti: al.data || [],
-        gare: (g.data || []).filter((x) => x.tempo), punti: pt.data || [], extra: ex.data || [], da, a,
-      }))
+        gare: (g.data || []).filter((x) => x.tempo), punti: pt.data || [], extra: ex.data || [],
+      }
+      setR({
+        ...riepilogoPeriodo({ ...dati, da, a }), da, a,
+        risultatiGare: dati.gare.filter((x) => x.data_gara >= da).sort((x, y) => x.data_gara.localeCompare(y.data_gara)),
+        prima: confronto ? riepilogoPeriodo({ ...dati, da: dal, a: fineConfronto(a, dataLocale()) }) : null,
+      })
     })
     return () => { attivo = false }
-  }, [atletaId, squadraId, da, a])
+  }, [atletaId, squadraId, da, a, confronto])
   return r
 }
 
@@ -49,21 +58,22 @@ function Numero({ valore, etichetta }) {
 }
 
 // La settimana raccontata: numeri grandi, i 7 giorni, i record. compatta: versione per la schermata Oggi.
-export function CardSettimana({ recap, nome, compatta = false, onChiudi }) {
+export function CardSettimana({ recap, nome, compatta = false, onChiudi, titolo = 'Com\'è andata la settimana' }) {
   const { vede } = useRegole()
   if (!recap) return <div className="bg-white rounded-3xl p-5 mb-3 text-slate-500">Carico la settimana…</div>
   const r = recap
-  const chi = nome ? `${nome} è venut${nome.endsWith('a') ? 'a' : 'o'}` : 'Sei venuto'
-  const frase = r.allenamentiProgramma === 0
-    ? 'Questa settimana non c\'erano allenamenti in programma.'
-    : r.presenti === r.allenamentiProgramma
-      ? `${chi} a tutti gli allenamenti: settimana perfetta! 🏅`
-      : `${chi} a ${r.presenti} allenament${r.presenti === 1 ? 'o' : 'i'} su ${r.allenamentiProgramma}.`
+  const chi = nome ? `${nome} ha fatto` : 'Hai fatto'
+  const quasiFinita = addGiorni(r.a, -1) <= dataLocale() // da sabato in poi si può dire "settimana perfetta"
+  const frase = r.segnati === 0
+    ? (r.allenamentiProgramma ? 'Il coach non ha ancora segnato le presenze.' : 'Questa settimana non c\'erano allenamenti in programma.')
+    : r.presenti === r.segnati && r.segnati >= 3 && quasiFinita
+      ? `${chi} tutti gli allenamenti (${r.presenti} su ${r.segnati}): settimana perfetta! 🏅`
+      : `${chi} ${r.presenti} allenament${r.presenti === 1 ? 'o' : 'i'} su ${r.segnati}.`
 
   return (
     <section className="bg-white rounded-3xl p-5 mb-3" aria-label="Com'è andata la settimana">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">Com'è andata la settimana</p>
+        <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">{titolo}</p>
         {onChiudi && (
           <button type="button" onClick={onChiudi} aria-label="Chiudi il riepilogo" className="cliccabile w-11 h-11 -mt-3 -mr-3 rounded-full text-slate-500 hover:bg-bordo flex items-center justify-center">
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -72,9 +82,15 @@ export function CardSettimana({ recap, nome, compatta = false, onChiudi }) {
       </div>
       <p className="font-display text-[40px] font-extrabold leading-none mt-2">
         {km(r.metriFatti)}<span className="text-lg"> km</span>
-        <span className="font-sans text-sm font-semibold text-slate-500 tracking-normal"> su {km(r.metriProgramma)} in programma</span>
+        {r.metriProgramma > 0 && <span className="font-sans text-sm font-semibold text-slate-500 tracking-normal"> su {km(r.metriProgramma)} in programma</span>}
       </p>
       <p className="text-[15px] text-slate-600 mt-2">{frase}</p>
+      {r.presentiSenzaKm > 0 && (
+        <p className="text-[13px] text-slate-500 mt-1">
+          {r.presentiSenzaKm === 1 ? 'Un allenamento non è scritto' : `${r.presentiSenzaKm} allenamenti non sono scritti`} nell'app: quei chilometri qui mancano.
+        </p>
+      )}
+      {r.prima && <Confronto ora={r} prima={r.prima} inCorso={r.a >= dataLocale()} />}
 
       <div className="grid grid-cols-7 gap-1 mt-4" aria-label="I giorni della settimana">
         {r.giorni.map((g) => (
@@ -113,47 +129,68 @@ export function CardSettimana({ recap, nome, compatta = false, onChiudi }) {
           </ul>
         </div>
       )}
+      {!compatta && r.risultatiGare?.length > 0 && (
+        <div className="mt-5">
+          <p className="text-sm font-bold text-abisso mb-1 flex items-center gap-2">
+            <Icona nome="coppa" className="w-5 h-5 text-blue-600" />
+            Le gare della settimana
+          </p>
+          <ul>
+            {r.risultatiGare.map((x) => (
+              <li key={x.id} className="flex items-baseline justify-between gap-4 py-2.5 border-t border-linea first:border-t-0">
+                <span className="text-sm font-semibold text-abisso truncate">
+                  {x.distanza} {String(x.stile || '').toLowerCase()} <span className="font-medium text-slate-500">{x.nome_gara}</span>
+                </span>
+                <b className="text-[15px] text-abisso tabular-nums">{x.tempo}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {!compatta && r.piuDuro && (
         <p className="text-sm text-slate-600 mt-3">
           L'allenamento più duro: <b className="text-abisso">{new Date(r.piuDuro.data + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long' })}</b>, difficoltà {formattaVoto(r.piuDuro.voto)}/10.
         </p>
       )}
       {compatta && vede('riepilogo') && (
-        <Link to="/riepilogo" className="cliccabile flex items-center justify-center min-h-[48px] font-bold text-blue-600 bg-schiuma rounded-2xl mt-4">Vedi tutto il riepilogo</Link>
+        <Link to={`/riepilogo?settimana=${r.da}`} className="cliccabile flex items-center justify-center min-h-[48px] font-bold text-blue-600 bg-schiuma rounded-2xl mt-4">Vedi tutto il riepilogo</Link>
       )}
     </section>
   )
 }
 
 const CHIAVE_CHIUSO = 'swimline4:recapChiuso:'
-const weekend = (g) => [0, 6].includes(new Date(g + 'T12:00:00').getDay())
 
-// Schermata Oggi: sabato e domenica la card della settimana (si aggiunge a gara o allenamento, si chiude con la X)
-// e, per ogni giorno passato o di oggi, il riassunto del giorno
-export function RecapOggi({ atletaId, squadraId, giorno, nome, soloGare = false }) {
-  const oggi = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-  const d = new Date(giorno + 'T12:00:00')
-  const lunedi = addGiorni(giorno, -((d.getDay() + 6) % 7))
-  const [chiuso, setChiuso] = useState(() => {
-    try { return localStorage.getItem(CHIAVE_CHIUSO + lunedi) === '1' } catch { return false }
-  })
-  useEffect(() => {
-    try { setChiuso(localStorage.getItem(CHIAVE_CHIUSO + lunedi) === '1') } catch { setChiuso(false) }
-  }, [lunedi])
-  const passato = giorno <= oggi
-  const mostraSettimana = !soloGare && passato && weekend(giorno) && !chiuso
-  const settimana = useRecap(mostraSettimana ? atletaId : null, squadraId, lunedi, addGiorni(lunedi, 6))
-  const delGiorno = useRecap(passato ? atletaId : null, squadraId, giorno, giorno)
-
+// La card della settimana si chiude con la X e resta chiusa su quel telefono fino alla settimana dopo
+export function useCardSettimana(giorno) {
+  const lunedi = settimanaDaRaccontare(giorno, dataLocale())
+  const leggi = (l) => { try { return !!l && localStorage.getItem(CHIAVE_CHIUSO + l) === '1' } catch { return false } }
+  const [chiusa, setChiusa] = useState(null) // il lunedì chiuso adesso
   function chiudi() {
-    setChiuso(true)
+    setChiusa(lunedi)
     try { localStorage.setItem(CHIAVE_CHIUSO + lunedi, '1') } catch { /* non disponibile */ }
   }
+  return {
+    lunedi: lunedi && chiusa !== lunedi && !leggi(lunedi) ? lunedi : null,
+    titolo: lunedi && giorno > addGiorni(lunedi, 6) ? 'Com\'è andata la settimana scorsa' : 'Com\'è andata la settimana',
+    chiudi,
+  }
+}
+
+// Schermata Oggi: sabato, domenica e lunedì la card della settimana (il lunedì quella appena finita)
+// e, per ogni giorno passato o di oggi, il riassunto del giorno
+export function RecapOggi({ atletaId, squadraId, giorno, nome, soloGare = false }) {
+  const oggi = dataLocale()
+  const { lunedi, titolo, chiudi } = useCardSettimana(giorno)
+  const passato = giorno <= oggi
+  const mostraSettimana = !soloGare && !!lunedi
+  const settimana = useRecap(mostraSettimana ? atletaId : null, squadraId, lunedi, lunedi && addGiorni(lunedi, 6), true)
+  const delGiorno = useRecap(passato ? atletaId : null, squadraId, giorno, giorno)
 
   return (
     <>
       {passato && <CardGiorno recap={delGiorno} oggi={giorno === oggi} soloGare={soloGare} />}
-      {mostraSettimana && <CardSettimana recap={settimana} nome={nome} compatta onChiudi={chiudi} />}
+      {mostraSettimana && <CardSettimana recap={settimana} nome={nome} compatta onChiudi={chiudi} titolo={titolo} />}
     </>
   )
 }

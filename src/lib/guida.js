@@ -49,7 +49,7 @@ export const GUIDA = [
       ['Inizia in vasca', 'Modalità piscina: un lavoro alla volta a caratteri grandi. "Fatto" quando finisci; alla fine "Registra i tempi" o "Torna a Oggi".'],
       ['Scrivi i tempi', 'Nel riquadro blu: apre i lavori del coach con le caselle per i tuoi tempi. Se il coach non ha pubblicato niente, non ci sono tempi da scrivere.'],
       ['Il programma', 'Tutti i lavori del giorno, in ordine.'],
-      ['Com\'è andata oggi', 'Riassunto del giorno: km, tempi, record, punti. Sabato e domenica c\'è anche la card della settimana (la X la chiude).'],
+      ['Com\'è andata oggi', 'Riassunto del giorno: km, tempi, record, punti. Sabato, domenica e lunedì c\'è anche la card della settimana, il lunedì quella appena finita (la X la chiude).'],
       ['Barra in basso', 'Oggi, I miei tempi (progressi, record, previsioni, storico, punti), Gare, Altro e Profilo.'],
       ['Ho nuotato da solo (fuori piano)', 'Hai nuotato fuori dal piano del coach (negli ultimi 30 giorni)? Scrivi metri e cosa hai fatto e premi "Manda al coach": se lo accetta, conta nei tuoi km.'],
     ],
@@ -119,11 +119,12 @@ export const GUIDA = [
   {
     id: 'riepilogo', titolo: 'Riepilogo della settimana', pagine: ['/riepilogo'], per: ['atleta', 'genitore', 'admin'],
     passi: [
-      ['‹ e ›', 'Settimana prima e settimana dopo.'],
-      ['Com\'è andata la settimana', 'Km nuotati su quelli in programma e a quanti allenamenti sei venuto.'],
+      ['Settimana · Stagione', 'Stagione riassume tutto da settembre: presenze mese per mese, km, gare e i tuoi miglioramenti. Il genitore vede solo la settimana.'],
+      ['‹ e ›', 'Settimana (o stagione) prima e dopo.'],
+      ['Com\'è andata la settimana', 'Km nuotati, quanti allenamenti hai fatto su quelli segnati dal coach e il confronto con la settimana prima. Se un allenamento non è scritto nell\'app, i suoi km mancano e te lo dice.'],
       ['I sette cerchi', 'Verde = presente, rosso chiaro = assente, azzurro = allenamento in programma; "gara" se c\'era una gara.'],
       ['Nuovi record · lavori con tempi · punti', 'I numeri della settimana.'],
-      ['I record della settimana', 'Ogni record con il tempo e di quanto è migliorato (in verde).'],
+      ['I record e le gare della settimana', 'Ogni record con il tempo e di quanto è migliorato (in verde), e i tempi delle gare.'],
       ['Presenze · ultime 4 settimane', 'La percentuale di allenamenti fatti.'],
       ['Genitore', 'Vedi solo le presenze del figlio scelto (i sette cerchi e la percentuale); chilometri, record e lavori sono per atleta e coach. Con più figli tocca il nome in alto.'],
     ],
@@ -131,9 +132,13 @@ export const GUIDA = [
   {
     id: 'riepilogo-coach', titolo: 'La settimana (coach)', pagine: ['/riepilogo'], per: ['coach'],
     passi: [
-      ['Chilometri di questa settimana', 'Il totale della squadra.'],
-      ['Questa settimana', 'Tabella delle presenze da lunedì a venerdì: tocca una casella per cambiarla (P presente · A assente · G giustificato). Con le frecce ‹ › vedi e correggi le settimane passate.'],
-      ['Lavori svolti', 'Gli allenamenti degli ultimi 14 giorni con lo stato (Bozza, Solo coach, Pubblicato): tocca per aprirlo.'],
+      ['‹ e ›', 'Sfogli le settimane passate: cambia tutta la pagina.'],
+      ['Com\'è andata la settimana', 'Presenze della squadra, km a testa, record e gare, con il confronto con la settimana prima. Ti dice anche chi non si è mai visto. Da sabato a lunedì la trovi anche in Oggi.'],
+      ['Manda il riassunto alla squadra', 'Un messaggio pronto con i numeri e i record, da mandare per esempio su WhatsApp. Non dice chi è mancato.'],
+      ['Presenze', 'Tocca una casella per cambiarla (P presente · A assente · G giustificato): il riassunto si aggiorna.'],
+      ['Atleta per atleta', 'Presenze, km e record di ognuno. Tocca un nome per vedere tutte le sue presenze.'],
+      ['Allenamenti della settimana', 'Quelli scritti nell\'app con lo stato (Bozza, Solo coach, Pubblicato): tocca per aprirlo.'],
+      ['Stagione', 'Tutto da settembre: presenze mese per mese, km, gare, miglioramenti. "Manda il riepilogo" e "Scarica la tabella per Excel" servono per il presidente.'],
     ],
   },
 
@@ -142,7 +147,7 @@ export const GUIDA = [
     id: 'altro-coach', titolo: 'Altro (coach)', pagine: ['/funzioni'], per: ['coach'],
     intro: 'Tutto quello che non usi ogni giorno. Sotto ogni voce c\'è scritto a cosa serve.',
     passi: [
-      ['La squadra', 'La settimana (km e presenze), Gare (in programma, iscritti, risultati), Calendario del mese.'],
+      ['La squadra', 'La settimana e la stagione (km e presenze), Gare (in programma, iscritti, risultati), Calendario del mese.'],
       ['Come migliorano gli atleti', 'Progressi (grafico dei tempi), Previsioni (tempi a fine stagione), Record della squadra, Punti e premi.'],
       ['Impostazioni', 'Persone della squadra; Tipi di lavoro: le sigle (A1, A2, B1…) che compaiono quando scrivi l\'allenamento e quanto stanca ognuna, per calcolare la difficoltà.'],
     ],
@@ -151,7 +156,7 @@ export const GUIDA = [
     id: 'altro-atleta', titolo: 'Altro', pagine: ['/funzioni'], per: ['atleta'],
     intro: 'Quello che non usi ogni giorno. Sotto ogni voce c\'è scritto a cosa serve.',
     passi: [
-      ['La squadra', 'La settimana (km fatti e presenze), Calendario del mese, Compagni e le loro gare, Punti e premi.'],
+      ['La squadra', 'La settimana e la stagione (km fatti e presenze), Calendario del mese, Compagni e le loro gare, Punti e premi.'],
       ['Scrivi i tempi', 'Gli stessi tempi del pulsante nel riquadro blu di Oggi, più i lavori fuori programma.'],
       ['Come si usa l\'app?', 'In fondo: apre la guida completa.'],
     ],
