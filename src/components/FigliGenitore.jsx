@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useFigli } from '../lib/famiglia'
 import { Sezione } from './Impostazione'
+import { ConsensoFiglio } from './Benessere'
 
 const STATO = {
   approvato: ['Collegato', 'bg-emerald-50 text-emerald-700'],
@@ -52,12 +53,15 @@ export default function FigliGenitore() {
     <Sezione titolo="I miei figli" nota="Scegli i tuoi figli dall'elenco della squadra: ognuno deve approvare dal suo telefono.">
       {figli.length === 0 && !aperto && <p className="py-4 text-sm text-slate-500">Non sei ancora collegato a nessun atleta.</p>}
       {figli.map((f) => (
-        <div key={f.id} className="py-3 flex items-center justify-between gap-3">
+        <div key={f.id} className="py-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[15px] font-semibold text-abisso truncate">{f.nome} {f.cognome}</p>
             <span className={`inline-block text-xs font-bold rounded-full px-2 py-0.5 mt-1 ${STATO[f.stato][1]}`}>{STATO[f.stato][0]}</span>
           </div>
           {f.stato !== 'rifiutato' && <button onClick={() => scollega(f)} className="cliccabile min-h-[44px] px-2 -mr-2 rounded-campo text-xs font-semibold text-slate-500 hover:text-abisso shrink-0">{f.stato === 'in_attesa' ? 'Ritira' : 'Scollega'}</button>}
+        </div>
+        {f.stato === 'approvato' && <ConsensoFiglio atletaId={f.atleta_id} nome={f.nome} />}
         </div>
       ))}
       {aperto ? (

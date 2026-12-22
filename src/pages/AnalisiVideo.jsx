@@ -15,7 +15,7 @@ import { applicaProposte, leggiFileTracciamento, proposteDa } from '../lib/anali
 import { calibra, LARGHEZZA_CORSIA } from '../lib/analisiVideo/calibrazione'
 import { eventiVuoti, haEventi, riferimenti, schedaAl, segna, velocitaMassima } from '../lib/analisiVideo/vasche'
 import { disegnaCorsia, disegnaRiepilogo, disegnaRiquadriAnalisi, disegnaRiquadriVasche, riassuntoDa } from '../lib/analisiVideo/disegnoVasche'
-import { subacqueaAl, subacqueaDa } from '../lib/analisiVideo/subacquea'
+import { serieConPelle, subacqueaAl, subacqueaDa } from '../lib/analisiVideo/subacquea'
 import { ritmoAl, ritmoDa } from '../lib/analisiVideo/bracciate'
 import { guidaDa, inizioInAcqua } from '../lib/analisiVideo/sam/inseguitore'
 
@@ -106,7 +106,7 @@ export function Lettore({ url, nome, onChiudi, stile, vasca }) {
 
   const stato = useRef({})
   // subacquea automatica: dal primo tratto sott'acqua dell'analisi
-  const subacquea = useMemo(() => (analisi?.finito ? subacqueaDa(analisi.serie) : null), [analisi])
+  const subacquea = useMemo(() => (analisi?.finito ? subacqueaDa(serieConPelle(analisi.serie, analisi.traccia)) : null), [analisi])
   // ritmo delle bracciate: solo dove il segnale è netto e fuori dalla subacquea (lì il movimento è un'altra cosa)
   const ritmo = useMemo(() => {
     if (!analisi?.finito || !analisi.ritmo || !analisi.traccia) return null
@@ -240,9 +240,12 @@ export function Lettore({ url, nome, onChiudi, stile, vasca }) {
     let id = null
     let fermo = false
     const usaRvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype
+    // il disegno va a ogni fotogramma, ma tempo e barra solo 8 volte al secondo: rifare ogni volta tutta la
+    // pagina (800 righe di schermata) faceva scattare la riproduzione su telefoni e iPad
+    let tMostrato = -1
     const passo = () => {
       if (fermo) return
-      setTempo(v.currentTime)
+      if (Math.abs(v.currentTime - tMostrato) >= 0.12) { tMostrato = v.currentTime; setTempo(v.currentTime) }
       disegna()
       id = usaRvfc ? v.requestVideoFrameCallback(passo) : requestAnimationFrame(passo)
     }
@@ -646,8 +649,8 @@ export function Lettore({ url, nome, onChiudi, stile, vasca }) {
           onLoadedData={disegna}
           onSeeked={disegna}
           onPlay={() => setInPausa(false)}
-          onPause={() => setInPausa(true)}
-          onEnded={() => setInPausa(true)}
+          onPause={() => { setInPausa(true); setTempo(videoRef.current?.currentTime ?? 0) }}
+          onEnded={() => { setInPausa(true); setTempo(videoRef.current?.currentTime ?? 0) }}
           onError={(e) => setErrore(messaggioErrore(e.currentTarget.error?.code))}
           onClick={modo === 'guarda' || modo === 'segna' ? playPausa : undefined} />
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true" />

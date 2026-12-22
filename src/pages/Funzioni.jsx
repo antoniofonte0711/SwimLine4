@@ -33,9 +33,10 @@ const GRUPPI = [
 // ogni voce con una riga che dice a cosa serve (chi non conosce l'app capisce senza aprire la guida)
 const GRUPPI_COACH = [
   ['La squadra', [
-    ['/riepilogo', 'onde', 'La settimana', 'Km, presenze e allenamenti degli ultimi giorni'],
+    ['/riepilogo', 'onde', 'La settimana e la stagione', 'Presenze, km, record e chi non si vede'],
     ['/gare', 'coppa', 'Gare', 'Gare in programma, iscritti e risultati'],
     ['/calendario', 'calendario', 'Calendario', 'Il mese intero: allenamenti, gare e presenze'],
+    ['/cronometro', 'cronometro', 'Cronometro per corsia', 'Un tocco quando arrivano: i tempi vanno nel lavoro del giorno'],
     ['/risultati?squadra=1', 'cronometro', 'Risultati degli allenamenti', 'Tutti i tempi della squadra, lavoro per lavoro'],
   ]],
   ['Come migliorano gli atleti', [
@@ -53,7 +54,7 @@ const GRUPPI_COACH = [
 // Atleta: Oggi, I miei tempi e Gare sono nella barra in basso; qui il resto, con la riga che dice a cosa serve
 const GRUPPI_ATLETA = [
   ['La squadra', [
-    ['/riepilogo', 'onde', 'La settimana', 'Km fatti e presenze, settimana per settimana'],
+    ['/riepilogo', 'onde', 'La settimana e la stagione', 'Km fatti, presenze e miglioramenti'],
     ['/calendario', 'calendario', 'Calendario', 'Il mese: allenamenti, gare e presenze'],
     ['/squadra', 'gruppo', 'Compagni', 'La tua squadra e le loro gare'],
     ['/punti', 'stella', 'Punti e premi', 'Come si guadagnano e i premi da aprire'],
