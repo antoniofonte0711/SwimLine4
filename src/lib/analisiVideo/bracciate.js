@@ -8,6 +8,7 @@ const LX = 64, LY = 26 // risoluzione del ritaglio confrontato
 const FRAZ_L = 0.234, FRAZ_A = 0.167 // ritaglio: quota di larghezza e altezza del fotogramma
 const FINESTRA_S = 5
 const PASSO_S = 1
+const CAMPIONI_MIN = 12 // al secondo (con la lettura a salti si scende a 15)
 const FREQ_MIN = 0.4, FREQ_MAX = 2.5, FREQ_PASSO = 0.025 // cicli al secondo
 const ACCORDO = 4 // cicli/min di scarto ammesso tra due finestre vicine
 const CICLO_MIN = 0.55, CICLO_MAX = 1.6 // fuori di qui non è un ritmo di nuotata
@@ -52,7 +53,7 @@ export function ritmoDa(serie) {
     const idx = []
     for (let i = 0; i < t.length; i++) if (t[i] >= a && t[i] < b) idx.push(i)
     // troppi buchi (nuotatore perso o non analizzato): niente
-    if (idx.length < FINESTRA_S * 30 * 0.8) continue
+    if (idx.length < FINESTRA_S * CAMPIONI_MIN) continue // bastano 12 al secondo: il ritmo è lento
     let buco = t[idx[0]] - a > 0.3 || b - t[idx[idx.length - 1]] > 0.3
     for (let k = 1; k < idx.length; k++) if (t[idx[k]] - t[idx[k - 1]] > 0.3) { buco = true; break }
     if (buco) continue

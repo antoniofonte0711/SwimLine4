@@ -12,8 +12,25 @@ const una = (el, ev) => new Promise((ok, ko) => {
   el.addEventListener('error', errore)
 })
 
+// salto al tempo t: se il browser non avvisa (succede su telefoni e iPad) si va avanti lo stesso dopo qualche secondo
+function salta(v, t, attesa = 4000) {
+  return new Promise((ok, ko) => {
+    let guardia = null
+    const via = () => { clearTimeout(guardia); v.removeEventListener('seeked', si); v.removeEventListener('error', no) }
+    const si = () => { via(); ok() }
+    const no = () => { via(); ko(new Error('video')) }
+    v.addEventListener('seeked', si)
+    v.addEventListener('error', no)
+    guardia = setTimeout(si, attesa)
+    v.currentTime = t
+  })
+}
+
 export const LARGHEZZA_ANALISI = 960
 const BUCO = 0.09 // s: più di ~2 fotogrammi a 30 fps senza niente in mezzo
+const ATTESA_FOTOGRAMMA = 2500 // ms senza fotogrammi prima di riprovare
+const RIPROVE = 3
+const SALTO_LENTO = 120 // ms per salto oltre i quali si dimezzano i salti
 
 // impronta veloce di un fotogramma (pixel sparsi): uguale = stesso fotogramma
 export function firma(img) {
@@ -64,8 +81,7 @@ export async function unFotogramma(url, t, larghezzaMax = LARGHEZZA_ANALISI) {
   const v = await apri(url)
   try {
     const { w, h, ctx, fattore } = preparaTela(v, larghezzaMax)
-    v.currentTime = Math.min(Math.max(0, t), v.duration - 0.001)
-    await una(v, 'seeked')
+    await salta(v, Math.min(Math.max(0, t), v.duration - 0.001))
     ctx.drawImage(v, 0, 0, w, h)
     return { img: { w, h, data: ctx.getImageData(0, 0, w, h).data }, fattore }
   } finally {
@@ -79,8 +95,7 @@ export async function scorriFotogrammi(url, { da, a, larghezzaMax = LARGHEZZA_AN
   try {
     const { w, h, ctx, fattore } = preparaTela(v, larghezzaMax)
     const fine = Math.min(a ?? v.duration, v.duration)
-    v.currentTime = Math.max(0, da)
-    await una(v, 'seeked')
+    await salta(v, Math.max(0, da))
     const leggi = () => { ctx.drawImage(v, 0, 0, w, h); return { w, h, data: ctx.getImageData(0, 0, w, h).data } }
 
     // il primo fotogramma è quello già mostrato dopo il salto
@@ -102,11 +117,22 @@ export async function scorriFotogrammi(url, { da, a, larghezzaMax = LARGHEZZA_AN
         let finito = false
         let guardia = null
         // se i fotogrammi non arrivano (scheda in secondo piano, browser che non disegna) si passa ai salti
-        const arma = () => { clearTimeout(guardia); guardia = setTimeout(() => { if (!finito) { finito = true; v.pause(); ok('bloccato') } }, 1500) }
+        // Un telefono lento può metterci più di un secondo a ripartire: prima di rinunciare (i salti sono
+        // molto più lenti) si riprova a far ripartire la riproduzione qualche volta.
+        let riprove = 0
+        const arma = () => {
+          clearTimeout(guardia)
+          guardia = setTimeout(() => {
+            if (finito) return
+            if (riprove++ < RIPROVE) { arma(); v.play().catch(() => {}); return }
+            finito = true; v.pause(); ok('bloccato')
+          }, ATTESA_FOTOGRAMMA)
+        }
         const termina = (motivo = true) => { if (!finito) { finito = true; clearTimeout(guardia); ok(motivo) } }
         const passo = async (_, meta) => {
           if (finito) return
           clearTimeout(guardia)
+          riprove = 0
           v.pause()
           const t = meta.mediaTime
           if (t > fine + 1e-3 || annullato()) { termina(); return }
@@ -116,8 +142,7 @@ export async function scorriFotogrammi(url, { da, a, larghezzaMax = LARGHEZZA_AN
           const perso = Number.isFinite(intervallo) && t > ultimo + intervallo * 1.5
           if (perso && marcia < VELOCITA.length - 1) {
             v.playbackRate = VELOCITA[++marcia]
-            v.currentTime = ultimo + 0.001
-            await una(v, 'seeked')
+            await salta(v, ultimo + 0.001)
             arma()
             v.requestVideoFrameCallback(passo)
             v.play().catch(() => termina('bloccato'))
@@ -125,8 +150,7 @@ export async function scorriFotogrammi(url, { da, a, larghezzaMax = LARGHEZZA_AN
           }
           if (t > ultimo + BUCO && (tentativi.get(ultimo) || 0) < 3) {
             tentativi.set(ultimo, (tentativi.get(ultimo) || 0) + 1)
-            v.currentTime = ultimo + 0.001
-            await una(v, 'seeked')
+            await salta(v, ultimo + 0.001)
             arma()
             v.requestVideoFrameCallback(passo)
             v.play().catch(() => termina('bloccato'))
@@ -152,17 +176,21 @@ export async function scorriFotogrammi(url, { da, a, larghezzaMax = LARGHEZZA_AN
       })
     } else fermato = 'bloccato'
     if (fermato === 'bloccato' && !annullato()) {
-      // salti di 1/60 di secondo da dove si era arrivati. Il browser non dice il tempo vero del fotogramma
-      // mostrato: si tiene solo quando l'immagine cambia e gli si dà il tempo a metà tra i due salti
-      // (errore massimo 1/120 s). Precisione più bassa: lo si segnala a chi chiama.
+      // Salti da dove si era arrivati. Il browser non dice il tempo vero del fotogramma mostrato: si tiene solo
+      // quando l'immagine cambia e gli si dà il tempo a metà tra i due salti. Precisione più bassa: lo si
+      // segnala a chi chiama. 30 salti per secondo di video; se ogni salto è lento (telefono) si scende a 15,
+      // altrimenti un video di 40 s resta fermo a "Misuro i metri" per un tempo lunghissimo.
       onSalti?.()
       v.pause()
-      const passo = 1 / 60
+      let passo = 1 / 30
       let firmaPrec = null
+      let spesi = 0, salti = 0
       for (let t = ultimo + passo; t <= fine + 1e-6; t += passo) {
         if (annullato()) return
-        v.currentTime = t
-        await una(v, 'seeked')
+        const prima = Date.now()
+        await salta(v, t)
+        spesi += Date.now() - prima
+        if (++salti === 20 && spesi / salti > SALTO_LENTO) passo = 1 / 15
         const img = leggi()
         const f = firma(img)
         if (f === firmaPrec) continue
