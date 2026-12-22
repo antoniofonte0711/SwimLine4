@@ -14,8 +14,6 @@ const ESEMPIO = `Riscaldamento
 3 giri di 400-300-200 A2
 200 sciolto`
 
-const PULSANTE = 'cliccabile w-full min-h-[48px] font-display text-base font-extrabold text-blue-600 bg-schiuma border-2 border-dashed border-blue-200 rounded-3xl'
-
 // Che cosa scrivere sul foglio: si legge prima di scattare
 function CosaScrivere() {
   return (
@@ -45,7 +43,8 @@ function ScegliFoto({ onFoto, rifai }) {
 }
 
 // Il coach incolla, detta o fotografa l'allenamento e vede subito i lavori riconosciuti; niente si aggiunge finché non lo dice lui.
-export default function IncollaAllenamento({ onAggiungi }) {
+// A riposo mostra i figli: una funzione che riceve apri('testo' | 'foto') e disegna i pulsanti.
+export default function IncollaAllenamento({ onAggiungi, children }) {
   const [modo, setModo] = useState(null) // null | 'testo' | 'foto'
   const [testo, setTesto] = useState('')
   const [foto, setFoto] = useState(null) // { url, fase, quanto, dubbi, errore }
@@ -96,10 +95,7 @@ export default function IncollaAllenamento({ onAggiungi }) {
   if (!modo) {
     return (
       <div className="mb-3">
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => { setAggiunti(0); setModo('testo') }} className={PULSANTE}>✏️ Incolla o detta</button>
-          <button type="button" onClick={() => { setAggiunti(0); setModo('foto') }} className={PULSANTE}>📷 Foto del foglio</button>
-        </div>
+        {children((m) => { setAggiunti(0); setModo(m) })}
         {aggiunti > 0 && (
           <p role="status" className="mt-2 text-sm font-semibold text-green-700 bg-green-50 rounded-2xl px-3 py-2">
             {aggiunti === 1 ? '1 lavoro aggiunto' : `${aggiunti} lavori aggiunti`} dalla foto. Gli atleti non vedono ancora niente: pubblica con il pulsante in fondo.

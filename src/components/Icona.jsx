@@ -25,6 +25,9 @@ const ICONE = {
   pollice: <><path d="M7.5 10.5v9h-3v-9z" /><path d="M7.5 10.5 11 3.8a2 2 0 0 1 2.5 1.9V9h5a2 2 0 0 1 2 2.3l-1.2 6.8A2 2 0 0 1 17.3 20H7.5" /></>,
   freccia: <path d="M9 6l6 6-6 6" />,
   busta: <><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3.5 7l8.5 6 8.5-6" /></>,
+  piu: <path d="M12 5v14M5 12h14" />,
+  matita: <><path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z" /><path d="M14 6.5l3.5 3.5" /></>,
+  giri: <><path d="M4.5 11V9.5a3 3 0 0 1 3-3H19" /><path d="M16 3.5l3 3-3 3" /><path d="M19.5 13v1.5a3 3 0 0 1-3 3H5" /><path d="M8 20.5l-3-3 3-3" /></>,
   silenzio: <><path d="M6 16.5V11a6 6 0 0 1 9.5-4.9" /><path d="M18 10.5v6l1.5 2h-15" /><path d="M10 20.5a2 2 0 0 0 4 0" /><path d="M3.5 3.5l17 17" /></>,
 }
 
