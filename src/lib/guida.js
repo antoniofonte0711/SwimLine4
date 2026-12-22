@@ -354,8 +354,11 @@ export const GUIDA = [
     ],
   },
   {
-    id: 'cronometro', titolo: 'Cronometro per corsia (coach)', pagine: ['/cronometro'], per: ['coach'],
+    id: 'cronometro', titolo: 'Cronometro (coach)', pagine: ['/cronometro'], per: ['coach'],
     passi: [
+      ['Per atleta', 'Metti gli atleti nell\'ordine di partenza trascinandoli dalle righette, poi "OK, vai al cronometro".'],
+      ['Un tocco parte, uno arriva', 'Tocca l\'atleta quando parte e di nuovo quando arriva. Il tocco dopo fa partire la ripetizione successiva.'],
+      ['Con ripartenze', 'L\'altro modo: atleti in corsia, un VIA e un solo tocco all\'arrivo. Le voci qui sotto spiegano questo.'],
       ['Chi nuota dove', 'Scegli la corsia e tocca i nomi nell\'ordine in cui partono. L\'app se lo ricorda per la volta dopo.'],
       ['Distacco', 'Quanti secondi passano tra un atleta e l\'altro della stessa corsia: il tempo di ognuno parte dalla sua partenza.'],
       ['Ripartenze', 'Le prende dal lavoro. Per una corsia più lenta o più veloce scrivi la sua. Senza ripartenza dai il via a ogni ripetizione.'],
@@ -364,7 +367,7 @@ export const GUIDA = [
       ['+10" recupero · Ferma le ripartenze', 'Sposta le prossime partenze della corsia, oppure le ferma finché non dai un nuovo via.'],
       ['⋯ sull\'atleta', 'Correggi un tempo, aggiungi un arrivo perso, salta una ripetizione o fai uscire l\'atleta dal lavoro.'],
       ['Annulla', 'Toglie l\'ultimo tocco, anche il via dato per sbaglio.'],
-      ['Salvataggio', 'I tempi si salvano da soli quando un atleta finisce il lavoro. Senza rete restano sul telefono: riapri il cronometro quando torna.'],
+      ['Salvataggio', 'I tempi si salvano da soli quando un atleta finisce il lavoro (per atleta: anche quando chiudi il cronometro). Senza rete restano sul telefono: riapri il cronometro quando torna.'],
     ],
   },
   {

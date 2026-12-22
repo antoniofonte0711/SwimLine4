@@ -5,10 +5,11 @@ import AppShell from '../components/AppShell'
 import ConEmoji from '../components/ConEmoji'
 import ImpostaCorsie from '../components/cronometro/ImpostaCorsie'
 import InVasca from '../components/cronometro/InVasca'
+import OrdinePartenza from '../components/cronometro/OrdinePartenza'
 import { SenzaSquadra } from '../components/PianoCard'
 import SelettoreData from '../components/SelettoreData'
 import {
-  aggiornaOrdine, annulla, blocchiDa, conRipartenza, corsiaFinita, esce, ferma, iniziata, inSospeso, inviaTempi, leggiCorsie, leggiSessione,
+  aggiornaOrdine, annulla, blocchiDa, corsiaLibera, toccaLibero, conRipartenza, corsiaFinita, esce, ferma, iniziata, inSospeso, inviaTempi, leggiCorsie, leggiSessione,
   nuovaCorsia, passiDiBlocco, pulisciSessioni, quantiInSospeso, rientra, ritarda, salta, scriviCorsie, scriviSessione, scriviTempo,
   segnaSalvati, sessioneIniziata, titoloBlocco, tocca, via,
 } from '../lib/cronometro'
@@ -23,7 +24,8 @@ const OGNI = 7000 // ogni quanto si guarda se c'è qualcosa da mandare
 const CORSIE_VUOTE = { distacco: 10, corsie: [[], []] }
 const ripDi = (b) => ripartenzeInBreve((b.serie ? b.righe.map((x) => x.riga) : [b.riga]).flatMap(ripartenzeDiRiga))
 
-// Coach: il cronometro delle corsie. Sceglie il lavoro del giorno, mette gli atleti in corsia, dà il via e tocca chi arriva.
+// Coach: il cronometro. Sceglie il lavoro del giorno e poi:
+// libero = mette in ordine gli atleti, un tocco li fa partire e uno li ferma; ripartenze = corsie, VIA e un tocco all'arrivo.
 export default function Cronometro() {
   const [params] = useSearchParams()
   const [giorno, setGiorno] = useState(params.get('data') || dataLocale())
@@ -126,9 +128,17 @@ function Giornata({ squadraId, giorno, onGiorno }) {
   const ordini = Object.fromEntries(corsie.corsie.map((c, i) => [i + 1, c.filter((id) => idPresenti.has(id))]).filter(([, c]) => c.length))
   const rip = datiBlocco.rip || {}
   // le corsie già partite vengono dalla sessione, le altre si preparano da come sono messi gli atleti adesso
+  const libero = corsie.modo !== 'ripartenze'
+  // libero: tutti i presenti, nell'ordine scelto l'ultima volta (i nuovi in fondo), meno quelli tolti
+  const tolti = (corsie.fuori || []).filter((id) => idPresenti.has(id))
+  const inFila = [...new Set([...(corsie.ordine || []), ...presenti.map((a) => a.id)])].filter((id) => idPresenti.has(id) && !tolti.includes(id))
   const inAcqua = {}
-  Object.entries(datiBlocco.corsie || {}).forEach(([n, c]) => { if (iniziata(c)) inAcqua[n] = c })
-  if (b) Object.entries(ordini).forEach(([n, ordine]) => { inAcqua[n] ||= nuovaCorsia(conRipartenza(passiDiBlocco(b), rip[n]), ordine, corsie.distacco) })
+  if (libero) {
+    if (b && inFila.length) inAcqua.libero = corsiaLibera(passiDiBlocco(b), inFila, datiBlocco.corsie?.libero)
+  } else {
+    Object.entries(datiBlocco.corsie || {}).forEach(([n, c]) => { if (!c.libero && iniziata(c)) inAcqua[n] = c })
+    if (b) Object.entries(ordini).forEach(([n, ordine]) => { inAcqua[n] ||= nuovaCorsia(conRipartenza(passiDiBlocco(b), rip[n]), ordine, corsie.distacco) })
+  }
 
   function cambiaCorsie(dati) {
     setCorsie(dati)
@@ -138,7 +148,7 @@ function Giornata({ squadraId, giorno, onGiorno }) {
     aggiorna((s) => {
       const d = s.blocchi[blocco]
       if (!d) return s
-      const nuove = Object.fromEntries(Object.entries(d.corsie).map(([n, c]) => [n, iniziata(c) && !corsiaFinita(c)
+      const nuove = Object.fromEntries(Object.entries(d.corsie).map(([n, c]) => [n, !c.libero && iniziata(c) && !corsiaFinita(c)
         ? aggiornaOrdine(c, (dati.corsie[n - 1] || []).filter((id) => idPresenti.has(id)), ora) : c]))
       return { ...s, blocchi: { ...s.blocchi, [blocco]: { ...d, corsie: nuove } } }
     })
@@ -152,7 +162,7 @@ function Giornata({ squadraId, giorno, onGiorno }) {
     const dopo = {}
     numeri.forEach((n) => {
       const c = s.blocchi[blocco]?.corsie?.[n]
-      const partenza = c && iniziata(c) ? c : inAcqua[n]
+      const partenza = c && iniziata(c) ? (c.libero ? inAcqua[n] : c) : inAcqua[n]
       const nuova = f(partenza)
       if (nuova !== partenza) { prima[n] = c || null; dopo[n] = nuova }
     })
@@ -192,8 +202,8 @@ function Giornata({ squadraId, giorno, onGiorno }) {
   const testoInvio = invio.inCorso ? 'Salvo i tempi…'
     : !copiaOk ? 'Il telefono non riesce a tenere una copia dei tempi: non chiudere la pagina prima di aver salvato.'
       : invio.errore && quanti ? (invio.rete ? 'Senza rete: i tempi restano sul telefono e partono appena torna.' : `Non sono riuscito a salvare: ${invio.errore}`)
-        : quanti ? 'I tempi si salvano da soli quando un atleta finisce il lavoro.'
-          : qualcunoSalvato ? 'Tutti i tempi presi sono salvati.' : 'Dai il via, poi tocca ogni atleta quando arriva.'
+        : quanti ? (libero ? 'I tempi si salvano quando chiudi il cronometro, o quando un atleta finisce.' : 'I tempi si salvano da soli quando un atleta finisce il lavoro.')
+          : qualcunoSalvato ? 'Tutti i tempi presi sono salvati.' : corsie.modo === 'ripartenze' ? 'Dai il via, poi tocca ogni atleta quando arriva.' : 'Tocca un atleta per farlo partire, ritoccalo quando arriva.'
   const erroreInvio = !copiaOk || (!!invio.errore && quanti > 0)
 
   return (
@@ -227,8 +237,19 @@ function Giornata({ squadraId, giorno, onGiorno }) {
 
       {b && (
         <>
-          <ImpostaCorsie dati={corsie} atleti={presenti} onCambia={cambiaCorsie} />
-          {Object.keys(ordini).length > 0 && (
+          <div className="grid grid-cols-2 gap-2 mb-3" role="group" aria-label="Tipo di cronometro">
+            {[['libero', 'Per atleta', 'Un tocco parte, uno arriva'], ['ripartenze', 'Con ripartenze', 'Corsie, VIA e arrivi']].map(([k, nome, sotto]) => (
+              <button key={k} type="button" aria-pressed={libero === (k === 'libero')} onClick={() => cambiaCorsie({ ...corsie, modo: k })}
+                className={`cliccabile min-h-[60px] rounded-2xl px-3 py-2 text-left ${libero === (k === 'libero') ? 'bg-blue-600 text-white' : 'bg-white text-abisso shadow-card'}`}>
+                <span className="block font-bold text-[15px]">{nome}</span>
+                <span className="block text-xs">{sotto}</span>
+              </button>
+            ))}
+          </div>
+          {libero
+            ? <OrdinePartenza ordine={inFila} fuori={tolti} atleti={presenti} onCambia={(x) => cambiaCorsie({ ...corsie, ...x })} />
+            : <ImpostaCorsie dati={corsie} atleti={presenti} onCambia={cambiaCorsie} />}
+          {!libero && Object.keys(ordini).length > 0 && (
             <section className="bg-white rounded-3xl p-4 mb-3 shadow-card" aria-label="Ripartenze">
               <h2 className="font-display text-lg font-extrabold">Ripartenze</h2>
               <p className="text-sm text-slate-500 mb-3">
@@ -245,9 +266,9 @@ function Giornata({ squadraId, giorno, onGiorno }) {
           )}
           <button type="button" onClick={() => setAperto(true)} disabled={!Object.keys(inAcqua).length}
             className="cliccabile w-full min-h-[60px] mb-2 rounded-2xl bg-blue-600 text-white font-display text-xl font-extrabold disabled:opacity-50">
-            {Object.values(inAcqua).some((c) => iniziata(c) && !corsiaFinita(c)) ? 'Torna al cronometro' : 'Apri il cronometro'}
+            {Object.values(inAcqua).some((c) => iniziata(c) && !corsiaFinita(c)) ? 'Torna al cronometro' : libero ? 'OK, vai al cronometro' : 'Apri il cronometro'}
           </button>
-          {!Object.keys(inAcqua).length && <p className="text-sm text-slate-500 text-center">Prima metti almeno un atleta in una corsia.</p>}
+          {!Object.keys(inAcqua).length && <p className="text-sm text-slate-500 text-center">{libero ? 'Non c\'è nessun atleta da cronometrare.' : 'Prima metti almeno un atleta in una corsia.'}</p>}
           {sessioneIniziata(sess) && <p role="status" className={`text-sm font-semibold text-center py-2 ${erroreInvio ? 'text-red-600' : 'text-slate-600'}`}>{testoInvio}</p>}
           {quanti > 0 && <button type="button" onClick={() => salva(false)} disabled={invio.inCorso} className="cliccabile w-full min-h-[48px] rounded-2xl bg-schiuma text-blue-600 font-bold">Salva adesso</button>}
           {sessioneIniziata(sess) && <Link to={`/risultati?data=${giorno}&squadra=1`} className="cliccabile flex items-center justify-center min-h-[48px] text-sm font-bold text-blue-600">Vedi i tempi della squadra</Link>}
@@ -261,13 +282,14 @@ function Giornata({ squadraId, giorno, onGiorno }) {
           stileDi={(n, id) => inAcqua[n]?.atleti[id]?.stile || datiBlocco.stile || 'Stile libero'}
           onStileDi={(n, id, s) => conCorsie([n], (c) => ({ ...c, atleti: { ...c.atleti, [id]: { ...c.atleti[id], stile: s } } }), false)}
           onVia={(numeri) => { const ora = Date.now(); conCorsie(numeri, (c) => via(c, ora)) }}
-          onTocca={(n, id, t) => conCorsie([n], (c) => tocca(c, id, t))}
+          onTocca={(n, id, t) => conCorsie([n], (c) => (c.libero ? toccaLibero : tocca)(c, id, t))}
           onRitarda={(n, s) => conCorsie([n], (c) => ritarda(c, s, Date.now()))}
           onFerma={(n) => conCorsie([n], (c) => ferma(c, Date.now()))}
           onAzione={(n, cosa, ...resto) => conCorsie([n], (c) => AZIONI[cosa](c, ...resto), cosa !== 'tempo')}
           onAnnulla={annullaUltimo} annullabile={storia.length > 0}
           salvataggio={{ testo: testoInvio, errore: erroreInvio, quanti, inCorso: invio.inCorso }} onSalva={() => salva(false)}
-          onChiudi={() => setAperto(false)} />
+          // libero: non tutti fanno tutte le ripetizioni, quindi uscendo si mandano i tempi presi
+          onChiudi={() => { setAperto(false); if (libero) salva(false) }} />
       )}
     </>
   )

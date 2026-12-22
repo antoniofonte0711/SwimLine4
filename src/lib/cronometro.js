@@ -188,7 +188,7 @@ export function tocca(c, id, ora) {
   })
   a = { ...a, tocchi, tempi, ultimo }
   if (tocchi.length < passo.tocchi.length) return conAtleta(c, id, a)
-  return conAtleta(c, id, dopoArrivo(c, id, avanza(c, a), ora))
+  return conAtleta(c, id, dopoArrivo(c, id, { ...avanza(c, a), arrivo: ora }, ora))
 }
 
 // Arrivato: se la sua partenza dopo è già passata è in ritardo, e l'app aspetta il tocco di quando riparte
@@ -285,6 +285,22 @@ export function lavoriDaScrivere({ righe, proprioStile, esistenti = [], nuovi, s
     })
   })
   return fuori
+}
+
+// ---------- Libero: ogni atleta ha il suo cronometro ----------
+// Primo tocco parte, secondo tocco arriva, il terzo parte con la ripetizione dopo. Niente ripartenze né distacchi.
+
+// La corsia unica con gli atleti nell'ordine scelto. Cambiare ordine non tocca i tempi; chi viene tolto li conserva.
+export function corsiaLibera(passi, ordine, c) {
+  const nuovi = nuovaCorsia(passi, ordine, 0)
+  return c ? { ...c, ordine: [...ordine], atleti: { ...nuovi.atleti, ...c.atleti } } : { ...nuovi, libero: true }
+}
+export function toccaLibero(c, id, ora) {
+  const a = c.atleti[id]
+  if (finito(c, id)) return c
+  if (a.partenza !== null) return tocca(c, id, ora)
+  if (a.arrivo && ora - a.arrivo < 700) return c // doppio tocco sull'arrivo: non è una partenza
+  return { ...conAtleta(c, id, { ...a, partenza: ora }), partito: true }
 }
 
 // ---------- Invio ----------
