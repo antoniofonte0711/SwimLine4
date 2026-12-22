@@ -20,9 +20,9 @@ export default function TastoAtleta({ corsia, id, nome, ora, onTocca, onScheda }
 
   const grande = stato === 'nuota' || stato === 'oltre' ? tempoCorrente(da) : a.ultimo || '–'
   const sotto = {
-    attesa: 'aspetta il via',
+    attesa: corsia.libero ? 'tocca: parte' : 'aspetta il via',
     pronto: `parte tra ${contoRovescia(tra)}`,
-    nuota: meta ? `tocca ai ${meta} m` : passo?.nota || '',
+    nuota: meta ? `tocca ai ${meta} m` : corsia.libero ? 'tocca: arriva' : passo?.nota || '',
     oltre: 'oltre la ripartenza',
     ritardo: 'riparte? Tocca',
     finito: 'finito', fuori: 'fuori dal lavoro',

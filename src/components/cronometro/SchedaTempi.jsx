@@ -37,7 +37,7 @@ export default function SchedaTempi({ corsia, id, nome, aScelta, stile, onStile,
           <h2 className="font-display text-xl font-extrabold truncate">{nome}</h2>
           <button ref={chiudi} type="button" onClick={onChiudi} className={`${AZIONE} bg-blue-600 text-white`}>Chiudi</button>
         </div>
-        {!iniziata(corsia) && <p className="text-sm text-slate-500 py-4">I tempi compaiono qui dopo il VIA della corsia.</p>}
+        {!iniziata(corsia) && <p className="text-sm text-slate-500 py-4">I tempi compaiono qui dopo la partenza.</p>}
         {aScelta && iniziata(corsia) && (
           <label className="block mb-3 text-sm font-bold text-slate-600">Stile nuotato
             <select value={stile} onChange={(e) => onStile(e.target.value)} className="mt-1 w-full min-h-[46px] rounded-xl border border-slate-200 bg-white px-3 text-[15px] font-semibold text-abisso">

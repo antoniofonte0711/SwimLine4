@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('./supabaseClient', () => ({ supabase: {} }))
 import { abbinaTempiAtleta, blocchiPiano, letturaRiga } from './pianoSquadra'
 import {
-  aggiornaOrdine, annulla, conRipartenza, corsiaFinita, daSalvare, esce, ferma, giorniInSospeso, inSospeso, inviaTempi, lavoriDaScrivere, nuovaCorsia,
+  aggiornaOrdine, annulla, corsiaLibera, iniziata, toccaLibero, conRipartenza, corsiaFinita, daSalvare, esce, ferma, giorniInSospeso, inSospeso, inviaTempi, lavoriDaScrivere, nuovaCorsia,
   passiDiBlocco, prossimaPartenza, prossimoVia, pulisciSessioni, rientra, ritarda, salta, scriviSessione, segnaSalvati, statoAtleta, tempoCorrente, tocca, via,
 } from './cronometro'
 
@@ -132,6 +132,33 @@ describe('comandi della corsia', () => {
     expect(statoAtleta(c, 'd', s(70))).toEqual({ stato: 'pronto', tra: 50000 })
     c = aggiornaOrdine(c, ['a', 'b', 'c', 'd'], s(100))
     expect(c.atleti.a.fuori).toBe(false)
+  })
+})
+
+describe('libero: un tocco parte, un tocco arriva', () => {
+  const nuova = () => corsiaLibera(passi(riga({ ripetizioni: 2 })), ['a', 'b'])
+  const libero = (c, ...lista) => lista.reduce((n, [id, sec]) => toccaLibero(n, id, s(sec)), c)
+  it('ognuno parte e arriva per conto suo, una ripetizione dopo l\'altra', () => {
+    let c = nuova()
+    expect(iniziata(c)).toBe(false)
+    c = libero(c, ['a', 0], ['b', 12], ['a', 65.4])
+    expect(iniziata(c)).toBe(true)
+    expect(statoAtleta(c, 'a', s(70)).stato).toBe('attesa')
+    expect(statoAtleta(c, 'b', s(70))).toEqual({ stato: 'nuota', da: 58000 })
+    c = libero(c, ['b', 80], ['a', 200], ['a', 266])
+    expect(c.atleti.a.tempi).toEqual({ '0-0': '1\'05"40', '0-1': '1\'06"00' })
+    expect(c.atleti.b.tempi).toEqual({ '0-0': '1\'08"00' })
+    expect(statoAtleta(c, 'a', s(300)).stato).toBe('finito')
+  })
+  it('doppio tocco sull\'arrivo non fa ripartire', () => {
+    const c = libero(nuova(), ['a', 0], ['a', 60], ['a', 60.3])
+    expect(c.atleti.a.partenza).toBe(null)
+  })
+  it('cambiando ordine i tempi restano, e chi viene tolto li conserva', () => {
+    const c = corsiaLibera(nuova().passi, ['c', 'a'], libero(nuova(), ['b', 0], ['b', 60]))
+    expect(c.ordine).toEqual(['c', 'a'])
+    expect(c.atleti.b.tempi).toEqual({ '0-0': '1\'00"00' })
+    expect(c.atleti.c.passo).toBe(0)
   })
 })
 

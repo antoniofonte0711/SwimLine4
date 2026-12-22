@@ -1,5 +1,6 @@
 // Cronometro del coach: cosa resta sul telefono. Sta a parte dal motore perché serve anche a Oggi e all'uscita dall'account.
-export const iniziata = (c) => !!c && c.partenze[0] !== null
+// libero (un tocco parte, un tocco arriva): non c'è un VIA di corsia, conta il primo atleta partito
+export const iniziata = (c) => !!c && (c.libero ? !!c.partito : c.partenze[0] !== null)
 export const finito = (c, id) => c.atleti[id].fuori || c.atleti[id].passo >= c.passi.length
 
 // Tempi presi o corretti e non ancora mandati: { 'riga-casella': tempo } ('' = tempo tolto)
