@@ -23,6 +23,7 @@ import { RichiesteCoach } from '../components/AllenatoriSquadra'
 import { useRegole } from '../lib/regole'
 import { useGiorniInseriti } from '../lib/inseriti'
 import { RecapOggi, RecapOggiFiglio } from '../components/RecapAtleta'
+import { SettimanaCoachOggi } from '../components/RiassuntoSquadra'
 import GenitoriAtleta from '../components/GenitoriAtleta'
 import Icona from '../components/Icona'
 import SpostaAllenamento from '../components/SpostaAllenamento'
@@ -445,6 +446,8 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
       </div>
 
       <div className="mt-3 lg:mt-0">
+        {/* sabato, domenica e lunedì: com'è andata la settimana della squadra */}
+        {vede('riepilogo') && <SettimanaCoachOggi squadra={squadra} giorno={giorno} />}
         {settimana.giorni > 0 && (
           <div className="bg-white rounded-3xl p-4 mb-3 flex items-center justify-between shadow-card">
             <div>
