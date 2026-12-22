@@ -37,6 +37,7 @@ import { BenessereOggi, BenessereSquadra, ConsensoFigli } from '../components/Be
 import AvvisoNotifiche from '../components/AvvisoNotifiche'
 import { AvvisoProgrammato } from '../components/Programmazione'
 import { statoPiano } from '../lib/programmazione'
+import { giorniInSospeso } from '../lib/cronometroMemoria'
 
 const COLORE_STATO = {
   presente: 'bg-green-100 text-green-700',
@@ -354,7 +355,12 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   // Le cose in sospeso, in ordine di urgenza
   const passato = giorno <= dataLocale()
   const scaduti = certificati.filter((c) => c.scadenza < dataLocale())
+  const cronometroFermo = giorniInSospeso(squadra.id)[0]
   const daFare = [
+    cronometroFermo && {
+      to: `/cronometro?data=${cronometroFermo}`, icona: 'cronometro', urgente: true, titolo: 'Tempi del cronometro da salvare',
+      sotto: 'Sono ancora solo su questo telefono: apri per mandarli',
+    },
     passato && puo('c_presenze') && atleti.length > 0 && segnati < atleti.length && {
       to: `/presenze?giorno=${giorno}`, icona: 'spunta', titolo: 'Segna le presenze',
       sotto: segnati === 0 ? `Nessuno segnato su ${atleti.length}` : `${segnati} su ${atleti.length} segnati`,
@@ -398,6 +404,11 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
               <button onClick={onScrivi} className="cliccabile w-full h-12 lg:h-14 mt-2.5 lg:mt-3 rounded-2xl bg-white text-blue-600 font-display text-lg font-extrabold">
                 {piano.pubblicato ? 'Modifica' : 'Continua e pubblica'}
               </button>
+              {oggi && piano.righe?.length > 0 && (
+                <Link to={`/cronometro?data=${giorno}`} className="cliccabile w-full h-12 lg:h-14 mt-2 rounded-2xl bg-white/15 font-display text-lg font-extrabold flex items-center justify-center gap-2">
+                  <Icona nome="cronometro" className="w-5 h-5" /> Cronometro
+                </Link>
+              )}
             </div>
           </section>
         ) : (
