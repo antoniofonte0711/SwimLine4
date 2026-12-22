@@ -38,8 +38,9 @@ export function correggiRiga(letta) {
   t = t.replace(/(?<![\p{L}\d'])[1-9][\doO]{1,3}(?![\p{L}\d])/gu, (n) => n.replace(/o/gi, '0')).replace(/(\d)d0(?!\d)/gi, '$1do')
   t = t.replace(/(?<!\p{L})[rv][iu1l|]p(?=\s|\d|$)/giu, 'rip')
   // "4·100" = 4x100. Il 4 aperto si legge spesso G o S; davanti può restare il numerino stampato del quaderno ("104.50")
-  t = t.replace(new RegExp(`^(?:1\\d(?=[2-9GS]\\s?[.:°]))?([2-9GS]|[1-3]\\d)\\s?[.:°]\\s?(${VASCHE})(?:(?!\\d)|(?=\\d{1,2}[-\\p{L}]))`, 'u'), (_, n, d) => {
-    numeri = true
+  // il punto è il modo normale di scrivere: è un dubbio solo se il numero davanti è stato indovinato o è insolito
+  t = t.replace(new RegExp(`^(?:1\\d(?=[2-9GS]\\s?[.:°]))?([2-9GS]|[1-3]\\d)\\s?[.:°]\\s?(${VASCHE})(?:(?!\\d)|(?=\\d{1,2}[-\\p{L}]))`, 'u'), (tutto, n, d) => {
+    if (/[GS]/.test(n) || /^1\d[2-9GS]/.test(tutto) || [11, 13, 14, 15, 17, 18, 19].includes(Number(n))) numeri = true
     return `${/[GS]/.test(n) ? 4 : n}x${d} `
   })
   // il 2 letto 8 ("4.85" = 4x25: 85 metri non esistono), col numerino davanti
@@ -101,7 +102,7 @@ export function ripartenzaStrana({ ripartenza, distanza: metri }) {
   return ogni100 < 50 || ogni100 > 300
 }
 
-const SICURA = 0.9
+const SICURA = 0.75
 // Tutte le righe lette dalla foto -> { testo da mostrare al coach, dubbi: [{ letto, scritto }] }
 export function correggiLettura(righe) {
   const dubbi = []
