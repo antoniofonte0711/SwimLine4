@@ -149,6 +149,7 @@ function leggiLavoro(testo, contesto) {
   if (!distanzaBuona(distanza) || rip < 1 || rip > RIP_MAX) return null
   let resto = prima + ' ' + testo.slice(dove + m[0].length)
   const avvisi = []
+  const mancano = [] // dati obbligatori non scritti: 'tipo', 'stile'
 
   const r = leggiRipartenza(resto, rip)
   resto = r.resto
@@ -159,6 +160,7 @@ function leggiLavoro(testo, contesto) {
   if (tipo) resto = senza(resto, tipo)
   else {
     const sigla = resto.match(parola('[abc][1-5]'))
+    if (sigla || !contesto) mancano.push('tipo')
     if (sigla) avvisi.push(`${sigla[0].toUpperCase()} non è tra i tuoi tipi di lavoro: ho messo ${contesto || 'A2'}`)
     else if (!contesto) avvisi.push('Tipo di lavoro non scritto: ho messo A2')
   }
@@ -169,7 +171,7 @@ function leggiLavoro(testo, contesto) {
     // più stili nella stessa riga: vale il primo e la frase resta intera nella nota
     if (altro && altro.nome !== stile.nome) avvisi.push(`Ci sono più stili: ho messo ${stile.nome}, il resto è nella nota`)
     else resto = dopo
-  }
+  } else mancano.push('stile')
   const nota = resto.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-:;,.+/]+|[\s\-:;,+/]+$/g, '').trim()
   return {
     riga: {
@@ -177,6 +179,7 @@ function leggiLavoro(testo, contesto) {
       note: nota, minuti: '', ripartenza: r.ripartenza || '', ...(r.ripartenze && { ripartenze: r.ripartenze.slice(0, rip) }),
     },
     avvisi,
+    mancano,
   }
 }
 
@@ -192,7 +195,7 @@ function eAltroLavoro(primo, dopo) {
   return !m[3].replace(/[\s)]/g, '') || !!primoTra([...vociTipo(), ...STILI], m[3])
 }
 
-// Una riga con uno o più lavori. { lavori: [{ riga, avvisi }], scarti: [testo] }
+// Una riga con uno o più lavori. { lavori: [{ riga, avvisi, mancano }], scarti: [testo] }
 function leggiRiga(testo, contesto) {
   const pezzi = []
   let resto = testo
@@ -228,14 +231,16 @@ const LISTA_DISTANZE = /^\s*\d{2,4}(?:\s*[-/]\s*\d{2,4})+(?!['":\d])/
 export function leggiAllenamento(testo) {
   const righe = []      // lavori pronti per l'editor (nelle serie le ripetizioni sono di un giro)
   const avvisi = []     // { i: indice in righe, testo }
+  const mancano = []    // { i, campi: ['tipo', 'stile'] }: dati obbligatori non scritti (il valore messo è solo una proposta)
   const nonCapite = []  // righe di testo rimaste fuori
   let contesto = null   // titolo sopra i lavori ("Riscaldamento:")
   let serie = null      // serie a giri aperta: { dati, quante }
 
   const metti = ({ lavori, scarti }, dati = null) => {
-    lavori.forEach(({ riga, avvisi: a }) => {
+    lavori.forEach(({ riga, avvisi: a, mancano: campi }) => {
       const i = righe.push(dati ? { ...riga, serie: dati } : riga) - 1
       a.forEach((t) => avvisi.push({ i, testo: t }))
+      if (campi.length) mancano.push({ i, campi })
     })
     nonCapite.push(...scarti)
     return lavori.length
@@ -291,7 +296,7 @@ export function leggiAllenamento(testo) {
     else metti(letta)
   }
   chiudi()
-  return { righe, avvisi, nonCapite }
+  return { righe, avvisi, mancano, nonCapite }
 }
 
 // Dentro un giro: "400-300-200 sl B1" (tipo, stile e ripartenza valgono per tutti) oppure lavori separati da + o virgola
@@ -316,6 +321,7 @@ function leggiGiro(testo, contesto) {
       note: [x.riga.note, resto].filter(Boolean).join(' · '),
     },
     avvisi: x.avvisi.filter((a) => !(tipo && a.startsWith('Tipo'))),
+    mancano: x.mancano.filter((c) => !(c === 'tipo' ? tipo : stile)),
   }))
   return { lavori: pezzi, scarti: letta.scarti }
 }
