@@ -168,17 +168,25 @@ export function disegnaRiquadriAnalisi(ctx, area, d = {}, { margineAlto = 0 } = 
       ? { etichetta: 'Subacquea', valore: virgola(sub.metri, 1), unita: 'm', sotto: `${virgola(sub.secondi, 1)} s${sub.finita ? ' · uscito' : ''}`, colore: COLORI.subacquea, salto: sub.finita ? Math.min(1, ((d.t ?? 0) - sub.fine) / 0.25) : 1 }
       : { etichetta: 'Subacquea', valore: '—', unita: 'm', sotto: d.subacqueaAssente || '', colore: COLORI.subacquea },
   ]
+  // ritmo di bracciata, solo dove il segnale dal video è netto (cicli al minuto: un ciclo = due bracciate)
+  if (d.ritmoDisponibile) {
+    const r = d.ritmo
+    quadri.push(r
+      ? { etichetta: 'Bracciate', valore: String(Math.round(r.cicliMin)), unita: 'cicli/min', sotto: `${Math.round(r.bracciateMin)} bracciate/min`, colore: COLORI.media }
+      : { etichetta: 'Bracciate', valore: '—', unita: 'cicli/min', sotto: 'ritmo non netto', colore: COLORI.media })
+  }
+  const nQ = quadri.length
   ctx.save()
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
   const y0 = area.y + m + margineAlto
   if (stretto && area.w < 330) {
-    const wQ = (area.w - 3 * m) / 2
+    const wQ = (area.w - nQ * m) / (nQ - 1)
     riquadro(ctx, area.x + m, y0, area.w - 2 * m, hQ, u, quadri[0])
     quadri.slice(1).forEach((q, i) => riquadro(ctx, area.x + m + i * (wQ + m), y0 + hQ + m, wQ, hQ, u, q))
   } else {
-    const wQ = stretto ? (area.w - 4 * m) / 3 : 150 * u
-    const inizio = stretto ? area.x + m : area.x + area.w - m - 3 * wQ - 2 * m
+    const wQ = stretto ? (area.w - (nQ + 1) * m) / nQ : 150 * u
+    const inizio = stretto ? area.x + m : area.x + area.w - m - nQ * wQ - (nQ - 1) * m
     quadri.forEach((q, i) => riquadro(ctx, inizio + i * (wQ + m), y0, wQ, hQ, u, q))
   }
   ctx.restore()

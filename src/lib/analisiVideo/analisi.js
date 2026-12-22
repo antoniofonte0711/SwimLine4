@@ -4,6 +4,7 @@ import { MotoreAnalisi, metriPerDischettoDaCalibrazione } from './motore'
 import { posizioneInVasca, metroInVasca } from './zone'
 import { MotoreTestata, taraTestata, campioniInMetri, eRipresaDallaTestata, DMAX } from './testata'
 import { calcolaSerie } from './serie'
+import { creaRitmo } from './bracciate'
 import { firma as firmaFotogramma, scorriFotogrammi, unFotogramma } from './estrazione'
 
 const RANGO = { alta: 3, media: 2, bassa: 1 }
@@ -115,6 +116,8 @@ export function creaAnalizzatore(opzioni, { mppCalib = null, avvisi = [], onAggi
   const stato = { campioni: [], scala: null, opzioni, fattore: 1, w: 0, h: 0, voti: [], avvisi, mppCalib }
   let motore = null
   let n = 0
+  const ritmo = creaRitmo()
+  stato.ritmo = ritmo.serie
   const durata = Math.max(0.1, (opzioni.tFine ?? Infinity) - opzioni.tInizio)
   const aggiorna = (fine) => {
     if (stato.testata) {
@@ -164,6 +167,8 @@ export function creaAnalizzatore(opzioni, { mppCalib = null, avvisi = [], onAggi
       }
       stato.campioni = motore.campioni
     } else motore.passo(img, t)
+    // ritmo di bracciata: movimento dentro il ritaglio centrato sul nuotatore (solo con la traccia SAM 2)
+    if (opzioni.guida && !stato.testata) { const g = opzioni.guida(t); ritmo.aggiungi(img, t, g && { x: g.x / fattore, y: g.y / fattore }) }
     n++
     if (n % 12 === 0) { aggiorna(false); return true }
     return false
