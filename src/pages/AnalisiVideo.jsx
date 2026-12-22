@@ -15,7 +15,8 @@ import { applicaProposte, leggiFileTracciamento, proposteDa } from '../lib/anali
 import { calibra, LARGHEZZA_CORSIA } from '../lib/analisiVideo/calibrazione'
 import { eventiVuoti, haEventi, riferimenti, schedaAl, segna, velocitaMassima } from '../lib/analisiVideo/vasche'
 import { disegnaCorsia, disegnaRiepilogo, disegnaRiquadriAnalisi, disegnaRiquadriVasche, riassuntoDa } from '../lib/analisiVideo/disegnoVasche'
-import { serieConPelle, subacqueaAl, subacqueaDa } from '../lib/analisiVideo/subacquea'
+import { faseAl, serieConPelle, subacqueaAl, subacqueaDa } from '../lib/analisiVideo/subacquea'
+import { ritmoAl, ritmoDa } from '../lib/analisiVideo/bracciate'
 import { guidaDa, inizioInAcqua } from '../lib/analisiVideo/sam/inseguitore'
 
 // Analisi video: si carica un video dal dispositivo e si tocca il nuotatore. L'app analizza tutto il video
@@ -105,8 +106,15 @@ export function Lettore({ url, nome, onChiudi, stile, vasca }) {
 
   const stato = useRef({})
   // subacquea automatica: dal primo tratto sott'acqua dell'analisi
-  const subacquea = useMemo(() => (analisi?.finito ? subacqueaDa(serieConPelle(analisi.serie, analisi.traccia)) : null), [analisi])
-  stato.current = { modo, analisi, eventi, calib, punti, vasca, calcolo, subacquea }
+  const seriePelle = useMemo(() => (analisi?.finito ? serieConPelle(analisi.serie, analisi.traccia) : null), [analisi])
+  const subacquea = useMemo(() => (seriePelle ? subacqueaDa(seriePelle) : null), [seriePelle])
+  // ritmo delle bracciate: solo dove il segnale è netto e fuori dalla subacquea (lì il movimento è un'altra cosa)
+  const ritmo = useMemo(() => {
+    if (!analisi?.finito || !analisi.ritmo || !analisi.traccia) return null
+    const da = inizioInAcqua(analisi.traccia)
+    return ritmoDa(analisi.ritmo).filter((w) => da === null || w.da >= da).filter((w) => !subacquea || w.da >= subacquea.a || w.a <= subacquea.da)
+  }, [analisi, subacquea])
+  stato.current = { modo, analisi, eventi, calib, punti, vasca, calcolo, subacquea, ritmo, seriePelle }
   // solo in sviluppo: per le verifiche dalla console
   useEffect(() => { if (import.meta.env.DEV) window.__analisiVideo = analisi }, [analisi])
 
@@ -161,8 +169,13 @@ export function Lettore({ url, nome, onChiudi, stile, vasca }) {
     const dati = s.analisi?.serie ? valoriAl(s.analisi.serie, t, stileAnalisi.current) : VUOTO
     disegnaRiquadriAnalisi(ctx, area, {
       ...dati, t,
+      // "sott'acqua" sotto la velocità: stessa fonte del riquadro Subacquea (la pelle), non la schiuma
+      fase: faseAl(s.seriePelle, t) ?? dati.fase,
       subacquea: subacqueaAl(s.subacquea, s.analisi?.serie, t),
       subacqueaAssente: s.subacquea ? '' : 'non vista',
+      ritmoDisponibile: !!s.ritmo,
+      ritmo: s.ritmo ? ritmoAl(s.ritmo, t) : null,
+      duePerCiclo: ['crawl', 'dorso'].includes(stileAnalisi.current),
     }, { margineAlto })
   }, [])
 
