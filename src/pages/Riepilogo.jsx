@@ -6,22 +6,19 @@ import AppShell from '../components/AppShell'
 import { dataLocale } from '../lib/lavori'
 import RiepilogoCoach from '../components/RiepilogoCoach'
 import { CardSettimana, useRecap } from '../components/RecapAtleta'
-import { lunediDi, riepilogoPresenze } from '../lib/presenze'
+import { riepilogoPresenze } from '../lib/presenze'
 import { addGiorni } from '../lib/pianoSquadra'
+import Schede from '../components/Schede'
+import NavSettimana, { VISTE_RIEPILOGO, useSettimanaScelta } from '../components/NavSettimana'
+import { StagioneAtleta } from '../components/Stagione'
 import { useFigli, useFiglioScelto } from '../lib/famiglia'
-
-const intervallo = (lun) => {
-  const fmt = (d, mese) => new Date(d + 'T12:00:00').toLocaleDateString('it-IT', mese ? { day: 'numeric', month: 'long' } : { day: 'numeric' })
-  const dom = addGiorni(lun, 6)
-  return `${fmt(lun, lun.slice(5, 7) !== dom.slice(5, 7))} – ${fmt(dom, true)}`
-}
 
 // Presenze della settimana del figlio, per il genitore: niente chilometri né lavori (11/12)
 function PresenzeSettimana({ recap, nome }) {
   if (!recap) return <div className="bg-white rounded-3xl p-5 mb-3 text-slate-500">Carico le presenze…</div>
-  const frase = recap.allenamentiProgramma === 0
+  const frase = recap.segnati === 0
     ? 'Questa settimana non c\'è niente da segnare.'
-    : `${nome || 'Tuo figlio'} è stat${nome?.endsWith('a') ? 'a' : 'o'} presente ${recap.presenti} ${recap.presenti === 1 ? 'volta' : 'volte'} su ${recap.allenamentiProgramma}.`
+    : `${nome || 'Tuo figlio'} è stat${nome?.endsWith('a') ? 'a' : 'o'} presente ${recap.presenti} ${recap.presenti === 1 ? 'volta' : 'volte'} su ${recap.segnati}.`
   return (
     <section className="bg-white rounded-3xl p-5 mb-3" aria-label="Presenze della settimana">
       <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">Presenze della settimana</p>
@@ -50,9 +47,9 @@ function RiepilogoAtleta() {
   const [figlio, scegliFiglio] = useFiglioScelto(approvati)
   const atletaId = genitore ? figlio?.atleta_id : user.id
 
-  const questaSettimana = lunediDi()
-  const [lunedi, setLunedi] = useState(questaSettimana)
-  const recap = useRecap(atletaId, profile?.squadra_id, lunedi, addGiorni(lunedi, 6))
+  const [vista, setVista] = useState(VISTE_RIEPILOGO[0])
+  const [lunedi, setLunedi] = useSettimanaScelta()
+  const recap = useRecap(atletaId, profile?.squadra_id, lunedi, addGiorni(lunedi, 6), !genitore)
   const [presenze4, setPresenze4] = useState([])
 
   useEffect(() => {
@@ -77,7 +74,7 @@ function RiepilogoAtleta() {
   }
 
   return (
-    <AppShell titolo={genitore && figlio ? `Presenze di ${figlio.nome}` : 'La settimana'} attiva={ruolo === 'atleta' ? 'funzioni' : 'riepilogo'} indietro={ruolo === 'atleta' ? '/funzioni' : undefined}>
+    <AppShell titolo={genitore && figlio ? `Presenze di ${figlio.nome}` : vista === 'Stagione' ? 'La stagione' : 'La settimana'} attiva={ruolo === 'atleta' ? 'funzioni' : 'riepilogo'} indietro={ruolo === 'atleta' ? '/funzioni' : undefined}>
       {genitore && approvati.length > 1 && (
         <div className="flex gap-2 mb-3 overflow-x-auto" role="tablist" aria-label="Figlio">
           {approvati.map((f) => (
@@ -89,16 +86,9 @@ function RiepilogoAtleta() {
         </div>
       )}
 
-      <nav aria-label="Settimana" className="bg-white rounded-3xl p-1 mb-3 flex items-center justify-between lg:max-w-md">
-        <button type="button" onClick={() => setLunedi(addGiorni(lunedi, -7))} aria-label="Settimana precedente"
-          className="cliccabile w-11 h-11 rounded-full text-slate-500 text-xl font-bold hover:bg-bordo">‹</button>
-        <div className="text-center">
-          <p className="font-bold text-abisso">{lunedi === questaSettimana ? 'Questa settimana' : intervallo(lunedi)}</p>
-          {lunedi === questaSettimana && <p className="text-xs text-slate-500">{intervallo(lunedi)}</p>}
-        </div>
-        <button type="button" onClick={() => setLunedi(addGiorni(lunedi, 7))} disabled={lunedi >= questaSettimana} aria-label="Settimana successiva"
-          className="cliccabile w-11 h-11 rounded-full text-slate-500 text-xl font-bold hover:bg-bordo disabled:opacity-30">›</button>
-      </nav>
+      {!genitore && <Schede valore={vista} opzioni={VISTE_RIEPILOGO} onCambia={setVista} etichetta="Periodo" />}
+      {vista === 'Stagione' ? <StagioneAtleta atletaId={atletaId} squadraId={profile?.squadra_id} /> : <>
+      <NavSettimana lunedi={lunedi} onCambia={setLunedi} />
 
       {/* Computer: la settimana a sinistra, le presenze a destra */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
@@ -110,6 +100,7 @@ function RiepilogoAtleta() {
           {ultime4.percentuale === null && <p className="text-xs text-blue-50 mt-2">Le presenze le segna il coach: appariranno qui.</p>}
         </div>
       </div>
+      </>}
     </AppShell>
   )
 }

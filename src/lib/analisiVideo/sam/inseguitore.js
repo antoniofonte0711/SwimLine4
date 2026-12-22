@@ -94,6 +94,15 @@ export function riquadroMaschera(low, n, w, h) {
 
 // sessioni: { encoder, decoder, memenc, memattn } con run(feeds) → Promise<{nome: {data, dims}}>
 // tensore(tipo, dati, forma): costruttore dei tensori (ort.Tensor)
+// misura dei tempi (solo per le prove): se prof è un oggetto, ci si somma il tempo di ogni passaggio
+async function misura(prof, nome, f) {
+  if (!prof) return f()
+  const t = performance.now()
+  const r = await f()
+  prof[nome] = (prof[nome] || 0) + performance.now() - t
+  return r
+}
+
 export class InseguitoreSam {
   constructor(sessioni, costanti, tensore) {
     this.s = sessioni
@@ -104,19 +113,20 @@ export class InseguitoreSam {
     this.cond = null
     this.mem = new Map()
     this.i = 0
+    this.prof = null
   }
 
   // img: Float32Array (1,3,LATO,LATO) RGB 0..255
   async codifica(img) {
-    const o = await this.s.encoder.run({ image: this.T(img, [1, 3, LATO, LATO]) })
+    const o = await misura(this.prof, 'encoder', () => this.s.encoder.run({ image: this.T(img, [1, 3, LATO, LATO]) }))
     return { f0: o.f0.data, f1: o.f1.data, f2: o.f2.data, pos: o.pos.data }
   }
 
   async teste(emb, F, coords, labels, n, multi) {
-    const o = await this.s.decoder.run({
+    const o = await misura(this.prof, 'decoder', () => this.s.decoder.run({
       emb: this.T(emb, [1, 256, G, G]), f0: this.T(F.f0, [1, 32, 4 * G, 4 * G]), f1: this.T(F.f1, [1, 64, 2 * G, 2 * G]),
       coords: this.T(coords, [1, n, 2]), labels: this.T(labels, [1, n], 'int32'),
-    })
+    }))
     const iou = o.iou.data
     let k = 0
     if (multi) { k = 1; for (let j = 2; j < 4; j++) if (iou[j] > iou[k]) k = j }
@@ -129,7 +139,7 @@ export class InseguitoreSam {
 
   async memorizza(F, low, punteggio) {
     const lm = LATO / 4
-    const o = await this.s.memenc.run({ f2: this.T(F.f2, [1, 256, G, G]), low: this.T(low, [1, 1, lm, lm]), obj: this.T(Float32Array.of(punteggio), [1, 1]) })
+    const o = await misura(this.prof, 'memenc', () => this.s.memenc.run({ f2: this.T(F.f2, [1, 256, G, G]), low: this.T(low, [1, 1, lm, lm]), obj: this.T(Float32Array.of(punteggio), [1, 1]) }))
     return { feat: appiattisci(o.feat.data, 64), pos: appiattisci(o.pos.data, 64) }
   }
 
@@ -177,11 +187,11 @@ export class InseguitoreSam {
       for (let q = 0; q < 4; q++) PP.set(pp, (j * 4 + q) * 64)
     })
     const ns = sp.length * GG, np = P.length / 64
-    const o = await this.s.memattn.run({
+    const o = await misura(this.prof, 'memattn', () => this.s.memattn.run({
       curr: this.T(appiattisci(F.f2, 256), [GG, 1, 256]), curr_pos: this.T(appiattisci(F.pos, 256), [GG, 1, 256]),
       mem_sp: this.T(unisci(sp), [ns, 1, 64]), pos_sp: this.T(unisci(spp), [ns, 1, 64]),
       mem_ptr: this.T(P, [np, 1, 64]), pos_ptr: this.T(PP, [np, 1, 64]),
-    })
+    }))
     const emb = aImmagine(o.out.data)
     const r = await this.teste(emb, F, new Float32Array(2), Int32Array.of(-1), 1, true)
     if (r.punteggio > 0) {
@@ -226,4 +236,23 @@ export function inizioInAcqua(traccia, rapporto = 2.5, diFila = 3) {
     } else n = 0
   }
   return null
+}
+
+// Quota di pixel "pelle" dentro il riquadro del nuotatore (img: RGB a piani 0..255 di LATO×LATO, box in pixel del video).
+// Fuori dall'acqua si vedono testa e braccia (parecchia pelle), sott'acqua quasi niente: serve a capire quando è in subacquea.
+export function pelleNelRiquadro(img, box, w, h) {
+  if (!box) return null
+  const n = LATO * LATO
+  const x1 = Math.max(0, Math.floor((box[0] * LATO) / w)), x2 = Math.min(LATO, Math.ceil((box[2] * LATO) / w))
+  const y1 = Math.max(0, Math.floor((box[1] * LATO) / h)), y2 = Math.min(LATO, Math.ceil((box[3] * LATO) / h))
+  let pelle = 0, tot = 0
+  for (let y = y1; y < y2; y++) {
+    for (let x = x1; x < x2; x++) {
+      const p = y * LATO + x
+      const r = img[p], g = img[n + p], b = img[2 * n + p]
+      if (r > 90 && r > g * 1.08 && r > b * 1.15) pelle++
+      tot++
+    }
+  }
+  return tot ? pelle / tot : null
 }

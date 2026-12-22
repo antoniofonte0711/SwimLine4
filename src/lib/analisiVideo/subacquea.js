@@ -60,3 +60,24 @@ export function subacqueaAl(sub, serie, tt) {
   const a = metriVicino(serie, sub.i0), b = metriVicino(serie, i)
   return { metri: a === null || b === null ? 0 : Math.abs(b - a), secondi: tt - sub.da, finita: false, fine: sub.a }
 }
+
+// Fase dal colore invece che dalla schiuma: dentro il riquadro di SAM 2 si conta la pelle visibile.
+// Sott'acqua quasi nessuna (< 10%), a nuoto testa e braccia fuori (di più). Tre campioni di fila per evitare scatti.
+// Ritorna una serie con fase/fiduciaFase sostituite, da dare a subacqueaDa; senza dati di pelle ritorna la serie com'è.
+const PELLE_SOTT_ACQUA = 0.1
+
+export function serieConPelle(serie, traccia) {
+  const pt = (traccia || []).filter((p) => p.pelle != null && p.x != null)
+  if (!serie?.t?.length || pt.length < 5) return serie
+  const raw = serie.t.map((tt) => {
+    let best = null
+    for (const p of pt) if (Math.abs(p.t - tt) <= 0.45 && (!best || Math.abs(p.t - tt) < Math.abs(best.t - tt))) best = p
+    return best ? best.pelle : null
+  })
+  const fase = raw.map((v, i) => {
+    const w = [raw[i - 1], v, raw[i + 1]].filter((x) => x != null).sort((a, b) => a - b)
+    if (!w.length) return 'ignota'
+    return w[w.length >> 1] < PELLE_SOTT_ACQUA ? 'subacquea' : 'superficie'
+  })
+  return { ...serie, fase, fiduciaFase: fase.map(() => 0.5) }
+}

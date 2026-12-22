@@ -23,6 +23,7 @@ import { RichiesteCoach } from '../components/AllenatoriSquadra'
 import { useRegole } from '../lib/regole'
 import { useGiorniInseriti } from '../lib/inseriti'
 import { RecapOggi, RecapOggiFiglio } from '../components/RecapAtleta'
+import { SettimanaCoachOggi } from '../components/RiassuntoSquadra'
 import GenitoriAtleta from '../components/GenitoriAtleta'
 import Icona from '../components/Icona'
 import SpostaAllenamento from '../components/SpostaAllenamento'
@@ -32,9 +33,11 @@ import { RiscaldamentoOggi } from '../components/RiscaldamentiGara'
 import { ConfermaFin, GareOggi } from '../components/GareFin'
 import { GareGiornoCoach } from '../components/GareCoach'
 import CollegaCalendario from '../components/CollegaCalendario'
+import { BenessereOggi, BenessereSquadra, ConsensoFigli } from '../components/Benessere'
 import AvvisoNotifiche from '../components/AvvisoNotifiche'
 import { AvvisoProgrammato } from '../components/Programmazione'
 import { statoPiano } from '../lib/programmazione'
+import { giorniInSospeso } from '../lib/cronometroMemoria'
 
 const COLORE_STATO = {
   presente: 'bg-green-100 text-green-700',
@@ -156,6 +159,11 @@ function HomeAtleta() {
     return () => { attivo = false }
   }, [giorno, user.id])
 
+  // "Com'è andata?": solo se quel giorno ci si è allenati (o c'era l'allenamento e il coach non ha segnato assenze)
+  const benessere = ruolo !== 'genitore' && (presenza === 'presente' || (piano?.pubblicato && !presenza)) && (
+    <BenessereOggi atletaId={user.id} giorno={giorno} finito={presenza === 'presente' || righe.length > 0} />
+  )
+
   return (
     <AppShell titolo={titoloGiorno(giorno)} attiva="home" giorno={giorno} onGiorno={setGiorno} voti={settimana.voti}>
       {presenza && (
@@ -166,6 +174,7 @@ function HomeAtleta() {
 
       {(adminReale || ['atleta', 'genitore'].includes(profile?.role)) && <RichiesteSquadra />}
 
+      {ruolo === 'genitore' && <ConsensoFigli />}
       {ruolo === 'genitore' && puo('g_orgoglio') && <VistaOrgoglio giorno={giorno} />}
       {/* interruttori di admin e coach: ognuno spegne un pezzo di questa pagina */}
       {['atleta', 'admin'].includes(ruolo) && <GenitoriAtleta soloInAttesa />}
@@ -187,6 +196,7 @@ function HomeAtleta() {
           {piano.pubblicato && ruolo !== 'genitore' && vede('condividi') && (
             <CondividiAllenamento piano={piano} giorno={giorno} atletaId={user.id} />
           )}
+          {benessere}
           <AvvisoNotifiche />
           <h2 className="font-display text-xl font-extrabold mt-5 mb-2 flex items-baseline justify-between">
             Il programma
@@ -207,6 +217,7 @@ function HomeAtleta() {
           </div>
         </div>
       )}
+      {!(piano && vede('allenamento')) && benessere}
       {!piano && vede('allenamento') && <AvvisoNotifiche />}
       {vasca && piano && vede('allenamento') && <ModalitaVasca righe={piano.righe} onChiudi={() => setVasca(false)} />}
       </div>
@@ -288,6 +299,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   const { puo, vede } = useRegole()
   const [piano, setPiano] = useState(undefined)
   const [atleti, setAtleti] = useState([])
+  const [nomi, setNomi] = useState({}) // id → "Anna R."
   const [segnati, setSegnati] = useState(0)
   const [certificati, setCertificati] = useState([]) // [{ nome, scadenza }] scaduti o in scadenza entro 30 giorni
   const [gara, setGara] = useState(null)             // { nome, data, atleti } la prossima gara della squadra
@@ -322,6 +334,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
       const perId = Object.fromEntries((a || []).map((x) => [x.id, x]))
       setPiano(p || null)
       setAtleti(ids)
+      setNomi(Object.fromEntries((a || []).map((x) => [x.id, nomeBreve(x)])))
       setSegnati((pr || []).length)
       setCertificati((cert || []).filter((c) => perId[c.atleta_id])
         .map((c) => ({ nome: nomeBreve(perId[c.atleta_id]), scadenza: c.certificato_scadenza }))
@@ -342,7 +355,12 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
   // Le cose in sospeso, in ordine di urgenza
   const passato = giorno <= dataLocale()
   const scaduti = certificati.filter((c) => c.scadenza < dataLocale())
+  const cronometroFermo = giorniInSospeso(squadra.id)[0]
   const daFare = [
+    cronometroFermo && {
+      to: `/cronometro?data=${cronometroFermo}`, icona: 'cronometro', urgente: true, titolo: 'Tempi del cronometro da salvare',
+      sotto: 'Sono ancora solo su questo telefono: apri per mandarli',
+    },
     passato && puo('c_presenze') && atleti.length > 0 && segnati < atleti.length && {
       to: `/presenze?giorno=${giorno}`, icona: 'spunta', titolo: 'Segna le presenze',
       sotto: segnati === 0 ? `Nessuno segnato su ${atleti.length}` : `${segnati} su ${atleti.length} segnati`,
@@ -386,6 +404,11 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
               <button onClick={onScrivi} className="cliccabile w-full h-12 lg:h-14 mt-2.5 lg:mt-3 rounded-2xl bg-white text-blue-600 font-display text-lg font-extrabold">
                 {piano.pubblicato ? 'Modifica' : 'Continua e pubblica'}
               </button>
+              {oggi && piano.righe?.length > 0 && (
+                <Link to={`/cronometro?data=${giorno}`} className="cliccabile w-full h-12 lg:h-14 mt-2 rounded-2xl bg-white/15 font-display text-lg font-extrabold flex items-center justify-center gap-2">
+                  <Icona nome="cronometro" className="w-5 h-5" /> Cronometro
+                </Link>
+              )}
             </div>
           </section>
         ) : (
@@ -416,6 +439,8 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
           )}
         </section>
 
+        {passato && puo('a_benessere') && <BenessereSquadra nomi={nomi} giorno={giorno} />}
+
         <AvvisoNotifiche />
 
         {piano && (
@@ -432,6 +457,8 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
       </div>
 
       <div className="mt-3 lg:mt-0">
+        {/* sabato, domenica e lunedì: com'è andata la settimana della squadra */}
+        {vede('riepilogo') && <SettimanaCoachOggi squadra={squadra} giorno={giorno} />}
         {settimana.giorni > 0 && (
           <div className="bg-white rounded-3xl p-4 mb-3 flex items-center justify-between shadow-card">
             <div>

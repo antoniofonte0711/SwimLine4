@@ -4,12 +4,18 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import AppShell from './AppShell'
 import { SenzaSquadra } from './PianoCard'
-import { dataLocale, formattaGiorno } from '../lib/lavori'
+import { formattaGiorno } from '../lib/lavori'
 import { lunediDi } from '../lib/presenze'
 import { addGiorni, metriPiano, useMiaSquadra } from '../lib/pianoSquadra'
 import { ordinaPersone } from '../lib/persone'
 import { SETTIMANA, useGiorniSquadra } from '../lib/giorni'
 import { statoPiano } from '../lib/programmazione'
+import { km } from '../lib/riepilogo'
+import { useRiassuntoSquadra } from '../lib/riepilogoSquadra'
+import Schede from './Schede'
+import NavSettimana, { VISTE_RIEPILOGO, useSettimanaScelta } from './NavSettimana'
+import { CardSquadra, GareDellaSettimana, RecordSquadra, TabellaAtleti } from './RiassuntoSquadra'
+import { StagioneSquadra } from './Stagione'
 
 const SCELTE = [['presente', 'Presente'], ['assente', 'Assente'], ['non_penale', 'Giustificato']]
 const SIGLA = { presente: 'P', assente: 'A', non_penale: 'G' }
@@ -20,14 +26,16 @@ const COLORE = {
 
 // Tabella delle presenze della settimana (solo i giorni di allenamento scelti dal coach, anche quelli "a volte"): toccando una casella sotto compaiono
 // i tre pulsanti scritti per esteso (niente tocchi ripetuti da indovinare)
-export function Bollettino({ squadra }) {
+// lunedi/onLunedi: la settimana la decide la pagina; senza, il bollettino ha le sue frecce. onSalvato: dopo ogni modifica
+export function Bollettino({ squadra, lunedi: fissato, onSalvato }) {
   const { user } = useAuth()
   const [atleti, setAtleti] = useState([])
   const [stati, setStati] = useState({})
   const [errore, setErrore] = useState('')
   const [casella, setCasella] = useState(null) // { atleta, data } la casella toccata
   const questoLunedi = lunediDi()
-  const [lunedi, setLunedi] = useState(questoLunedi) // settimana mostrata: con le frecce si va indietro (e avanti fino a questa)
+  const [sfogliato, setLunedi] = useState(questoLunedi)
+  const lunedi = fissato || sfogliato // settimana mostrata: con le frecce si va indietro (e avanti fino a questa)
   const scelti = useGiorniSquadra(squadra.id)
   // colonne: { data, sigla, aVolte }
   const colonne = SETTIMANA.map(([n, sigla], i) => ({ n, sigla, data: addGiorni(lunedi, i), aVolte: scelti[n] === 'avolte' }))
@@ -67,18 +75,19 @@ export function Bollettino({ squadra }) {
     if (error) return setErrore('Non sono riuscito a salvare: ' + error.message)
     setStati({ ...stati, [k]: prossimo || undefined })
     setCasella(null)
+    onSalvato?.()
   }
   const nomeGiorno = (d) => new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' })
 
   return (
     <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
-      <div className="flex items-center justify-between -mx-2 mb-1">
+      {fissato ? <p className="font-bold mb-1">Presenze</p> : <div className="flex items-center justify-between -mx-2 mb-1">
         <button onClick={() => cambiaSettimana(-1)} aria-label="Settimana prima" className="cliccabile w-11 h-11 rounded-full text-slate-500 text-xl font-bold">‹</button>
         <p className="font-bold">{titolo}</p>
         <button onClick={() => cambiaSettimana(1)} disabled={lunedi >= questoLunedi} aria-label="Settimana dopo"
           className="cliccabile w-11 h-11 rounded-full text-slate-500 text-xl font-bold disabled:opacity-25">›</button>
-      </div>
-      {lunedi !== questoLunedi && (
+      </div>}
+      {!fissato && lunedi !== questoLunedi && (
         <button onClick={() => { setCasella(null); setStati({}); setLunedi(questoLunedi) }} className="block mx-auto -mt-1 mb-2 text-xs font-bold text-blue-600 min-h-[32px]">Torna a questa settimana</button>
       )}
       <p className="text-xs text-slate-500 mb-3">P presente · A assente · G giustificato{colonne.some((c) => c.aVolte) ? ' · * giorno a volte' : ''}. Tocca una casella per cambiarla.</p>
@@ -132,53 +141,64 @@ export function Bollettino({ squadra }) {
   )
 }
 
-// Riepilogo del coach: chilometri della settimana, presenze, lavori svolti
+// La settimana del coach: il riassunto della squadra, le presenze da correggere, come sta ogni atleta, i lavori.
+// Con le frecce si sfogliano le settimane passate; "Stagione" è il riepilogo da settembre in un tocco.
 export default function RiepilogoCoach() {
   const { squadra, pronto } = useMiaSquadra()
-  const [piani, setPiani] = useState([])
-  const lunedi = lunediDi()
-  const oggi = dataLocale()
-
-  useEffect(() => {
-    if (!squadra) return
-    supabase.from('allenamenti_squadra').select('*').eq('squadra_id', squadra.id)
-      .gte('data', addGiorni(oggi, -14)).order('data', { ascending: false })
-      .then(({ data }) => setPiani(data || []))
-  }, [squadra?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const kmSettimana = piani
-    .filter((p) => p.data >= lunedi && p.data <= oggi)
-    .reduce((s, p) => s + metriPiano(p.righe), 0) / 1000
-
-  if (!pronto) return <AppShell titolo="La settimana" attiva="funzioni" indietro="/funzioni"><p className="text-center text-slate-500 py-8">Carico…</p></AppShell>
-  if (!squadra) return <AppShell titolo="La settimana" attiva="funzioni" indietro="/funzioni"><SenzaSquadra /></AppShell>
+  const [vista, setVista] = useState(VISTE_RIEPILOGO[0])
+  const [lunedi, setLunedi] = useSettimanaScelta()
+  const [versione, setVersione] = useState(0) // cresce quando si corregge una presenza: il riassunto si ricalcola
+  const { dati: r, errore } = useRiassuntoSquadra(squadra?.id, lunedi, versione)
 
   return (
-    <AppShell titolo="La settimana" attiva="funzioni" indietro="/funzioni">
-      <div className="bg-blue-600 text-white rounded-3xl p-5 mb-3 shadow-lg shadow-blue-200">
-        <p className="text-sm text-blue-100">Chilometri di questa settimana</p>
-        <p className="text-4xl font-extrabold mt-1">{kmSettimana.toFixed(1).replace('.', ',')} km</p>
-        <p className="text-sm text-blue-100">{squadra.nome}</p>
-      </div>
-
-      <Bollettino squadra={squadra} />
-
-      <div className="bg-white rounded-3xl p-5 shadow-card">
-        <p className="font-bold mb-2">Lavori svolti</p>
-        {piani.length === 0 && <p className="text-sm text-slate-500">Nessun allenamento negli ultimi 14 giorni.</p>}
-        {piani.map((p, i) => (
-          <div key={p.id} className={`flex items-center justify-between py-3 ${i ? 'border-t border-gray-100' : ''}`}>
-            <div>
-              <p className="text-sm font-semibold capitalize">{formattaGiorno(p.data)}</p>
-              <p className="text-xs text-slate-500">{p.titolo || 'Allenamento'} · {(metriPiano(p.righe) / 1000).toFixed(1).replace('.', ',')} km</p>
-            </div>
-            <Link to={`/allenamenti?data=${p.data}`}
-              className="cliccabile inline-flex items-center min-h-[44px] text-xs font-bold px-4 rounded-full bg-blue-50 text-blue-600">
-              {statoPiano(p)} ›
-            </Link>
-          </div>
-        ))}
-      </div>
+    <AppShell titolo={vista === 'Stagione' ? 'La stagione' : 'La settimana'} attiva="funzioni" indietro="/funzioni">
+      {!pronto ? <p className="text-center text-slate-500 py-8">Carico…</p> : !squadra ? <SenzaSquadra /> : (
+        <>
+          <Schede valore={vista} opzioni={VISTE_RIEPILOGO} onCambia={setVista} etichetta="Periodo" />
+          {vista === 'Stagione' ? <StagioneSquadra squadra={squadra} /> : (
+            <>
+              <NavSettimana lunedi={lunedi} onCambia={setLunedi} />
+              {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-2xl px-4 py-3 mb-3">Non sono riuscito a leggere i dati della settimana. Controlla la rete e riprova.</p>}
+              {!r && !errore && <p className="text-center text-slate-500 py-8">Preparo il riassunto…</p>}
+              <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
+                <div>
+                  {r && <CardSquadra r={r} squadra={squadra} />}
+                  <Bollettino key={lunedi} squadra={squadra} lunedi={lunedi} onSalvato={() => setVersione((v) => v + 1)} />
+                </div>
+                {r && (
+                  <div>
+                    <RecordSquadra record={r.record} />
+                    <GareDellaSettimana gare={r.risultatiGare} />
+                    <TabellaAtleti atleti={r.atleti} />
+                    <LavoriSettimana piani={r.tuttiIPiani} />
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </>
+      )}
     </AppShell>
+  )
+}
+
+function LavoriSettimana({ piani }) {
+  return (
+    <section aria-label="Allenamenti della settimana" className="bg-white rounded-3xl p-5 mb-3 shadow-card">
+      <p className="font-bold mb-2">Allenamenti della settimana</p>
+      {piani.length === 0 && <p className="text-sm text-slate-500">Nessun allenamento scritto nell'app in questa settimana.</p>}
+      {piani.map((p, i) => (
+        <div key={p.id} className={`flex items-center justify-between py-3 ${i ? 'border-t border-gray-100' : ''}`}>
+          <div>
+            <p className="text-sm font-semibold capitalize">{formattaGiorno(p.data)}</p>
+            <p className="text-xs text-slate-500">{p.titolo || 'Allenamento'} · {km(metriPiano(p.righe))} km</p>
+          </div>
+          <Link to={`/allenamenti?data=${p.data}`}
+            className="cliccabile inline-flex items-center min-h-[44px] text-xs font-bold px-4 rounded-full bg-blue-50 text-blue-600">
+            {statoPiano(p)} ›
+          </Link>
+        </div>
+      ))}
+    </section>
   )
 }

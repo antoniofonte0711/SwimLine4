@@ -47,6 +47,7 @@ const Lavori = lazy(() => import('./pages/Lavori'))
 const Calendario = lazy(() => import('./pages/Calendario'))
 const Punti = lazy(() => import('./pages/Punti'))
 const RisultatiAllenamento = lazy(() => import('./pages/RisultatiAllenamento'))
+const Cronometro = lazy(() => import('./pages/Cronometro'))
 const PresenzeAtleta = lazy(() => import('./pages/PresenzeAtleta'))
 const NuovaPassword = lazy(() => import('./pages/NuovaPassword'))
 const NonTrovata = lazy(() => import('./pages/NonTrovata'))
@@ -102,6 +103,7 @@ export default function App() {
               <Route path="/impostazioni" element={<ProtectedRoute requireCoach><Impostazioni /></ProtectedRoute>} />
               <Route path="/lavori" element={<ProtectedRoute requireCoach><Lavori /></ProtectedRoute>} />
               <Route path="/risultati" element={<ProtectedRoute requireCoach><RisultatiAllenamento /></ProtectedRoute>} />
+              <Route path="/cronometro" element={<ProtectedRoute requireCoach><Cronometro /></ProtectedRoute>} />
               <Route path="/squadra/presenze/:id" element={<ProtectedRoute requireCoach><PresenzeAtleta /></ProtectedRoute>} />
 
               {/* Video: la sezione c'è per tutti, con l'avviso "attualmente non in funzione" */}

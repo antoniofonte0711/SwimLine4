@@ -20,6 +20,7 @@ import { leggiOrario } from '../lib/orarioSquadra'
 import PeriodoSettimana from './PeriodoSettimana'
 import { SUBITO, momentoDa, programmato, sceltaCompleta, sceltaDa, statoPiano } from '../lib/programmazione'
 import ConEmoji from './ConEmoji'
+import IncollaAllenamento from './IncollaAllenamento'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const GG = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab']
@@ -1096,7 +1097,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
 
       {righe.length === 0 && (
         <p className="text-sm text-slate-500 bg-white rounded-3xl p-5 mb-2 text-center shadow-card">
-          Ancora nessun lavoro. Tocca "Aggiungi lavoro" e scegli ripetizioni, distanza, tipo e stile.
+          Ancora nessun lavoro. Tocca "Aggiungi lavoro" e scegli ripetizioni, distanza, tipo e stile, oppure incolla il testo.
           {' '}Se vuoi solo segnare il giorno nel calendario, ti basta la categoria qui sopra.
         </p>
       )}
@@ -1120,6 +1121,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         className="cliccabile w-full min-h-[48px] mb-3 font-display text-base font-extrabold text-blue-600 bg-schiuma border-2 border-dashed border-blue-200 rounded-3xl">
         + Serie a giri
       </button>
+      <IncollaAllenamento onAggiungi={(nuove) => setRighe((rr) => [...rr, ...nuove.map((r) => nuovaRiga(r))])} />
 
       <div className="bg-white rounded-3xl p-4 mb-3 shadow-card">
         <div className="flex items-center justify-between gap-3">

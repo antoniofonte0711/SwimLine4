@@ -59,7 +59,7 @@ describe('squadre nuove (migrazione 79)', () => {
     const sql = readFileSync(new URL('../../supabase/79_genitore_allenamenti_squadre_essenziali.sql', import.meta.url), 'utf8')
     const trigger = sql.slice(sql.indexOf('function public.trg_squadra_essenziali'))
     const spenti = [...trigger.matchAll(/'([cag]_[a-z_]+)'/g)].map((m) => m[1])
-    const tutti = PERMESSI_SQUADRA.flatMap(([, , voci]) => voci.map(([k]) => k)).filter((k) => !k.startsWith('s_') && k !== 'c_analisi_video') // già spento da catalogo
+    const tutti = PERMESSI_SQUADRA.flatMap(([, , voci]) => voci.map(([k]) => k)).filter((k) => !k.startsWith('s_') && !['c_analisi_video', 'a_benessere'].includes(k)) // già spento da catalogo
     expect([...spenti, ...essenziali].sort()).toEqual(tutti.sort())
   })
 })
