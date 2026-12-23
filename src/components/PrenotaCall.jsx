@@ -59,7 +59,7 @@ function Campo({ id, etichetta, errore, facoltativo, children }) {
 // Prenotazione della call: data e ora dal calendario del mese, poi i dati.
 // piano: id del piano scelto nella pagina (facoltativo).
 // onConferma(dati): salva la prenotazione; finché non viene passata il modulo è solo dimostrativo e lo dice.
-export default function PrenotaCall({ piano = '', onConferma }) {
+export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrari = '' }) {
   const [passo, setPasso] = useState(1)
   const [mese, setMese] = useState('')
   const [giorno, setGiorno] = useState('')
@@ -89,7 +89,9 @@ export default function PrenotaCall({ piano = '', onConferma }) {
   const giorni = giorniPrenotabili(roma)
   const giornoScelto = giorni.includes(giorno) ? giorno : ''
   const meseVisto = mese || giorni[0].slice(0, 7)
-  const oraScelta = giornoScelto && ora !== null && oraLibera(giornoScelto, ora, roma) ? ora : null
+  // chiusi: orari impegnati nel calendario ("AAAA-MM-GG|ora"). null = non ancora caricati, undefined = nessun calendario collegato
+  const libera = (g, h) => oraLibera(g, h, roma) && chiusi !== null && !chiusi?.has(`${g}|${h}`)
+  const oraScelta = giornoScelto && ora !== null && libera(giornoScelto, ora) ? ora : null
   const quando = oraScelta === null ? '' : `${dataItaliana(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' })}, ${fascia(oraScelta)}`
 
   function scrivi(e) {
@@ -116,8 +118,16 @@ export default function PrenotaCall({ piano = '', onConferma }) {
     try {
       await onConferma?.({ ...dati, giorno: giornoScelto, ora: oraScelta })
       setPasso(3)
-    } catch {
-      setErrore('Non riesco a salvare la prenotazione. Riprova tra poco: i tuoi dati restano qui.')
+    } catch (problema) {
+      if (problema.message === 'occupato') {
+        setOra(null)
+        setPasso(1)
+        setErrore('Quell\'orario è appena stato preso. Scegline un altro: i tuoi dati restano qui.')
+      } else {
+        setErrore(problema.message === 'troppe'
+          ? 'Hai già delle call in programma con questa email.'
+          : 'Non riesco a salvare la prenotazione. Riprova tra poco: i tuoi dati restano qui.')
+      }
     } finally {
       setInvio(false)
     }
@@ -151,14 +161,15 @@ export default function PrenotaCall({ piano = '', onConferma }) {
           <h3 ref={titolo} tabIndex={-1} className="mb-2 font-bold outline-none">Seleziona una data</h3>
           <Calendario mese={meseVisto} cambiaMese={setMese} giorni={giorni} scelto={giornoScelto} oggi={new Date(roma).toISOString().slice(0, 10)}
             scegli={(g) => { setGiorno(g); setOra(null) }} />
-          {BOZZA && <p className="mt-2 text-sm text-slate-500">Giorni e orari di esempio, ora italiana.</p>}
+          <p className="mt-2 text-sm text-slate-500">Ora italiana.</p>
+          {(errore || avvisoOrari) && <p role="alert" className="mt-2 text-stato-errore">{errore || avvisoOrari}</p>}
           {giornoScelto && (
             <>
               <p className="mt-5 font-bold">Orari di {dataItaliana(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
               {Object.entries(ORARI.fasce).map(([nome, ore]) => (
                 <div key={nome} role="group" aria-label={nome} className="mt-2 grid grid-cols-4 gap-2">
                   {ore.map((h) => (
-                    <button key={h} type="button" aria-pressed={h === oraScelta} disabled={!oraLibera(giornoScelto, h, roma)} onClick={() => setOra(h)}
+                    <button key={h} type="button" aria-pressed={h === oraScelta} disabled={!libera(giornoScelto, h)} onClick={() => setOra(h)}
                       className={`min-h-[48px] rounded-campo border font-bold transition disabled:text-slate-400 disabled:line-through disabled:opacity-60 ${h === oraScelta ? 'border-blue-600 bg-blue-600 text-white' : 'border-linea enabled:hover:border-blue-500'}`}>
                       {h}:00
                     </button>
@@ -166,7 +177,7 @@ export default function PrenotaCall({ piano = '', onConferma }) {
                 </div>
               ))}
               <div className="mt-5 text-right">
-                <button type="button" onClick={() => setPasso(2)} disabled={oraScelta === null} className={PRIMARIO}>Continua</button>
+                <button type="button" onClick={() => { setErrore(''); setPasso(2) }} disabled={oraScelta === null} className={PRIMARIO}>Continua</button>
               </div>
             </>
           )}

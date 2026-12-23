@@ -12,7 +12,7 @@ describe('orari della call', () => {
     expect(oraLibera('2027-01-14', 11, roma)).toBe(true)
   })
   it('salta la domenica e oggi quando è troppo tardi', () => {
-    const giorni = giorniPrenotabili(Date.UTC(2027, 0, 16, 17, 30)) // sabato sera
+    const giorni = giorniPrenotabili(Date.UTC(2027, 0, 16, 18, 30)) // sabato sera
     expect(giorni[0]).toBe('2027-01-18')
     expect(giorni).not.toContain('2027-01-24')
   })

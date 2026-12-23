@@ -25,9 +25,12 @@ export const FUNZIONI = [
   ['Fatica, sonno e dolori degli atleti', [false, false, false, true]],
 ]
 
-// Orari di esempio: gli stessi della pagina "Prenota una call" del sito FONTE
+// Indirizzo della funzione supabase/functions/call. Vuoto = modulo dimostrativo, non invia nulla.
+export const URL_CALL = ''
+
+// Orari scelti da Antonio il 23/12/2026. Gli impegni del suo calendario chiudono quelli occupati.
 export const ORARI = {
-  fasce: { Mattina: [9, 10, 11, 12], Sera: [18, 19] },
+  fasce: { Mattina: [9, 10, 11, 12], Pomeriggio: [13, 14, 15, 16, 17], Sera: [18, 19, 20] },
   giorniChiusi: [0], // 0 = domenica
   festivi: ['2026-12-25', '2026-12-26', '2027-01-01', '2027-01-06'],
   giorniAvanti: 28,
