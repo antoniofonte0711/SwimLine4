@@ -20,6 +20,7 @@ import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 import { registraErrore } from '../lib/registroErrori'
 import { Marchio, Scritta } from '../components/Logo'
 import ConEmoji from '../components/ConEmoji'
+import TestoPrivacy from '../components/TestoPrivacy'
 
 export default function Registrati() {
   const [nome, setNome] = useState('')
@@ -40,6 +41,7 @@ export default function Registrati() {
   const [conAltroCoach, setConAltroCoach] = useState(false)
   const [privacy, setPrivacy] = useState(false)
   const [consensoGenitore, setConsensoGenitore] = useState(false)
+  const [leggi, setLeggi] = useState(false) // informativa aperta qui: andando su /privacy si perdeva quello già scritto
   const [invio, setInvio] = useState(false)
   const [entrato, setEntrato] = useState(false) // account attivo subito (senza conferma email)
   const navigate = useNavigate()
@@ -284,9 +286,13 @@ export default function Registrati() {
         <label className="flex items-start gap-3 mb-4 cursor-pointer">
           <input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} className="mt-1 w-5 h-5 shrink-0 accent-blue-600" />
           <span className="text-sm text-white/90">
-            Ho letto l'<Link to="/privacy" className="text-sky-200 font-bold underline">informativa privacy</Link> e accetto il trattamento dei dati per usare l'app.
+            Ho letto l'informativa privacy e accetto il trattamento dei dati per usare l'app.
           </span>
         </label>
+        <button type="button" onClick={() => setLeggi(!leggi)} aria-expanded={leggi} className="min-h-[44px] -mt-3 mb-2 ml-8 text-sm text-sky-200 font-bold underline">
+          {leggi ? 'Chiudi l\'informativa' : 'Leggi l\'informativa privacy'}
+        </button>
+        {leggi && <div className="max-h-[50vh] overflow-y-auto bg-white rounded-2xl p-4 mb-4 senza-ombra"><TestoPrivacy /></div>}
 
         {error && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mb-4">{error}</p>}
 
