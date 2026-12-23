@@ -1,4 +1,4 @@
-// SwimLine4 — "Prenota la tua call", collegata al Google Calendar di Antonio. NON ancora pubblicata.
+// SwimLine4 — "Prenota la tua call", collegata al Google Calendar di Antonio. Vive nel progetto Supabase di FONTE (fonte-dpe), dove stanno i segreti Google.
 //
 // GET  -> { chiusi: ["AAAA-MM-GG|ora"] }  gli orari già impegnati in calendario (nessun dettaglio degli eventi)
 // POST { giorno, ora, nome, email, squadra, telefono?, piano? } -> crea l'evento con Google Meet e invita il coach
