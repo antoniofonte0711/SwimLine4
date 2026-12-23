@@ -4,25 +4,48 @@
 // true = in cima alla pagina compare l'avviso "Bozza" e la prenotazione non viene mandata a nessuno
 export const BOZZA = true
 
-// prezzo: null = ancora da decidere (la pagina lo dice)
+// Prezzi scelti da Antonio il 23/12/2026 (Base 25, Intermedio 49; l'Avanzato si chiede in call).
+// prezzo: null = nessun prezzo esposto, si richiede la call. Limiti e funzioni per piano sono ancora una proposta.
 export const PIANI = [
-  { id: 'free', nome: 'Free', perChi: 'Per provare SwimLine4 con un piccolo gruppo.', prezzo: '0 €', squadre: '1 squadra', atleti: 'fino a 8 atleti', storico: 'ultimi 30 giorni' },
-  { id: 'base', nome: 'Base', perChi: 'Per una squadra che vuole l\'essenziale.', prezzo: null, squadre: '1 squadra', atleti: 'fino a 20 atleti', storico: 'stagione in corso' },
-  { id: 'intermedio', nome: 'Intermedio', perChi: 'Per il coach che segue più gruppi.', prezzo: null, squadre: 'fino a 3 squadre', atleti: 'fino a 60 atleti', storico: 'tutte le stagioni' },
-  { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società che vuole tutto, senza limiti.', prezzo: null, squadre: 'squadre senza limiti', atleti: 'atleti senza limiti', storico: 'tutte le stagioni', tutto: true },
+  { id: 'free', nome: 'Free', perChi: 'Per provare con un piccolo gruppo', prezzo: '0 €', squadre: '1', atleti: '8', storico: '30 giorni' },
+  { id: 'base', nome: 'Base', perChi: 'Per una squadra', prezzo: '25 €', periodo: 'all\'anno', squadre: '1', atleti: '20', storico: 'Stagione' },
+  { id: 'intermedio', nome: 'Intermedio', perChi: 'Per chi segue più gruppi', prezzo: '49 €', periodo: 'all\'anno', squadre: '3', atleti: '60', storico: 'Tutto' },
+  { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società: tutto illimitato', prezzo: null, squadre: 'Illimitate', atleti: 'Illimitati', storico: 'Illimitato', tutto: true },
 ]
 
-// Funzioni che esistono già nell'app; i quattro valori seguono l'ordine di PIANI
+// Cosa fa l'app. Il numero è il primo piano che comprende la funzione: 0 Free, 1 Base, 2 Intermedio, 3 Avanzato
 export const FUNZIONI = [
-  ['Allenamenti e presenze', [true, true, true, true]],
-  ['Tempi e record degli atleti', [true, true, true, true]],
-  ['Accesso per i genitori', [false, true, true, true]],
-  ['Gare FIN Lombardia con tempi automatici', [false, false, true, true]],
-  ['Cronometro del coach', [false, false, true, true]],
-  ['Allenamento dalla foto del foglio', [false, false, true, true]],
-  ['Riassunto della settimana e della stagione', [false, false, false, true]],
-  ['Previsioni dei tempi', [false, false, false, true]],
-  ['Fatica, sonno e dolori degli atleti', [false, false, false, true]],
+  ['Allenamenti', [
+    ['Allenamento del giorno con km e difficoltà', 0],
+    ['Calendario di allenamenti e gare', 0],
+    ['Presenze', 0],
+    ['Modalità in vasca: un lavoro alla volta', 1],
+    ['Scrivi l\'allenamento a voce o incollando il testo', 1],
+    ['Tipi di lavoro su misura della squadra', 1],
+    ['Allenamento dalla foto del foglio', 2],
+    ['Cronometro del coach', 2],
+  ]],
+  ['Tempi e progressi', [
+    ['Tempi, passaggi e record', 0],
+    ['Grafici dei progressi', 1],
+    ['Lavori nuotati fuori programma', 1],
+    ['Previsioni dei tempi', 3],
+    ['Analisi video (in prova)', 3],
+  ]],
+  ['Gare', [
+    ['Gare in programma e risultati', 0],
+    ['Riscaldamenti di gara', 1],
+    ['Gare FIN Lombardia con tempi automatici', 2],
+    ['Risultati UISP della squadra', 2],
+  ]],
+  ['Squadra e famiglie', [
+    ['Notifiche', 0],
+    ['Accesso per i genitori', 1],
+    ['Punti e premi', 2],
+    ['Certificati medici e tesserini con scadenze', 2],
+    ['Riassunto della settimana e della stagione', 3],
+    ['Fatica, sonno e dolori degli atleti', 3],
+  ]],
 ]
 
 // Indirizzo della funzione supabase/functions/call. Vuoto = modulo dimostrativo, non invia nulla.

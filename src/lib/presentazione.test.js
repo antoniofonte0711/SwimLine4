@@ -22,9 +22,9 @@ describe('orari della call', () => {
   })
 })
 
-it('ogni funzione ha un valore per ciascun piano e l\'ultimo le ha tutte', () => {
-  for (const [, valori] of FUNZIONI) {
-    expect(valori).toHaveLength(PIANI.length)
-    expect(valori.at(-1)).toBe(true)
+it('ogni funzione parte da un piano che esiste, e l\'Avanzato le ha tutte senza prezzo', () => {
+  for (const [, righe] of FUNZIONI) {
+    for (const [, da] of righe) expect(da >= 0 && da < PIANI.length).toBe(true)
   }
+  expect(PIANI.at(-1).prezzo).toBeNull()
 })

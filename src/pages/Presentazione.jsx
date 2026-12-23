@@ -66,7 +66,7 @@ export default function Presentazione({ onConferma }) {
     <div className="overflow-x-clip bg-bordo text-base leading-relaxed text-abisso">
       {BOZZA && (
         <p className="bg-abisso px-5 py-2.5 text-center text-sm font-semibold text-white">
-          Bozza: prezzi, limiti dei piani e orari sono esempi da decidere. Il modulo non invia nulla.
+          Bozza: limiti e funzioni dei piani sono una proposta. Il modulo non invia ancora nulla.
         </p>
       )}
 

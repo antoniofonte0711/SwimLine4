@@ -1,54 +1,64 @@
 import { FUNZIONI, PIANI } from '../lib/presentazione'
 
-// I 4 piani e la tabella di cosa comprendono: usati dalla schermata "Piani" e dalla pagina di presentazione.
+// I 4 piani in una riga sola e sotto tutte le funzioni: usati dalla schermata "Piani" e dalla pagina di presentazione.
 // scegli(id): il piano toccato.
+
+// telefono: il nome della funzione sta sopra le quattro colonne; da md in poi ha la sua colonna
+const RIGA = 'grid grid-cols-4 md:grid-cols-[minmax(0,1.7fr)_repeat(4,minmax(0,1fr))]'
+const NOME = 'col-span-4 text-left md:col-span-1'
+const tono = (p) => (p.tutto ? 'bg-schiuma' : '')
 
 const Segno = ({ si }) => (si
   ? <svg viewBox="0 0 24 24" className="mx-auto h-6 w-6 text-blue-600" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Compreso"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
   : <span className="mx-auto block h-0.5 w-3 rounded bg-slate-400" role="img" aria-label="Non compreso" />)
 
-function Piano({ piano, scegli }) {
-  const { nome, perChi, prezzo, squadre, atleti, storico, tutto } = piano
+function Intestazione({ piano, scegli }) {
+  const { nome, perChi, prezzo, periodo, tutto } = piano
   return (
-    <li className={`flex flex-col rounded-card p-6 ${tutto ? 'bg-abisso text-white' : 'bg-white'}`}>
-      <h3 className="font-display text-2xl font-bold">{nome}</h3>
-      <p className={`mt-1 lg:min-h-[72px] ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{perChi}</p>
-      <p className={`mt-4 font-display font-extrabold leading-10 ${prezzo ? 'text-4xl' : 'text-xl'}`}>{prezzo || 'Prezzo da decidere'}</p>
-      <ul className={`mb-6 mt-4 grid gap-2 border-t pt-4 font-semibold ${tutto ? 'border-white/20' : 'border-linea'}`}>
-        {[squadre, atleti, `storico: ${storico}`].map((v) => <li key={v} className="first-letter:uppercase">{v}</li>)}
-      </ul>
-      <button type="button" onClick={() => scegli(piano.id)}
-        className={`mt-auto min-h-[48px] rounded-2xl font-display font-extrabold transition active:scale-[0.98] ${tutto ? 'bg-white text-blue-600 hover:bg-blue-50' : 'bg-schiuma text-blue-600 hover:bg-blue-200'}`}>
-        Scegli {nome}
+    <th scope="col" className={`flex flex-col items-center rounded-2xl px-1 py-3 text-center sm:px-2 ${tutto ? 'bg-abisso text-white' : ''}`}>
+      <span className="font-display text-sm font-bold sm:text-xl">{nome}</span>
+      <span className={`hidden min-h-[40px] text-sm font-normal leading-5 md:block ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{perChi}</span>
+      <span className={`mt-2 font-display font-extrabold leading-8 ${prezzo ? 'text-2xl sm:text-3xl' : 'text-[13px] sm:text-lg'}`}>{prezzo || 'Su richiesta'}</span>
+      <span className={`mb-3 min-h-[20px] text-xs font-normal sm:text-sm ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{periodo}</span>
+      <button type="button" onClick={() => scegli(piano.id)} aria-label={prezzo ? `Scegli ${nome}` : `Richiedi la call per ${nome}`}
+        className={`mt-auto min-h-[44px] w-full rounded-campo px-1 text-[13px] font-extrabold leading-tight transition active:scale-[0.98] sm:text-base ${tutto ? 'bg-white text-blue-600 hover:bg-blue-50' : 'bg-blue-600 text-white hover:bg-blue-700'}`}>
+        {prezzo ? 'Scegli' : 'Richiedi la call'}
       </button>
-    </li>
+    </th>
   )
 }
 
+const LIMITI = [['Squadre', 'squadre'], ['Atleti', 'atleti'], ['Storico', 'storico']]
+
 export default function PianiSwimline({ scegli, className = '' }) {
   return (
-    <div className={className}>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {PIANI.map((p) => <Piano key={p.id} piano={p} scegli={scegli} />)}
-      </ul>
-
-      <table className="mt-4 block w-full rounded-card bg-white p-5 md:table md:border-separate md:border-spacing-0 md:p-6">
-        <caption className="sr-only">Funzioni comprese in ogni piano</caption>
-        <thead className="block md:table-header-group">
-          <tr className="grid grid-cols-4 md:table-row">
-            <td className="hidden md:table-cell md:w-[40%]" />
-            {PIANI.map((p) => <th key={p.id} scope="col" className="pb-3 text-center text-[13px] md:w-[15%] font-bold sm:text-base">{p.nome}</th>)}
+    <table className={`block w-full rounded-card bg-white p-2 text-abisso shadow-card sm:p-5 ${className}`}>
+      <caption className="sr-only">I piani di SwimLine4 e le funzioni comprese in ognuno</caption>
+      <thead className="block">
+        <tr className={`${RIGA} items-stretch`}>
+          <td className="hidden md:block" />
+          {PIANI.map((p) => <Intestazione key={p.id} piano={p} scegli={scegli} />)}
+        </tr>
+      </thead>
+      <tbody className="block">
+        {LIMITI.map(([nome, campo]) => (
+          <tr key={campo} className={`${RIGA} items-center border-b border-linea`}>
+            <th scope="row" className={`${NOME} px-2 pt-2 font-semibold md:py-3`}>{nome}</th>
+            {PIANI.map((p) => <td key={p.id} className={`self-stretch px-0.5 py-2 text-center text-[13px] font-bold sm:text-base md:py-3 ${tono(p)}`}>{p[campo]}</td>)}
           </tr>
-        </thead>
-        <tbody className="block md:table-row-group">
-          {FUNZIONI.map(([nome, valori]) => (
-            <tr key={nome} className="grid grid-cols-4 items-center border-t border-linea py-3 md:table-row md:py-0">
-              <th scope="row" className="col-span-4 pb-2 text-left font-semibold md:border-t md:border-linea md:py-3">{nome}</th>
-              {valori.map((v, i) => <td key={PIANI[i].id} className="text-center md:border-t md:border-linea md:py-3"><Segno si={v} /></td>)}
+        ))}
+      </tbody>
+      {FUNZIONI.map(([gruppo, righe]) => (
+        <tbody key={gruppo} className="block">
+          <tr className="block"><th scope="colgroup" className="block px-2 pb-2 pt-6 text-left font-display text-lg font-bold">{gruppo}</th></tr>
+          {righe.map(([nome, da]) => (
+            <tr key={nome} className={`${RIGA} items-center border-b border-linea`}>
+              <th scope="row" className={`${NOME} px-2 pt-2 font-medium md:py-3`}>{nome}</th>
+              {PIANI.map((p, i) => <td key={p.id} className={`flex items-center justify-center self-stretch py-2 md:py-3 ${tono(p)}`}><Segno si={i >= da} /></td>)}
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
+      ))}
+    </table>
   )
 }
