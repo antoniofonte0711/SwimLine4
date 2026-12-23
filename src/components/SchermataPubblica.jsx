@@ -16,7 +16,7 @@ export default function SchermataPubblica({ titolo, sotto, larghezza = 'max-w-2x
             className="inline-flex items-center min-h-[44px] text-sm font-semibold text-blue-600">← Indietro</button>
           <Scritta className="h-8" />
         </div>
-        <h1 className="font-display text-[28px] font-extrabold mt-3">{titolo}</h1>
+        {titolo && <h1 className="font-display text-[28px] font-extrabold mt-3">{titolo}</h1>}
         {sotto && <p className="text-slate-500 mt-1">{sotto}</p>}
         {BOZZA && <p className="mt-3 rounded-2xl bg-schiuma px-4 py-2.5 text-sm font-semibold">Bozza: prezzi, limiti dei piani e orari sono esempi. Il modulo non invia nulla.</p>}
         <div className="mt-5">{children}</div>

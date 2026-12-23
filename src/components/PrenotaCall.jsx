@@ -1,18 +1,48 @@
 import { useEffect, useRef, useState } from 'react'
+import Icona from './Icona'
 import { adessoRoma, BOZZA, dataItaliana, giorniPrenotabili, ORARI, oraLibera, PIANI } from '../lib/presentazione'
 
-const PER_CHI = [
-  ['Una squadra', 'Alleno un gruppo e voglio usarla con loro.'],
-  ['Una società', 'Abbiamo più squadre da mettere insieme.'],
-  ['Voglio capire', 'Prima vorrei vedere come funziona.'],
-]
-const PASSI = ['Per chi', 'Giorno e ora', 'I tuoi dati']
 const VUOTO = { nome: '', email: '', telefono: '', squadra: '', piano: '' }
 const CAMPO = 'w-full min-h-[48px] rounded-campo border border-linea bg-white px-3.5 py-2.5 text-base text-abisso focus:outline-none focus:ring-2 focus:ring-blue-500 aria-[invalid=true]:border-stato-errore'
 const PRIMARIO = 'min-h-[48px] rounded-2xl bg-blue-600 px-6 font-display font-extrabold text-white transition hover:bg-blue-700 active:scale-[0.98] disabled:opacity-40 disabled:hover:bg-blue-600'
 const SECONDARIO = 'min-h-[48px] rounded-2xl px-4 font-bold text-blue-600 transition hover:bg-schiuma'
 
 const fascia = (h) => `${h}:00 – ${h}:30`
+
+const SETTIMANA = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
+const FRECCIA = 'flex h-11 w-11 items-center justify-center rounded-full border border-linea text-xl shadow-card transition hover:border-blue-500 disabled:opacity-30 disabled:hover:border-linea'
+
+// Calendario di un mese (mese: "AAAA-MM"). Si toccano solo i giorni con almeno un orario libero.
+function Calendario({ mese, cambiaMese, giorni, scelto, oggi, scegli }) {
+  const [anno, m] = mese.split('-').map(Number)
+  const vuote = (new Date(Date.UTC(anno, m - 1, 1)).getUTCDay() + 6) % 7
+  const quanti = new Date(Date.UTC(anno, m, 0)).getUTCDate()
+  const sposta = (n) => cambiaMese(new Date(Date.UTC(anno, m - 1 + n, 1)).toISOString().slice(0, 7))
+  return (
+    <div className="rounded-2xl border border-linea p-2 sm:p-4">
+      <div className="mb-2 flex items-center justify-between">
+        <button type="button" className={FRECCIA} aria-label="Mese precedente" disabled={mese <= giorni[0].slice(0, 7)} onClick={() => sposta(-1)}>‹</button>
+        <p className="font-bold" aria-live="polite">{dataItaliana(`${mese}-01`, { month: 'long', year: 'numeric' })}</p>
+        <button type="button" className={FRECCIA} aria-label="Mese successivo" disabled={mese >= giorni.at(-1).slice(0, 7)} onClick={() => sposta(1)}>›</button>
+      </div>
+      <div className="grid grid-cols-7 gap-y-1 text-center">
+        {SETTIMANA.map((g) => <span key={g} aria-hidden="true" className="py-1 text-sm text-slate-500">{g}</span>)}
+        {Array.from({ length: vuote }, (_, i) => <span key={`v${i}`} />)}
+        {Array.from({ length: quanti }, (_, i) => {
+          const g = `${mese}-${String(i + 1).padStart(2, '0')}`
+          const libero = giorni.includes(g)
+          return (
+            <button key={g} type="button" disabled={!libero} aria-pressed={g === scelto} onClick={() => scegli(g)}
+              aria-label={dataItaliana(g, { weekday: 'long', day: 'numeric', month: 'long' })}
+              className={`mx-auto h-11 w-full max-w-[44px] rounded-campo transition ${g === scelto ? 'bg-blue-600 font-bold text-white' : libero ? 'font-bold hover:bg-schiuma' : `text-slate-400 opacity-40 ${g === oggi ? 'bg-bordo' : ''}`}`}>
+              {i + 1}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 function Campo({ id, etichetta, errore, facoltativo, children }) {
   return (
@@ -26,12 +56,12 @@ function Campo({ id, etichetta, errore, facoltativo, children }) {
   )
 }
 
-// Prenotazione della call in 3 passi, sul modello della pagina "Prenota una call" di FONTE.
+// Prenotazione della call: data e ora dal calendario del mese, poi i dati.
 // piano: id del piano scelto nella pagina (facoltativo).
 // onConferma(dati): salva la prenotazione; finché non viene passata il modulo è solo dimostrativo e lo dice.
 export default function PrenotaCall({ piano = '', onConferma }) {
   const [passo, setPasso] = useState(1)
-  const [perChi, setPerChi] = useState('')
+  const [mese, setMese] = useState('')
   const [giorno, setGiorno] = useState('')
   const [ora, setOra] = useState(null)
   const [dati, setDati] = useState({ ...VUOTO, piano })
@@ -57,9 +87,10 @@ export default function PrenotaCall({ piano = '', onConferma }) {
   }, [passo])
 
   const giorni = giorniPrenotabili(roma)
-  const giornoScelto = giorni.includes(giorno) ? giorno : giorni[0]
-  const oraScelta = ora !== null && oraLibera(giornoScelto, ora, roma) ? ora : null
-  const quando = `${dataItaliana(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' })}, ${oraScelta === null ? '' : fascia(oraScelta)}`
+  const giornoScelto = giorni.includes(giorno) ? giorno : ''
+  const meseVisto = mese || giorni[0].slice(0, 7)
+  const oraScelta = giornoScelto && ora !== null && oraLibera(giornoScelto, ora, roma) ? ora : null
+  const quando = oraScelta === null ? '' : `${dataItaliana(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' })}, ${fascia(oraScelta)}`
 
   function scrivi(e) {
     const { name, value } = e.target
@@ -78,13 +109,13 @@ export default function PrenotaCall({ piano = '', onConferma }) {
     const primo = Object.keys(nuovi)[0]
     if (primo) return document.getElementById(`call-${primo}`)?.focus()
     // l'orario è scaduto mentre si compilava
-    if (oraScelta === null) return setPasso(2)
+    if (oraScelta === null) return setPasso(1)
 
     setErrore('')
     setInvio(true)
     try {
-      await onConferma?.({ ...dati, perChi, giorno: giornoScelto, ora: oraScelta })
-      setPasso(4)
+      await onConferma?.({ ...dati, giorno: giornoScelto, ora: oraScelta })
+      setPasso(3)
     } catch {
       setErrore('Non riesco a salvare la prenotazione. Riprova tra poco: i tuoi dati restano qui.')
     } finally {
@@ -94,7 +125,8 @@ export default function PrenotaCall({ piano = '', onConferma }) {
 
   function daCapo() {
     setDati({ ...VUOTO, piano })
-    setPerChi('')
+    setGiorno('')
+    setMese('')
     setOra(null)
     setPasso(1)
   }
@@ -105,72 +137,46 @@ export default function PrenotaCall({ piano = '', onConferma }) {
   })
 
   return (
-    <div className="min-w-0 rounded-barra bg-white p-5 shadow-flottante sm:p-8">
-      {passo < 4 && (
-        <ol className="mb-6 grid grid-cols-3 gap-2" aria-label="Passi della prenotazione">
-          {PASSI.map((nome, i) => (
-            <li key={nome} aria-current={passo === i + 1 ? 'step' : undefined}
-              className={`border-t-4 pt-2 text-sm font-bold ${i < passo ? 'border-blue-600 text-abisso' : 'border-linea text-slate-500'}`}>
-              {nome}
-            </li>
-          ))}
-        </ol>
-      )}
+    <div className="min-w-0 rounded-barra bg-white p-5 shadow-card sm:p-8">
+      <div className="mb-6 text-center">
+        <img src={`${import.meta.env.BASE_URL}icons/icon-512.png`} alt="SwimLine4" width="512" height="512" className="mx-auto h-36 w-36 rounded-card" />
+        <p className="mt-4 flex items-center justify-center gap-2 text-lg font-bold">
+          <Icona nome="calendario" className="h-5 w-5" />Call con Antonio
+        </p>
+        <p className="text-slate-500">SwimLine4 · Durata: 30 minuti</p>
+      </div>
 
       {passo === 1 && (
         <>
-          <h3 ref={titolo} tabIndex={-1} className="mb-4 font-display text-2xl font-bold outline-none">Per chi ti serve?</h3>
-          <div className="grid gap-3">
-            {PER_CHI.map(([nome, cosa]) => (
-              <button key={nome} type="button" aria-pressed={perChi === nome} onClick={() => { setPerChi(nome); setPasso(2) }}
-                className={`cliccabile rounded-2xl border px-4 py-4 text-left ${perChi === nome ? 'border-blue-600 bg-schiuma' : 'border-linea'}`}>
-                <span className="block text-lg font-bold">{nome}</span>
-                <span className="block text-slate-500">{cosa}</span>
-              </button>
-            ))}
-          </div>
+          <h3 ref={titolo} tabIndex={-1} className="mb-2 font-bold outline-none">Seleziona una data</h3>
+          <Calendario mese={meseVisto} cambiaMese={setMese} giorni={giorni} scelto={giornoScelto} oggi={new Date(roma).toISOString().slice(0, 10)}
+            scegli={(g) => { setGiorno(g); setOra(null) }} />
+          {BOZZA && <p className="mt-2 text-sm text-slate-500">Giorni e orari di esempio, ora italiana.</p>}
+          {giornoScelto && (
+            <>
+              <p className="mt-5 font-bold">Orari di {dataItaliana(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+              {Object.entries(ORARI.fasce).map(([nome, ore]) => (
+                <div key={nome} role="group" aria-label={nome} className="mt-2 grid grid-cols-4 gap-2">
+                  {ore.map((h) => (
+                    <button key={h} type="button" aria-pressed={h === oraScelta} disabled={!oraLibera(giornoScelto, h, roma)} onClick={() => setOra(h)}
+                      className={`min-h-[48px] rounded-campo border font-bold transition disabled:text-slate-400 disabled:line-through disabled:opacity-60 ${h === oraScelta ? 'border-blue-600 bg-blue-600 text-white' : 'border-linea enabled:hover:border-blue-500'}`}>
+                      {h}:00
+                    </button>
+                  ))}
+                </div>
+              ))}
+              <div className="mt-5 text-right">
+                <button type="button" onClick={() => setPasso(2)} disabled={oraScelta === null} className={PRIMARIO}>Continua</button>
+              </div>
+            </>
+          )}
         </>
       )}
 
       {passo === 2 && (
-        <>
-          <h3 ref={titolo} tabIndex={-1} className="mb-1 font-display text-2xl font-bold outline-none">Quando ti va bene?</h3>
-          <p className="mb-4 text-slate-500">30 minuti, ora italiana.{BOZZA && ' Giorni e orari di esempio.'}</p>
-          <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-3 pt-1" role="group" aria-label="Giorno">
-            {giorni.map((g) => (
-              <button key={g} type="button" aria-pressed={g === giornoScelto} onClick={() => { setGiorno(g); setOra(null) }}
-                aria-label={dataItaliana(g, { weekday: 'long', day: 'numeric', month: 'long' })}
-                className={`w-[64px] shrink-0 snap-start rounded-2xl border py-2.5 text-center transition ${g === giornoScelto ? 'border-blue-600 bg-blue-600 text-white' : 'border-linea hover:border-blue-500'}`}>
-                <span className="block text-sm">{dataItaliana(g, { weekday: 'short' })}</span>
-                <span className="block text-xl font-bold">{dataItaliana(g, { day: 'numeric' })}</span>
-                <span className="block text-sm">{dataItaliana(g, { month: 'short' })}</span>
-              </button>
-            ))}
-          </div>
-          {Object.entries(ORARI.fasce).map(([nome, ore]) => (
-            <div key={nome} role="group" aria-label={nome} className="mt-3">
-              <p className="mb-2 text-sm font-bold">{nome}</p>
-              <div className="grid grid-cols-4 gap-2">
-                {ore.map((h) => (
-                  <button key={h} type="button" aria-pressed={h === oraScelta} disabled={!oraLibera(giornoScelto, h, roma)} onClick={() => setOra(h)}
-                    className={`min-h-[48px] rounded-campo border font-bold transition disabled:text-slate-400 disabled:line-through disabled:opacity-60 ${h === oraScelta ? 'border-blue-600 bg-blue-600 text-white' : 'border-linea enabled:hover:border-blue-500'}`}>
-                    {h}:00
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-          <div className="mt-6 flex items-center justify-between">
-            <button type="button" onClick={() => setPasso(1)} className={SECONDARIO}>Indietro</button>
-            <button type="button" onClick={() => setPasso(3)} disabled={oraScelta === null} className={PRIMARIO}>Continua</button>
-          </div>
-        </>
-      )}
-
-      {passo === 3 && (
         <form onSubmit={conferma} noValidate>
           <h3 ref={titolo} tabIndex={-1} className="mb-1 font-display text-2xl font-bold outline-none">Con chi parlo?</h3>
-          <p className="mb-5 text-slate-500">{perChi} · <span className="font-bold text-abisso">{quando}</span></p>
+          <p className="mb-5 font-bold">{quando}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo id="call-nome" etichetta="Nome e cognome" errore={errori.nome}>
               <input {...attributi('nome')} autoComplete="name" maxLength={80} />
@@ -196,13 +202,13 @@ export default function PrenotaCall({ piano = '', onConferma }) {
           <p className="mt-4 text-sm text-slate-500">Questi dati servono solo per organizzare la call e risponderti.</p>
           {errore && <p role="alert" className="mt-3 text-stato-errore">{errore}</p>}
           <div className="mt-5 flex items-center justify-between">
-            <button type="button" onClick={() => setPasso(2)} className={SECONDARIO}>Indietro</button>
+            <button type="button" onClick={() => setPasso(1)} className={SECONDARIO}>Indietro</button>
             <button type="submit" disabled={invio} className={PRIMARIO}>{invio ? 'Prenoto…' : 'Prenota la call'}</button>
           </div>
         </form>
       )}
 
-      {passo === 4 && (
+      {passo === 3 && (
         <div role="status">
           <h3 ref={titolo} tabIndex={-1} className="mb-2 font-display text-3xl font-bold outline-none">
             {onConferma ? 'Call prenotata' : 'Ecco cosa vedrà il coach'}
