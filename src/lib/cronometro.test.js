@@ -138,6 +138,13 @@ describe('comandi della corsia', () => {
 describe('libero: un tocco parte, un tocco arriva', () => {
   const nuova = () => corsiaLibera(passi(riga({ ripetizioni: 2 })), ['a', 'b'])
   const libero = (c, ...lista) => lista.reduce((n, [id, sec]) => toccaLibero(n, id, s(sec)), c)
+  it('il secondo tocco ferma anche dopo pochi secondi (scarta solo il doppio tocco)', () => {
+    let c = libero(nuova(), ['a', 0], ['a', 0.4])
+    expect(c.atleti.a.tempi).toEqual({}) // doppio tocco sulla partenza: nuota ancora
+    c = libero(c, ['a', 3])
+    expect(c.atleti.a.ultimo).toBe('3"00')
+  })
+
   it('ognuno parte e arriva per conto suo, una ripetizione dopo l\'altra', () => {
     let c = nuova()
     expect(iniziata(c)).toBe(false)
