@@ -26,3 +26,6 @@ prove-video/
 
 # Cloudflare (file temporanei)
 .wrangler/
+
+# Anteprima della pagina di presentazione (strumenti/anteprima-presentazione)
+dist-presentazione/
