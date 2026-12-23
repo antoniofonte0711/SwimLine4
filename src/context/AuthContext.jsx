@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { svuotaCache } from '../lib/codaOffline'
 import { disattivaNotifiche } from '../lib/notifiche'
+import { privacyDaAccettare } from '../lib/privacy'
 
 // Ruoli possibili: 'atleta' | 'coach' | 'genitore' | 'admin'
 // L'admin può anche "vedere come" un altro ruolo (coach, atleta, genitore):
@@ -23,6 +24,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [mancaPrivacy, setMancaPrivacy] = useState(false) // informativa da accettare (vedi ProtectedRoute)
   const [vistaCome, setVistaCome] = useState(() => {
     try {
       // una vista non più esistente (es. "ospite", tolta il 12/10) riporta all'admin
@@ -63,6 +65,7 @@ export function AuthProvider({ children }) {
       if (session?.user) loadProfile(session.user.id)
       else {
         setProfile(null)
+        setMancaPrivacy(false)
         cambiaVista('admin')
         setLoading(false)
       }
@@ -72,12 +75,12 @@ export function AuthProvider({ children }) {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps -- solo all'avvio
 
   async function loadProfile(userId) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single()
+    const [{ data }, manca] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', userId).single(),
+      privacyDaAccettare(userId),
+    ])
     setProfile(data)
+    setMancaPrivacy(manca)
     setLoading(false)
   }
 
@@ -124,7 +127,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, isAdmin, isCoach, ruolo, adminReale, staVedendoCome, cambiaVista, ricaricaProfilo, squadraGestita, entraInSquadra }}
+      value={{ user, profile, loading, isAdmin, isCoach, ruolo, adminReale, staVedendoCome, cambiaVista, ricaricaProfilo, squadraGestita, entraInSquadra, mancaPrivacy, privacyFatta: () => setMancaPrivacy(false) }}
     >
       {children}
     </AuthContext.Provider>

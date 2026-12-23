@@ -411,6 +411,9 @@ RPC.consenso_benessere = ({ p_atleta, p_si }) => {
   else tabelle.benessere = (tabelle.benessere || []).filter((x) => x.atleta_id !== p_atleta)
 }
 
+// migrazione 87: informativa privacy (per rivedere la richiesta: localStorage.removeItem('swimline4:privacyAccettata') e ricarica)
+RPC.stato_privacy = () => ({ versione: null, chiedi: true })
+
 // per le prove: le tabelle si leggono dalla console con __fintoDb
 globalThis.__fintoDb = tabelle
 
