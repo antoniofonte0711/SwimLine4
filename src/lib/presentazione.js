@@ -24,19 +24,19 @@ export const PROVA_PAGAMENTI = true
 
 export const PAGAMENTI = { base: 'https://buy.stripe.com/test_00w5kD8ElcqzaX00YifUQ05', intermedio: 'https://buy.stripe.com/test_14AaEX1bTcqz9SW9uOfUQ06' }
 
-// Consulenza a ore, venduta a parte dai piani: 40 € la prima ora, 30 € ognuna delle successive (Antonio, 24/12/2026: 1 ora 40, 2 ore 70).
+// Consulenza a ore, venduta a parte dai piani: 49 € la prima ora (deciso da Antonio il 25/12/2026), 30 € ognuna delle successive.
 // Un Payment Link per riga, con prezzo pagato una volta sola. Compaiono solo le righe che hanno il link.
 export const CONSULENZA = [
-  { ore: 1, prezzo: 40, link: 'https://buy.stripe.com/test_dRmbJ1cUBbmvd586iCfUQ00' },
-  { ore: 2, prezzo: 70, link: 'https://buy.stripe.com/test_dRm9AT1bT1LV3uy5eyfUQ01' },
-  { ore: 3, prezzo: 100, link: 'https://buy.stripe.com/test_aFacN54o51LV5CGbCWfUQ02' },
+  { ore: 1, prezzo: 49, link: 'https://buy.stripe.com/test_3cI8wP3k1duDaX0gXgfUQ07' },
+  { ore: 2, prezzo: 79, link: 'https://buy.stripe.com/test_4gM28rf2J9enaX07mGfUQ08' },
+  { ore: 3, prezzo: 109, link: 'https://buy.stripe.com/test_7sY8wPf2J9en6GK5eyfUQ09' },
 ]
 
 // Più call da 1 ora nella stessa settimana
 export const PIU_CALL = [
-  { call: 2, prezzo: 70, link: 'https://buy.stripe.com/test_dRm9AT1bT1LV3uy5eyfUQ01' },
-  { call: 3, prezzo: 100, link: 'https://buy.stripe.com/test_aFacN54o51LV5CGbCWfUQ02' },
-  { call: 4, prezzo: 130, link: 'https://buy.stripe.com/test_7sYcN59IpeyHghkfTcfUQ03' },
+  { call: 2, prezzo: 79, link: 'https://buy.stripe.com/test_00wdR94o5bmvghk4aufUQ0a' },
+  { call: 3, prezzo: 109, link: 'https://buy.stripe.com/test_fZueVd9IpeyHc145eyfUQ0b' },
+  { call: 4, prezzo: 139, link: 'https://buy.stripe.com/test_4gM5kD8El76f6GKcH0fUQ0c' },
 ]
 
 // Cosa fa l'app. Il numero è il primo piano che comprende la funzione: 0 Free, 1 Base, 2 Intermedio, 3 Avanzato
