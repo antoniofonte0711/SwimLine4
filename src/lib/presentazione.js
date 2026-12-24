@@ -55,7 +55,7 @@ export const FUNZIONI = [
 ]
 
 // Indirizzo della funzione supabase/functions/call. Vuoto = modulo dimostrativo, non invia nulla.
-export const URL_CALL = ''
+export const URL_CALL = 'https://zhzgajmjoxcqvtjxzqkz.supabase.co/functions/v1/call'
 
 // Orari scelti da Antonio il 23/12/2026. Gli impegni del suo calendario chiudono quelli occupati.
 export const ORARI = {
