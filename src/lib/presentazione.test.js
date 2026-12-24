@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adessoRoma, CONSULENZA, FUNZIONI, giorniPrenotabili, oraLibera, PAGAMENTI, PIANI, PIU_CALL } from './presentazione'
+import { adessoRoma, CONSULENZA, FUNZIONI, giorniPrenotabili, oraLibera, PAGAMENTI, PIANI, PIU_CALL, PROVA_PAGAMENTI } from './presentazione'
 
 describe('orari della call', () => {
   it('usa l\'ora italiana, d\'inverno e d\'estate', () => {
@@ -29,6 +29,7 @@ it('ogni funzione parte da un piano che esiste, e l\'Avanzato le ha tutte senza 
   expect(PIANI.at(-1).prezzo).toBeNull()
 })
 
-it('i link di pagamento sono vuoti oppure di Stripe, mai di prova nell\'app vera', () => {
-  for (const link of [...Object.values(PAGAMENTI), ...[...CONSULENZA, ...PIU_CALL].map((c) => c.link)]) expect(link).toMatch(/^(https:\/\/buy\.stripe\.com\/(?!test_)\w+)?$/)
+it('i link di pagamento sono vuoti oppure di Stripe, e di prova solo se PROVA_PAGAMENTI lo dice', () => {
+  const forma = PROVA_PAGAMENTI ? /^(https:\/\/buy\.stripe\.com\/test_\w+)?$/ : /^(https:\/\/buy\.stripe\.com\/(?!test_)\w+)?$/
+  for (const link of [...Object.values(PAGAMENTI), ...[...CONSULENZA, ...PIU_CALL].map((c) => c.link)]) expect(link).toMatch(forma)
 })

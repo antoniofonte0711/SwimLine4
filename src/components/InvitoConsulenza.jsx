@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import Icona from './Icona'
 import { convenienza, gruppiConsulenza, linkPagamento } from '../lib/acquisti'
-import { CONSULENZA, PIU_CALL } from '../lib/presentazione'
+import { CONSULENZA, PIU_CALL, PROVA_PAGAMENTI } from '../lib/presentazione'
 
 // La consulenza per coach e capi di società: in "Altro", sotto Tipi di lavoro.
 // Un menu a tendina blu: chiuso invita a toccare, aperto mostra le scelte e il pulsante per prenotare.
@@ -78,6 +78,7 @@ export default function InvitoConsulenza({ consulenza = CONSULENZA, piuCall = PI
               className="mt-3 flex min-h-[56px] items-center justify-center rounded-2xl bg-abisso px-4 text-center font-display text-lg font-extrabold transition active:scale-[0.98]">
               Prenota {scelto.intero} a {scelto.prezzo} €
             </a>
+            {PROVA_PAGAMENTI && <p className="mt-2 text-center text-[13px] font-semibold">Pagamento di prova: non si paga niente davvero.</p>}
           </div>
         )}
       </div>
