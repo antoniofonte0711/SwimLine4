@@ -231,7 +231,7 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
             {viaEmail
               ? 'Premi Invia nell\'email che si è aperta. Ti rispondo io per confermare l\'orario.'
               : onConferma
-              ? 'Ti arriva un\'email con il link per collegarti.'
+              ? 'L\'orario è segnato. Ti scrivo io con il link per collegarti.'
               : 'Questa è una prova: nessuna call è stata prenotata e i dati non sono stati inviati.'}
           </p>
           {viaEmail && <a href={link} className={`${SECONDARIO} mr-2 mt-6 inline-flex items-center`}>Riapri l'email</a>}
