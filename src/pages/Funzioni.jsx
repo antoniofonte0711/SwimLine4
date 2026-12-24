@@ -4,6 +4,7 @@ import { percorsoConsentito } from '../lib/permessi'
 import AppShell from '../components/AppShell'
 import { percorsoAttivo, useRegole } from '../lib/regole'
 import Icona from '../components/Icona'
+import InvitoConsulenza from '../components/InvitoConsulenza'
 
 // Funzioni raggruppate per argomento; ogni ruolo vede solo quelle consentite (gruppi vuoti nascosti).
 // Le principali (con descrizione) diventano card grandi, le altre card compatte.
@@ -141,6 +142,8 @@ export default function Funzioni() {
                   </div>
                 )}
               </div>
+              {/* subito sotto Tipi di lavoro: solo coach e capi di società */}
+              {coach && nome === 'Impostazioni' && <div className="mt-3"><InvitoConsulenza /></div>}
             </section>
           )
         })}
