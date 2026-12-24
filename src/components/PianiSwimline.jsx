@@ -1,7 +1,8 @@
-import { FUNZIONI, PIANI } from '../lib/presentazione'
+import { CONSULENZA, FUNZIONI, PAGAMENTI, PIANI } from '../lib/presentazione'
 
 // I 4 piani in una riga sola e sotto tutte le funzioni: usati dalla schermata "Piani" e dalla pagina di presentazione.
-// scegli(id): il piano toccato.
+// scegli(id): il piano toccato, se non ha ancora un link di pagamento.
+// pagamenti e consulenza si passano solo per l'anteprima: i valori veri stanno in src/lib/presentazione.js.
 
 // telefono: il nome della funzione sta sopra le quattro colonne; da md in poi ha la sua colonna
 const RIGA = 'grid grid-cols-4 md:grid-cols-[minmax(0,1.7fr)_repeat(4,minmax(0,1fr))]'
@@ -12,7 +13,28 @@ const Segno = ({ si }) => (si
   ? <svg viewBox="0 0 24 24" className="mx-auto h-6 w-6 text-blue-600" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Compreso"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
   : <span className="mx-auto block h-0.5 w-3 rounded bg-slate-400" role="img" aria-label="Non compreso" />)
 
-function Intestazione({ piano, scegli }) {
+const PULSANTE = 'flex min-h-[44px] items-center justify-center rounded-campo px-1 text-[13px] font-extrabold leading-tight transition active:scale-[0.98] sm:text-base'
+const BLU = 'bg-blue-600 text-white hover:bg-blue-700'
+
+// Consulenza a ore: una fascia larga quanto la tabella, subito sopra la riga "Squadre"
+function Consulenza({ prezzo, testo, link }) {
+  return (
+    <tr className="block py-3">
+      <td className="flex flex-col gap-3 rounded-2xl bg-schiuma p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div>
+          <p className="font-display text-lg font-bold">Ore di consulenza</p>
+          <p className="text-slate-600">{testo}</p>
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-4">
+          <p className="font-bold">{prezzo}</p>
+          <a href={link} className={`${PULSANTE} ${BLU} min-w-[132px] !px-4`}>Compra le ore</a>
+        </div>
+      </td>
+    </tr>
+  )
+}
+
+function Intestazione({ piano, scegli, link }) {
   const { nome, perChi, prezzo, periodo, tutto } = piano
   return (
     <th scope="col" className={`flex flex-col items-center rounded-2xl px-1 py-3 text-center sm:px-2 ${tutto ? 'bg-abisso text-white' : ''}`}>
@@ -20,27 +42,32 @@ function Intestazione({ piano, scegli }) {
       <span className={`hidden min-h-[40px] text-sm font-normal leading-5 md:block ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{perChi}</span>
       <span className={`mt-2 font-display font-extrabold leading-8 ${prezzo ? 'text-2xl sm:text-3xl' : 'text-[13px] sm:text-lg'}`}>{prezzo || 'Su richiesta'}</span>
       <span className={`mb-3 min-h-[20px] text-xs font-normal sm:text-sm ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{periodo}</span>
-      <button type="button" onClick={() => scegli(piano.id)} aria-label={prezzo ? `Scegli ${nome}` : `Richiedi la call per ${nome}`}
-        className={`mt-auto min-h-[44px] w-full rounded-campo px-1 text-[13px] font-extrabold leading-tight transition active:scale-[0.98] sm:text-base ${tutto ? 'bg-white text-blue-600 hover:bg-blue-50' : 'bg-blue-600 text-white hover:bg-blue-700'}`}>
-        {prezzo ? 'Scegli' : 'Richiedi la call'}
-      </button>
+      {link
+        ? <a href={link} aria-label={`Abbonati a ${nome}`} className={`${PULSANTE} ${BLU} mt-auto w-full`}>Abbonati</a>
+        : (
+          <button type="button" onClick={() => scegli(piano.id)} aria-label={prezzo ? `Scegli ${nome}` : `Richiedi la call per ${nome}`}
+            className={`${PULSANTE} mt-auto w-full ${tutto ? 'bg-white text-blue-600 hover:bg-blue-50' : BLU}`}>
+            {prezzo ? 'Scegli' : 'Richiedi la call'}
+          </button>
+        )}
     </th>
   )
 }
 
 const LIMITI = [['Squadre', 'squadre'], ['Atleti', 'atleti'], ['Storico', 'storico'], ['Foto del foglio', 'foto'], ['Grafici dei progressi', 'grafici']]
 
-export default function PianiSwimline({ scegli, className = '' }) {
+export default function PianiSwimline({ scegli, className = '', pagamenti = PAGAMENTI, consulenza = CONSULENZA }) {
   return (
     <table className={`block w-full rounded-card bg-white p-2 text-abisso shadow-card sm:p-5 ${className}`}>
       <caption className="sr-only">I piani di SwimLine4 e le funzioni comprese in ognuno</caption>
       <thead className="block">
         <tr className={`${RIGA} items-stretch`}>
           <td className="hidden md:block" />
-          {PIANI.map((p) => <Intestazione key={p.id} piano={p} scegli={scegli} />)}
+          {PIANI.map((p) => <Intestazione key={p.id} piano={p} scegli={scegli} link={pagamenti[p.id]} />)}
         </tr>
       </thead>
       <tbody className="block">
+        {consulenza.prezzo && pagamenti.consulenza && <Consulenza {...consulenza} link={pagamenti.consulenza} />}
         {LIMITI.map(([nome, campo]) => (
           <tr key={campo} className={`${RIGA} items-center border-b border-linea`}>
             <th scope="row" className={`${NOME} px-2 pt-2 font-semibold md:py-3`}>{nome}</th>
