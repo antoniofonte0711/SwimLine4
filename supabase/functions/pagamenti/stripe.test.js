@@ -27,7 +27,7 @@ describe('firma di Stripe', () => {
 describe('acquisto', () => {
   it('riconosce piani e consulenza', () => {
     expect(acquisto(evento())).toMatchObject({ tipo: 'piano', piano: 'base', ore: null, prova: false, abbonamento: 'sub_1' })
-    expect(acquisto(evento({ mode: 'payment', amount_subtotal: 7000 }))).toMatchObject({ tipo: 'consulenza', ore: 2, piano: null })
+    expect(acquisto(evento({ mode: 'payment', amount_subtotal: 7900 }))).toMatchObject({ tipo: 'consulenza', ore: 2, piano: null })
   })
   it('con uno sconto conta il prezzo pieno', () => {
     expect(acquisto(evento({ amount_total: 0, payment_status: 'no_payment_required' }))).toMatchObject({ piano: 'base', importo: 0 })

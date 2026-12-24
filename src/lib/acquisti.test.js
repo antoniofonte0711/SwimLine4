@@ -17,8 +17,8 @@ describe('acquisti', () => {
   })
   it('più ore costano meno all\'ora', () => {
     const conti = CONSULENZA.map((c) => convenienza(c, CONSULENZA[0].prezzo))
-    expect(conti[0]).toEqual({ alOra: 40, risparmio: 0 })
-    expect(conti[1]).toEqual({ alOra: 35, risparmio: 10 })
+    expect(conti[0]).toEqual({ alOra: 49, risparmio: 0 })
+    expect(conti[1]).toEqual({ alOra: 39.5, risparmio: 19 })
     conti.slice(1).forEach((c, i) => expect(c.alOra).toBeLessThan(conti[i].alOra))
     expect(quanteOre(1)).toBe('1 ora')
     expect(quanteOre(2)).toBe('2 ore')
