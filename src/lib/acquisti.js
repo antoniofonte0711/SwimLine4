@@ -1,0 +1,32 @@
+// Dal pagamento di Stripe all'app (migrazione 88 e supabase/functions/pagamenti).
+// Dopo il pagamento Stripe riporta su /benvenuto?sessione=cs_...: quel numero lo conosce solo chi ha pagato.
+
+const CHIAVE = 'swimline4:acquisto'
+export const leggiSessione = (testo) => (/^cs_[A-Za-z0-9_]{10,200}$/.test(testo || '') ? testo : '')
+
+// Il pagamento da finire di attivare resta sul telefono: sopravvive a registrazione, email di conferma e accesso
+export function ricordaAcquisto(sessione) {
+  try { localStorage.setItem(CHIAVE, sessione) } catch { /* memoria piena o bloccata: resta il numero salvato nell'account */ }
+}
+export function acquistoInSospeso() {
+  try { return leggiSessione(localStorage.getItem(CHIAVE)) } catch { return '' }
+}
+export function dimenticaAcquisto() {
+  try { localStorage.removeItem(CHIAVE) } catch { /* ignorato */ }
+}
+
+// Chi compra da dentro l'app: Stripe riceve il suo id (così l'acquisto è già suo) e trova l'email scritta
+export function linkPagamento(link, utente) {
+  if (!link || !utente) return link
+  const u = new URL(link)
+  u.searchParams.set('client_reference_id', utente.id)
+  if (utente.email) u.searchParams.set('prefilled_email', utente.email)
+  return u.toString()
+}
+
+export const quanteOre = (ore) => `${ore} ${ore === 1 ? 'ora' : 'ore'}`
+
+// Quanto costa ogni ora del pacchetto e quanto si risparmia rispetto a comprarle una alla volta
+export function convenienza({ ore, prezzo }, unaOra) {
+  return { alOra: prezzo / ore, risparmio: unaOra * ore - prezzo }
+}

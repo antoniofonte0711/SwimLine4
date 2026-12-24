@@ -37,6 +37,7 @@ const Privacy = lazy(() => import('./pages/Privacy'))
 const Guida = lazy(() => import('./pages/Guida'))
 const Piani = lazy(() => import('./pages/Piani'))
 const Prenota = lazy(() => import('./pages/Prenota'))
+const Benvenuto = lazy(() => import('./pages/Benvenuto'))
 const Presenze = lazy(() => import('./pages/Presenze'))
 const Squadra = lazy(() => import('./pages/Squadra'))
 const Record = lazy(() => import('./pages/Record'))
@@ -85,6 +86,8 @@ export default function App() {
               <Route path="/guida" element={<Guida />} />
               <Route path="/piani" element={<Piani />} />
               <Route path="/prenota" element={<Prenota />} />
+              {/* qui riporta Stripe dopo il pagamento */}
+              <Route path="/benvenuto" element={<Benvenuto />} />
 
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="/riepilogo" element={<ProtectedRoute><Riepilogo /></ProtectedRoute>} />
