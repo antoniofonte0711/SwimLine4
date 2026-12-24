@@ -18,21 +18,25 @@ export const PIANI = [
 // Pagamento online senza passare da Antonio: i Payment Link di Stripe (https://buy.stripe.com/...), uno per prodotto.
 // Vuoto = il pulsante del piano porta alla call, come prima. I link di prova di Stripe cominciano con /test_.
 // Base e Intermedio: prezzo ricorrente ogni anno.
-export const PAGAMENTI = { base: '', intermedio: '' }
+// PROVA_PAGAMENTI: chiesto da Antonio il 25/12 per vedere i pulsanti online, poi si tolgono.
+// Con true i link sono quelli di prova (nessun soldo vero). Per toglierli: false e link vuoti.
+export const PROVA_PAGAMENTI = true
+
+export const PAGAMENTI = { base: 'https://buy.stripe.com/test_00w5kD8ElcqzaX00YifUQ05', intermedio: 'https://buy.stripe.com/test_14AaEX1bTcqz9SW9uOfUQ06' }
 
 // Consulenza a ore, venduta a parte dai piani: 40 € la prima ora, 30 € ognuna delle successive (Antonio, 24/12/2026: 1 ora 40, 2 ore 70).
 // Un Payment Link per riga, con prezzo pagato una volta sola. Compaiono solo le righe che hanno il link.
 export const CONSULENZA = [
-  { ore: 1, prezzo: 40, link: '' },
-  { ore: 2, prezzo: 70, link: '' },
-  { ore: 3, prezzo: 100, link: '' },
+  { ore: 1, prezzo: 40, link: 'https://buy.stripe.com/test_dRmbJ1cUBbmvd586iCfUQ00' },
+  { ore: 2, prezzo: 70, link: 'https://buy.stripe.com/test_dRm9AT1bT1LV3uy5eyfUQ01' },
+  { ore: 3, prezzo: 100, link: 'https://buy.stripe.com/test_aFacN54o51LV5CGbCWfUQ02' },
 ]
 
 // Più call da 1 ora nella stessa settimana
 export const PIU_CALL = [
-  { call: 2, prezzo: 70, link: '' },
-  { call: 3, prezzo: 100, link: '' },
-  { call: 4, prezzo: 130, link: '' },
+  { call: 2, prezzo: 70, link: 'https://buy.stripe.com/test_dRm9AT1bT1LV3uy5eyfUQ01' },
+  { call: 3, prezzo: 100, link: 'https://buy.stripe.com/test_aFacN54o51LV5CGbCWfUQ02' },
+  { call: 4, prezzo: 130, link: 'https://buy.stripe.com/test_7sYcN59IpeyHghkfTcfUQ03' },
 ]
 
 // Cosa fa l'app. Il numero è il primo piano che comprende la funzione: 0 Free, 1 Base, 2 Intermedio, 3 Avanzato

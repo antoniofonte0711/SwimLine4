@@ -1,5 +1,5 @@
 import { gruppiConsulenza, linkPagamento } from '../lib/acquisti'
-import { CONSULENZA, FUNZIONI, PAGAMENTI, PIANI, PIU_CALL } from '../lib/presentazione'
+import { CONSULENZA, FUNZIONI, PAGAMENTI, PIANI, PIU_CALL, PROVA_PAGAMENTI } from '../lib/presentazione'
 
 // I 4 piani in una riga sola e sotto tutte le funzioni: usati dalla schermata "Piani" e dalla pagina di presentazione.
 // scegli(id): il piano toccato, se non ha ancora un link di pagamento.
@@ -77,6 +77,7 @@ export default function PianiSwimline({ scegli, utente = null, className = '', p
     <table className={`block w-full rounded-card bg-white p-2 text-abisso shadow-card sm:p-5 ${className}`}>
       <caption className="sr-only">I piani di SwimLine4 e le funzioni comprese in ognuno</caption>
       <thead className="block">
+        {PROVA_PAGAMENTI && <tr className="block"><td className="block pb-2 text-center text-sm font-semibold text-slate-600">Pagamenti di prova: non si paga niente davvero.</td></tr>}
         <tr className={`${RIGA} items-stretch`}>
           <td className="hidden md:block" />
           {PIANI.map((p) => <Intestazione key={p.id} piano={p} scegli={scegli} link={linkPagamento(pagamenti[p.id], utente)} />)}
