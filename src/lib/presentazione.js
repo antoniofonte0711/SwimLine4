@@ -1,3 +1,5 @@
+import { festivo } from '../../supabase/functions/call/orari'
+
 // Dati della pagina di presentazione (src/pages/Presentazione.jsx) e della prenotazione della call.
 // Tutto ciò che Antonio deve ancora decidere sta QUI: prezzi, limiti dei piani, orari.
 
@@ -76,8 +78,7 @@ export const URL_CALL = 'https://zhzgajmjoxcqvtjxzqkz.supabase.co/functions/v1/c
 export const ORARI = {
   fasce: { Mattina: [9, 10, 11, 12], Pomeriggio: [13, 14, 15, 16, 17], Sera: [18, 19, 20] },
   giorniChiusi: [0], // 0 = domenica
-  festivi: ['2026-12-25', '2026-12-26', '2027-01-01', '2027-01-06'],
-  giorniAvanti: 28,
+  giorniAvanti: 63,
   preavvisoOre: 2,
 }
 
@@ -105,7 +106,7 @@ export function giorniPrenotabili(roma, orari = ORARI) {
   return Array.from({ length: orari.giorniAvanti }, (_, i) => oggi + i * GIORNO)
     .filter((t) => !orari.giorniChiusi.includes(new Date(t).getUTCDay()))
     .map((t) => new Date(t).toISOString().slice(0, 10))
-    .filter((g) => !orari.festivi.includes(g))
+    .filter((g) => !festivo(g))
     .filter((g) => oreDelGiorno(orari).some((h) => oraLibera(g, h, roma, orari)))
 }
 

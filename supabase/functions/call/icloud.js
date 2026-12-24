@@ -74,7 +74,9 @@ export function iCloud({ email, password, fetch, ICAL, XMLParser }) {
       .map((x) => ({ url: x.url.endsWith('/') ? x.url : `${x.url}/`, nome: String(x.prop.displayname || '') }))
   }
 
-  async function eventi(elenco, da, a) {
+  // Gli eventi del calendario chiamato "Libero" non chiudono orari
+  async function eventi(tutti, da, a) {
+    const elenco = tutti.filter((c) => c.nome.trim().toLowerCase() !== 'libero')
     const corpo = `<c:calendar-query ${NS}><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${orarioIcs(da)}" end="${orarioIcs(a)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`
     const risposte = await Promise.all(elenco.map((cal) => dav(cal.url, 'REPORT', '1', corpo)))
     return risposte.flat().filter((x) => x.prop['calendar-data'])

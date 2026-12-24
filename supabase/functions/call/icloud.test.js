@@ -19,7 +19,7 @@ describe('calendario Apple', () => {
     expect(c).not.toContain('2027-01-25|18')
   })
   it('giorno intero chiude tutto; "disponibile", annullati e rifiutati no', () => {
-    const giorno = ['DTSTART;VALUE=DATE:20270115', 'DTEND;VALUE=DATE:20270116']
+    const giorno = ['DTSTART;VALUE=DATE:20270119', 'DTEND;VALUE=DATE:20270120']
     expect(leggi(ics(...evento(...giorno)))).toHaveLength(12)
     for (const no of ['TRANSP:TRANSPARENT', 'STATUS:CANCELLED', 'ATTENDEE;PARTSTAT=DECLINED:mailto:io@icloud.com']) {
       expect(leggi(ics(...evento(...giorno, no)))).toEqual([])
@@ -51,6 +51,7 @@ describe('calendario Apple', () => {
     const elenco = await icloud.calendari()
     expect(elenco.map((c) => c.nome)).toEqual(['Lavoro', 'Casa'])
     expect(chiusi(await icloud.eventi(elenco, ADESSO, FINE), ADESSO)).toEqual(['2027-01-14|10'])
+    expect(await icloud.eventi([{ ...elenco[0], nome: ' Libero ' }], ADESSO, FINE)).toEqual([])
     expect(icloud.perLeCall(elenco).url).toBe('https://p1-caldav.icloud.com/1/calendars/home/')
     expect(await icloud.crea(elenco[1], 'call1', 'x')).toBe(true)
     expect(await icloud.crea(elenco[1], 'call1', 'x')).toBe(false)
