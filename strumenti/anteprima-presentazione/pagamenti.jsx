@@ -9,8 +9,8 @@ import { CONSULENZA } from '../../src/lib/presentazione'
 createRoot(document.getElementById('root')).render(
   <MemoryRouter>
     <SchermataPubblica titolo="I piani" sotto="Si parte gratis. L'Avanzato ha tutto, senza limiti." larghezza="max-w-6xl">
-      <PianiSwimline scegli={() => {}} pagamenti={{ base: '#base', intermedio: '#intermedio', consulenza: '#consulenza' }}
-        consulenza={{ ...CONSULENZA, prezzo: CONSULENZA.prezzo || 'Prezzo da decidere' }} />
+      <PianiSwimline scegli={() => {}} pagamenti={{ base: '#base', intermedio: '#intermedio' }}
+        consulenza={CONSULENZA.map((c) => ({ ...c, link: `#consulenza-${c.ore}` }))} />
     </SchermataPubblica>
   </MemoryRouter>,
 )

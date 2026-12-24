@@ -17,17 +17,26 @@ const PULSANTE = 'flex min-h-[44px] items-center justify-center rounded-campo px
 const BLU = 'bg-blue-600 text-white hover:bg-blue-700'
 
 // Consulenza a ore: una fascia larga quanto la tabella, subito sopra la riga "Squadre"
-function Consulenza({ prezzo, testo, link }) {
+// Ogni pulsante apre il pagamento di quel numero di ore.
+function Consulenza({ pacchetti }) {
   return (
     <tr className="block py-3">
-      <td className="flex flex-col gap-3 rounded-2xl bg-schiuma p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <td className="flex flex-col gap-3 rounded-2xl bg-schiuma p-4 md:flex-row md:items-center md:justify-between md:gap-6">
         <div>
           <p className="font-display text-lg font-bold">Ore di consulenza</p>
-          <p className="text-slate-600">{testo}</p>
+          <p className="text-slate-600">In videochiamata, su quello che ti serve. Più ore prendi, meno costa ogni ora.</p>
         </div>
-        <div className="flex shrink-0 items-center justify-between gap-4">
-          <p className="font-bold">{prezzo}</p>
-          <a href={link} className={`${PULSANTE} ${BLU} min-w-[132px] !px-4`}>Compra le ore</a>
+        <div className="flex shrink-0 gap-1.5 sm:gap-2">
+          {pacchetti.map(({ ore, prezzo, link }) => {
+            const quante = `${ore} ${ore === 1 ? 'ora' : 'ore'}`
+            return (
+              <a key={ore} href={link} aria-label={`Compra ${quante} di consulenza a ${prezzo} €`}
+                className={`${PULSANTE} ${BLU} min-h-[60px] flex-1 flex-col md:min-w-[76px]`}>
+                <span className="font-semibold">{quante}</span>
+                <span className="text-base sm:text-lg">{prezzo} €</span>
+              </a>
+            )
+          })}
         </div>
       </td>
     </tr>
@@ -57,6 +66,7 @@ function Intestazione({ piano, scegli, link }) {
 const LIMITI = [['Squadre', 'squadre'], ['Atleti', 'atleti'], ['Storico', 'storico'], ['Foto del foglio', 'foto'], ['Grafici dei progressi', 'grafici']]
 
 export default function PianiSwimline({ scegli, className = '', pagamenti = PAGAMENTI, consulenza = CONSULENZA }) {
+  const pacchetti = consulenza.filter((c) => c.link)
   return (
     <table className={`block w-full rounded-card bg-white p-2 text-abisso shadow-card sm:p-5 ${className}`}>
       <caption className="sr-only">I piani di SwimLine4 e le funzioni comprese in ognuno</caption>
@@ -67,7 +77,7 @@ export default function PianiSwimline({ scegli, className = '', pagamenti = PAGA
         </tr>
       </thead>
       <tbody className="block">
-        {consulenza.prezzo && pagamenti.consulenza && <Consulenza {...consulenza} link={pagamenti.consulenza} />}
+        {pacchetti.length > 0 && <Consulenza pacchetti={pacchetti} />}
         {LIMITI.map(([nome, campo]) => (
           <tr key={campo} className={`${RIGA} items-center border-b border-linea`}>
             <th scope="row" className={`${NOME} px-2 pt-2 font-semibold md:py-3`}>{nome}</th>
