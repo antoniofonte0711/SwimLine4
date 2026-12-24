@@ -52,6 +52,18 @@ export default function Home() {
         </Link>
       </div>
 
+      {/* per chi vuole portare SwimLine4 nella sua squadra: resta dentro l'app */}
+      <div className="relative w-full max-w-xs flex flex-col gap-3 mt-5 pt-5 border-t border-white/30">
+        <Link to="/prenota"
+          className="text-center bg-[rgba(4,26,77,0.62)] border border-white/50 text-white font-display font-extrabold rounded-2xl py-3 text-base active:scale-[0.98] transition">
+          Prenota la tua call
+        </Link>
+        <Link to="/piani"
+          className="text-center bg-[rgba(4,26,77,0.62)] border border-white/50 text-white font-display font-extrabold rounded-2xl py-3 text-base active:scale-[0.98] transition">
+          Vedi i piani
+        </Link>
+      </div>
+
       <nav className="relative flex gap-2 mt-8 text-sm font-semibold" aria-label="Informazioni">
         <Link to="/guida" className="px-3 min-h-[44px] inline-flex items-center rounded-xl bg-[rgba(4,26,77,0.45)] backdrop-blur-md">Come funziona</Link>
         <Link to="/privacy" className="px-3 min-h-[44px] inline-flex items-center rounded-xl bg-[rgba(4,26,77,0.45)] backdrop-blur-md">Privacy</Link>

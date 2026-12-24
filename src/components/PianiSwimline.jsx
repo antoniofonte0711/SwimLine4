@@ -1,0 +1,64 @@
+import { FUNZIONI, PIANI } from '../lib/presentazione'
+
+// I 4 piani in una riga sola e sotto tutte le funzioni: usati dalla schermata "Piani" e dalla pagina di presentazione.
+// scegli(id): il piano toccato.
+
+// telefono: il nome della funzione sta sopra le quattro colonne; da md in poi ha la sua colonna
+const RIGA = 'grid grid-cols-4 md:grid-cols-[minmax(0,1.7fr)_repeat(4,minmax(0,1fr))]'
+const NOME = 'col-span-4 text-left md:col-span-1'
+const tono = (p) => (p.tutto ? 'bg-schiuma' : '')
+
+const Segno = ({ si }) => (si
+  ? <svg viewBox="0 0 24 24" className="mx-auto h-6 w-6 text-blue-600" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Compreso"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  : <span className="mx-auto block h-0.5 w-3 rounded bg-slate-400" role="img" aria-label="Non compreso" />)
+
+function Intestazione({ piano, scegli }) {
+  const { nome, perChi, prezzo, periodo, tutto } = piano
+  return (
+    <th scope="col" className={`flex flex-col items-center rounded-2xl px-1 py-3 text-center sm:px-2 ${tutto ? 'bg-abisso text-white' : ''}`}>
+      <span className="font-display text-sm font-bold sm:text-xl">{nome}</span>
+      <span className={`hidden min-h-[40px] text-sm font-normal leading-5 md:block ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{perChi}</span>
+      <span className={`mt-2 font-display font-extrabold leading-8 ${prezzo ? 'text-2xl sm:text-3xl' : 'text-[13px] sm:text-lg'}`}>{prezzo || 'Su richiesta'}</span>
+      <span className={`mb-3 min-h-[20px] text-xs font-normal sm:text-sm ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{periodo}</span>
+      <button type="button" onClick={() => scegli(piano.id)} aria-label={prezzo ? `Scegli ${nome}` : `Richiedi la call per ${nome}`}
+        className={`mt-auto min-h-[44px] w-full rounded-campo px-1 text-[13px] font-extrabold leading-tight transition active:scale-[0.98] sm:text-base ${tutto ? 'bg-white text-blue-600 hover:bg-blue-50' : 'bg-blue-600 text-white hover:bg-blue-700'}`}>
+        {prezzo ? 'Scegli' : 'Richiedi la call'}
+      </button>
+    </th>
+  )
+}
+
+const LIMITI = [['Squadre', 'squadre'], ['Atleti', 'atleti'], ['Storico', 'storico'], ['Foto del foglio', 'foto'], ['Grafici dei progressi', 'grafici']]
+
+export default function PianiSwimline({ scegli, className = '' }) {
+  return (
+    <table className={`block w-full rounded-card bg-white p-2 text-abisso shadow-card sm:p-5 ${className}`}>
+      <caption className="sr-only">I piani di SwimLine4 e le funzioni comprese in ognuno</caption>
+      <thead className="block">
+        <tr className={`${RIGA} items-stretch`}>
+          <td className="hidden md:block" />
+          {PIANI.map((p) => <Intestazione key={p.id} piano={p} scegli={scegli} />)}
+        </tr>
+      </thead>
+      <tbody className="block">
+        {LIMITI.map(([nome, campo]) => (
+          <tr key={campo} className={`${RIGA} items-center border-b border-linea`}>
+            <th scope="row" className={`${NOME} px-2 pt-2 font-semibold md:py-3`}>{nome}</th>
+            {PIANI.map((p) => <td key={p.id} className={`self-stretch px-0.5 py-2 text-center text-[13px] font-bold sm:text-base md:py-3 ${tono(p)}`}>{p[campo]}</td>)}
+          </tr>
+        ))}
+      </tbody>
+      {FUNZIONI.map(([gruppo, righe]) => (
+        <tbody key={gruppo} className="block">
+          <tr className="block"><th scope="colgroup" className="block px-2 pb-2 pt-6 text-left font-display text-lg font-bold">{gruppo}</th></tr>
+          {righe.map(([nome, da]) => (
+            <tr key={nome} className={`${RIGA} items-center border-b border-linea`}>
+              <th scope="row" className={`${NOME} px-2 pt-2 font-medium md:py-3`}>{nome}</th>
+              {PIANI.map((p, i) => <td key={p.id} className={`flex items-center justify-center self-stretch py-2 md:py-3 ${tono(p)}`}><Segno si={i >= da} /></td>)}
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  )
+}
