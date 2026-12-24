@@ -1,9 +1,25 @@
 // Regole degli orari della call, senza rete: le usa la funzione (index.ts) e sono provate in orari.test.js.
 export const ORE = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 export const DURATA_MIN = 30
-export const FESTIVI = ['2026-12-25', '2026-12-26', '2027-01-01', '2027-01-06']
 export const GIORNI_AVANTI = 28
 export const PREAVVISO_ORE = 2
+
+// Festività nazionali: sempre chiuse, ogni anno (il 4 ottobre dal 2026, legge 151/2025)
+const FISSE = ['01-01', '01-06', '04-25', '05-01', '06-02', '08-15', '10-04', '11-01', '12-08', '12-25', '12-26']
+
+export function pasqua(anno) {
+  const a = anno % 19, b = Math.floor(anno / 100), c = anno % 100
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7
+  const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114
+  return Date.UTC(anno, Math.floor(n / 31) - 1, (n % 31) + 1)
+}
+
+// giorno: "AAAA-MM-GG". Comprese Pasqua e il lunedì dell'Angelo
+export function festivo(giorno) {
+  const p = pasqua(Number(giorno.slice(0, 4)))
+  return FISSE.includes(giorno.slice(5)) || [p, p + 864e5].includes(Date.parse(giorno))
+}
 
 // Istante vero di un'ora italiana (tiene conto dell'ora legale)
 export function istante(giorno, ora) {
@@ -32,13 +48,15 @@ export function occupato(giorno, ora, lista) {
   return lista.some(([da, a]) => da < fine && a > inizio)
 }
 
-export function giorniAperti(adesso = Date.now()) {
+// Tutti i giorni prenotabili in teoria, festivi compresi (le domeniche no)
+function finestra(adesso) {
   const oggi = new Date(adesso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' })
   return Array.from({ length: GIORNI_AVANTI }, (_, i) => new Date(Date.parse(oggi) + i * 864e5))
     .filter((d) => d.getUTCDay() !== 0)
     .map((d) => d.toISOString().slice(0, 10))
-    .filter((g) => !FESTIVI.includes(g))
 }
+
+export const giorniAperti = (adesso = Date.now()) => finestra(adesso).filter((g) => !festivo(g))
 
 export const prenotabile = (giorno, ora, adesso = Date.now()) =>
   ORE.includes(ora) && giorniAperti(adesso).includes(giorno) && istante(giorno, ora) >= adesso + PREAVVISO_ORE * 36e5
@@ -46,5 +64,6 @@ export const prenotabile = (giorno, ora, adesso = Date.now()) =>
 // ["2027-01-14|10", …]: solo quali orari sono chiusi, mai cosa c'è in calendario
 export const chiusi = (eventi, adesso = Date.now()) => {
   const lista = impegni(eventi)
-  return giorniAperti(adesso).flatMap((g) => ORE.filter((h) => occupato(g, h, lista)).map((h) => `${g}|${h}`))
+  // i festivi escono chiusi anche verso l'app, qualunque elenco abbia
+  return finestra(adesso).flatMap((g) => ORE.filter((h) => festivo(g) || occupato(g, h, lista)).map((h) => `${g}|${h}`))
 }
