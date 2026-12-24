@@ -51,6 +51,7 @@ describe('calendario Apple', () => {
     const elenco = await icloud.calendari()
     expect(elenco.map((c) => c.nome)).toEqual(['Lavoro', 'Casa'])
     expect(chiusi(await icloud.eventi(elenco, ADESSO, FINE), ADESSO)).toEqual(['2027-01-14|10'])
+    expect(await icloud.eventi([{ ...elenco[0], nome: ' Libero ' }], ADESSO, FINE)).toEqual([])
     expect(icloud.perLeCall(elenco).url).toBe('https://p1-caldav.icloud.com/1/calendars/home/')
     expect(await icloud.crea(elenco[1], 'call1', 'x')).toBe(true)
     expect(await icloud.crea(elenco[1], 'call1', 'x')).toBe(false)
