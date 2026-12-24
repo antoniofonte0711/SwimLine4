@@ -8,7 +8,7 @@
 // Pubblicare senza verifica JWT: la chiama chi non ha ancora un account.
 import ICAL from 'npm:ical.js@2'
 import { XMLParser } from 'npm:fast-xml-parser@4'
-import { chiusi, DURATA_MIN, impegni, istante, occupato, prenotabile } from './orari.js'
+import { chiusi, chiuso, DURATA_MIN, GIORNI_AVANTI, istante, prenotabile } from './orari.js'
 import { iCloud, icsCall } from './icloud.js'
 
 const MAX_PER_EMAIL = 2
@@ -26,7 +26,7 @@ const calendario = () => iCloud({
   email: Deno.env.get('ICLOUD_EMAIL')!.trim(), password: Deno.env.get('ICLOUD_PASSWORD')!.trim(), fetch, ICAL, XMLParser,
 })
 
-const GIORNI = 30 * 864e5
+const GIORNI = GIORNI_AVANTI * 864e5
 
 async function prenota(d: Record<string, unknown>) {
   const testo = (k: string, max: number) => String(d[k] ?? '').trim().slice(0, max)
@@ -43,7 +43,7 @@ async function prenota(d: Record<string, unknown>) {
   if (nostre.length >= MAX_IN_TUTTO || nostre.filter((e) => e.email === email).length >= MAX_PER_EMAIL) {
     return rispondi({ errore: 'troppe' }, 429)
   }
-  if (occupato(giorno, ora, impegni(tutti))) return rispondi({ errore: 'occupato' }, 409)
+  if (chiuso(giorno, ora, tutti)) return rispondi({ errore: 'occupato' }, 409)
 
   const inizio = istante(giorno, ora)
   const link = Deno.env.get('LINK_CALL')
