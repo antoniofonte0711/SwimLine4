@@ -18,7 +18,6 @@ import DomandeIngresso from '../components/DomandeIngresso'
 import VistaOrgoglio from '../components/VistaOrgoglio'
 import { GareFinDelGiorno } from '../components/GareInArrivo'
 import { GareSquadraDelGiorno } from '../components/GareSquadra'
-import InvitoConsulenza from '../components/InvitoConsulenza'
 import { acquistoInSospeso } from '../lib/acquisti'
 import AttesaCoach from '../components/AttesaCoach'
 import { RichiesteCoach } from '../components/AllenatoriSquadra'
@@ -428,8 +427,6 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
             </button>
           </div>
         )}
-
-        <InvitoConsulenza chiudibile />
 
         {/* Da fare: solo le cose in sospeso, non i collegamenti che sono già nella barra in basso */}
         <section aria-label="Da fare" className="bg-white rounded-3xl px-4 pt-3 pb-1 mb-3 shadow-card">
