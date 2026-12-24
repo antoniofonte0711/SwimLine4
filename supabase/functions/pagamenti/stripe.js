@@ -27,9 +27,9 @@ export async function firmaValida(corpo, intestazione, segreto, adesso = Date.no
   return voci.some(([k, v]) => k === 'v1' && uguali(v || '', attesa))
 }
 
-// Cosa è stato comprato, dal tipo di pagamento e dal prezzo in centesimi prima degli sconti (gli stessi di src/lib/presentazione.js)
+// Cosa è stato comprato (i pacchetti di call costano quanto lo stesso numero di ore), dal tipo di pagamento e dal prezzo in centesimi prima degli sconti (gli stessi di src/lib/presentazione.js)
 export const PIANI = { 2500: 'base', 4900: 'intermedio' }
-export const ORE = { 4000: 1, 7000: 2, 10000: 3, 13000: 4, 16000: 5 }
+export const ORE = { 4000: 1, 7000: 2, 10000: 3, 13000: 4 }
 
 // Il pagamento concluso → i dati per registra_acquisto. null = non è un nostro prodotto o non è ancora pagato
 export function acquisto(evento) {

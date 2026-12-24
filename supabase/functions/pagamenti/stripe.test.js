@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONSULENZA, PIANI as PIANI_APP } from '../../../src/lib/presentazione'
+import { CONSULENZA, PIANI as PIANI_APP, PIU_CALL } from '../../../src/lib/presentazione'
 import { acquisto, firma, firmaValida, ORE, PIANI } from './stripe.js'
 
 const evento = (s = {}, resto = {}) => ({
@@ -43,6 +43,7 @@ describe('acquisto', () => {
   })
   it('i prezzi sono gli stessi mostrati nell\'app', () => {
     for (const [centesimi, id] of Object.entries(PIANI)) expect(PIANI_APP.find((p) => p.id === id).prezzo).toBe(`${centesimi / 100} €`)
-    expect(Object.entries(ORE).map(([c, ore]) => ({ ore, prezzo: c / 100 }))).toEqual(CONSULENZA.map(({ ore, prezzo }) => ({ ore, prezzo })))
+    for (const { ore, call, prezzo } of [...CONSULENZA, ...PIU_CALL]) expect(ORE[prezzo * 100]).toBe(ore || call)
+    expect(Object.keys(ORE)).toHaveLength(new Set([...CONSULENZA, ...PIU_CALL].map((c) => c.prezzo)).size)
   })
 })
