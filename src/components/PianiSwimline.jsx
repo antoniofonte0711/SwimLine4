@@ -28,7 +28,7 @@ function Intestazione({ piano, scegli }) {
   )
 }
 
-const LIMITI = [['Squadre', 'squadre'], ['Atleti', 'atleti'], ['Storico', 'storico'], ['Foto del foglio', 'foto']]
+const LIMITI = [['Squadre', 'squadre'], ['Atleti', 'atleti'], ['Storico', 'storico'], ['Foto del foglio', 'foto'], ['Grafici dei progressi', 'grafici']]
 
 export default function PianiSwimline({ scegli, className = '' }) {
   return (

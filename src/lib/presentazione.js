@@ -7,10 +7,10 @@ export const BOZZA = false
 // Prezzi (Base 25, Intermedio 49, Avanzato su richiesta) e contenuto dei piani decisi da Antonio il 23/12/2026.
 // I limiti sono solo mostrati: l'app non li applica ancora.
 export const PIANI = [
-  { id: 'free', nome: 'Free', perChi: 'Per provare la tua squadra', prezzo: '0 €', squadre: '1', atleti: '15', storico: '30 giorni', foto: '1 a settimana' },
-  { id: 'base', nome: 'Base', perChi: 'Per una squadra', prezzo: '25 €', periodo: 'all\'anno', squadre: '1', atleti: '25', storico: 'Stagione', foto: '3 a settimana' },
-  { id: 'intermedio', nome: 'Intermedio', perChi: 'Per chi segue più squadre', prezzo: '49 €', periodo: 'all\'anno', squadre: '3', atleti: '25 a squadra', storico: 'Tutto', foto: 'Illimitate' },
-  { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società: tutto illimitato', prezzo: null, squadre: 'Illimitate', atleti: 'Illimitati', storico: 'Illimitato', foto: 'Illimitate', tutto: true },
+  { id: 'free', nome: 'Free', perChi: 'Per provare la tua squadra', prezzo: '0 €', squadre: '1', atleti: '15', storico: '30 giorni', foto: '1 a settimana', grafici: '—' },
+  { id: 'base', nome: 'Base', perChi: 'Per una squadra', prezzo: '25 €', periodo: 'all\'anno', squadre: '1', atleti: '25', storico: 'Stagione', foto: '3 a settimana', grafici: 'Ultimi 30 giorni' },
+  { id: 'intermedio', nome: 'Intermedio', perChi: 'Per chi segue più squadre', prezzo: '49 €', periodo: 'all\'anno', squadre: '3', atleti: '25 a squadra', storico: 'Tutto', foto: 'Illimitate', grafici: 'Stagione e carriera' },
+  { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società: tutto illimitato', prezzo: null, squadre: 'Illimitate', atleti: 'Illimitati', storico: 'Illimitato', foto: 'Illimitate', grafici: 'Stagione e carriera', tutto: true },
 ]
 
 // Cosa fa l'app. Il numero è il primo piano che comprende la funzione: 0 Free, 1 Base, 2 Intermedio, 3 Avanzato
@@ -25,25 +25,23 @@ export const FUNZIONI = [
     ['Collega il calendario Apple o Google', 1],
     ['Detta l\'allenamento a voce', 2],
     ['Tipi di lavoro su misura della squadra', 3],
-    ['Cronometro del coach', 3],
+    ['Cronometro del coach', 0],
   ]],
   ['Tempi e progressi', [
     ['Tempi dentro l\'allenamento del giorno', 0],
     ['Ultimo record di ogni atleta', 0],
     ['Lavori nuotati fuori programma', 1],
-    ['Grafici degli ultimi 30 giorni', 1],
     ['Passaggi e storico di tempi e record', 2],
-    ['Grafici completi dei progressi', 2],
     ['Previsioni dei tempi', 2],
     ['Caricare e salvare video', 2],
     ['Analisi video (in prova)', 3],
   ]],
   ['Gare', [
     ['Riscaldamenti di gara (nel Free 3)', 0],
-    ['Gare in programma e iscritti', 1],
-    ['Tempi e risultati delle gare', 2],
-    ['Gare FIN Lombardia con tempi automatici', 2],
-    ['Risultati UISP della squadra', 2],
+    ['Segnare le tue gare e i risultati a mano', 0],
+    ['Condividi i risultati', 0],
+    ['Gare inserite in automatico e iscritti', 1],
+    ['Risultati automatici (FIN Lombardia e UISP)', 2],
   ]],
   ['Squadra e famiglie', [
     ['Punti e premi', 0],
