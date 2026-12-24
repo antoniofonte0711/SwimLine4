@@ -149,7 +149,7 @@ export function rientro(c, id, ora) {
 }
 
 // Il coach tocca un atleta. Restituisce la corsia nuova, oppure la stessa se il tocco non vale (doppio tocco, non è partito).
-export function tocca(c, id, ora) {
+export function tocca(c, id, ora, minimoMs = null) {
   let a = rientro(c, id, ora)
   if (a.fuori || a.passo >= c.passi.length) return c
 
@@ -175,7 +175,7 @@ export function tocca(c, id, ora) {
   const metri = passo.tocchi[a.tocchi.length]
   const prima = a.tocchi.length ? a.tocchi[a.tocchi.length - 1] : partenza
   const metriPrima = a.tocchi.length ? passo.tocchi[a.tocchi.length - 1] : 0
-  if (ora - prima < minimo(metri - metriPrima)) return c
+  if (ora - prima < (minimoMs ?? minimo(metri - metriPrima))) return c
 
   const tocchi = [...a.tocchi, ora]
   const tempi = { ...a.tempi }
@@ -298,7 +298,8 @@ export function corsiaLibera(passi, ordine, c) {
 export function toccaLibero(c, id, ora) {
   const a = c.atleti[id]
   if (finito(c, id)) return c
-  if (a.partenza !== null) return tocca(c, id, ora)
+  // qui parte e si ferma quando lo dice il coach, anche dopo pochi secondi: si scarta solo il doppio tocco
+  if (a.partenza !== null) return tocca(c, id, ora, 700)
   if (a.arrivo && ora - a.arrivo < 700) return c // doppio tocco sull'arrivo: non è una partenza
   return { ...conAtleta(c, id, { ...a, partenza: ora }), partito: true }
 }

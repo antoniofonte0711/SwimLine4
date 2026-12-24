@@ -161,7 +161,7 @@ function HomeAtleta() {
 
   // "Com'è andata?": solo se quel giorno ci si è allenati (o c'era l'allenamento e il coach non ha segnato assenze)
   const benessere = ruolo !== 'genitore' && (presenza === 'presente' || (piano?.pubblicato && !presenza)) && (
-    <BenessereOggi atletaId={user.id} giorno={giorno} finito={presenza === 'presente' || righe.length > 0} />
+    <BenessereOggi atletaId={user.id} giorno={giorno} />
   )
 
   return (

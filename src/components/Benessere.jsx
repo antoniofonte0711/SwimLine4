@@ -6,6 +6,7 @@ import { useFigli } from '../lib/famiglia'
 import { dataLocale } from '../lib/lavori'
 import { DOMANDE, completo, perIlCoach, riassunto, siPuoRispondere } from '../lib/benessere'
 import { Riga } from './Impostazione'
+import Icona from './Icona'
 
 // "Com'è andata?" (migrazione 86): fatica, sonno e dolori. Sono dati sulla salute: niente consenso, niente domande.
 // Le regole vere stanno nella banca dati; qui si decide solo cosa mostrare. Se la migrazione manca non compare niente.
@@ -76,17 +77,13 @@ function useDettoNo(id) {
   return [no, dici]
 }
 
-// Atleta, pagina Oggi. finito = l'allenamento c'è già stato di sicuro (presenza o tempi scritti)
-export function BenessereOggi({ atletaId, giorno, finito }) {
+// Atleta, pagina Oggi
+export function BenessereOggi({ atletaId, giorno }) {
   const [stato, ricarica] = useStato(atletaId)
   const [no, diciNo] = useDettoNo(atletaId)
   const oggi = dataLocale()
   if (!stato?.acceso || !siPuoRispondere(giorno, oggi)) return null
-  if (stato.consenso) {
-    // prima dell'allenamento il riquadro resta una riga sola
-    const aperto = finito || giorno < oggi || new Date().getHours() >= 18
-    return <Domande key={giorno} atletaId={atletaId} giorno={giorno} apertoSubito={aperto} />
-  }
+  if (stato.consenso) return <Domande key={giorno} atletaId={atletaId} giorno={giorno} />
   if (no) return null
   return (
     <section className={RIQUADRO} aria-label="Com'è andata?">
@@ -108,9 +105,10 @@ export function BenessereOggi({ atletaId, giorno, finito }) {
   )
 }
 
-function Domande({ atletaId, giorno, apertoSubito }) {
+// Una tendina, sempre chiusa in partenza: chi non vuole rispondere vede solo una riga
+function Domande({ atletaId, giorno }) {
   const [risposte, setRisposte] = useState(undefined) // undefined = non ancora lette
-  const [aperto, setAperto] = useState(apertoSubito)
+  const [aperto, setAperto] = useState(false)
   const [errore, setErrore] = useState('')
 
   useEffect(() => {
@@ -119,7 +117,6 @@ function Domande({ atletaId, giorno, apertoSubito }) {
       .then(({ data, error }) => {
         if (!attivo || error) return
         setRisposte(data || {})
-        if (completo(data)) setAperto(false)
       })
     return () => { attivo = false }
   }, [atletaId, giorno])
@@ -139,26 +136,18 @@ function Domande({ atletaId, giorno, apertoSubito }) {
   }
 
   const testo = riassunto(risposte)
-  if (!aperto) {
-    return (
-      <section className={RIQUADRO} aria-label="Com'è andata?">
-        <button type="button" onClick={() => setAperto(true)} aria-expanded="false" className="cliccabile w-full min-h-[44px] flex items-center justify-between gap-3 text-left">
-          <span className="min-w-0">
-            <span className="block font-display text-lg font-extrabold text-abisso">Com'è andata?</span>
-            <span className="block text-[13px] text-slate-500">{testo || 'Dopo l\'allenamento: fatica, sonno e dolori'}</span>
-          </span>
-          <span className="shrink-0 text-sm font-bold text-blue-600">{testo ? 'Cambia' : 'Rispondi'}</span>
-        </button>
-      </section>
-    )
-  }
   return (
     <section className={RIQUADRO} aria-label="Com'è andata?">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className={TITOLO}>Com'è andata?</p>
-        <p role="status" className="text-[13px] font-semibold text-slate-500">{completo(risposte) ? 'Salvato ✓' : 'Lo vede il coach'}</p>
-      </div>
-      {DOMANDE.map((d) => (
+      <button type="button" onClick={() => setAperto(!aperto)} aria-expanded={aperto} className="cliccabile w-full min-h-[44px] flex items-center justify-between gap-3 text-left">
+        <span className="min-w-0">
+          <span className="block font-display text-lg font-extrabold text-abisso">Com'è andata?</span>
+          <span role="status" className="block text-[13px] text-slate-500">
+            {aperto ? (completo(risposte) ? 'Salvato ✓' : 'Lo vede il coach') : testo || 'Fatica, sonno e dolori'}
+          </span>
+        </span>
+        <Icona nome="freccia" className={`w-5 h-5 shrink-0 text-slate-500 transition-transform ${aperto ? '-rotate-90' : 'rotate-90'}`} />
+      </button>
+      {aperto && DOMANDE.map((d) => (
         <div key={d.campo} role="group" aria-label={d.nome} className="mt-3">
           <p className="text-[13px] font-bold text-slate-500 mb-1.5">{d.nome}</p>
           <div className="grid grid-flow-col auto-cols-fr gap-1.5">
@@ -174,7 +163,7 @@ function Domande({ atletaId, giorno, apertoSubito }) {
           </div>
         </div>
       ))}
-      {risposte.dolori === 2 && <p className="text-[13px] font-semibold text-slate-600 mt-3">Dillo anche a voce al coach e a casa, prima di tornare in acqua.</p>}
+      {aperto && risposte.dolori === 2 && <p className="text-[13px] font-semibold text-slate-600 mt-3">Dillo anche a voce al coach e a casa, prima di tornare in acqua.</p>}
       <Errore>{errore}</Errore>
     </section>
   )

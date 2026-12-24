@@ -32,6 +32,7 @@ Utenti di prova dell'anteprima (dati inventati, `@swimline4.test`): coach `…00
 | `07_prove_a_mano.md` | Telefoni veri (installazione, notifiche, offline, vasca) e prova con la coach esterna | da fare con persone vere |
 | `08_modifiche_30.sql` | Migrazione 30: categorie FIN, compagni senza data di nascita, domanda → notifica al coach e annullabile, risposta → notifica, tempi dal coach → notifica (una per allenamento), fuori piano (notifica, doppioni/futuro bloccati, solo coach risponde), segnalazione → admin, silenzio, sesso, email di recupero → notifica, account eliminato nascosto/bloccato e ripristino | tutto come atteso ✅ (11/10/2026 sera) |
 | `copia-locale/benessere.mjs` | Migrazione 86, "Com'è andata?": consenso (genitore sotto i 14 anni, atleta dai 14), chi scrive, chi legge, ritiro, cambio squadra, copia notturna. Gira sulla copia locale | 36 su 36 ✅ (22/12/2026) |
+| `copia-locale/privacy.mjs` | Migrazione 87, informativa privacy: chi la accetta (sotto i 14 anni solo con il genitore), chi legge, registrazione, admin "al suo posto", copia notturna. Gira sulla copia locale | 21 su 21 ✅ (23/12/2026) |
 | `../ripristino/crea_sql_ripristino.mjs` | Da una copia .json a SQL di ripristino; con `prova` lo prova sull'anteprima e annulla | ✅ dopo la correzione: le colonne aggiunte dopo il backup prendono il valore di partenza |
 
 ### Controlli completi dell'11/10/2026 (sera)

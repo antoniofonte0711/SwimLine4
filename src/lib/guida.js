@@ -49,7 +49,7 @@ export const GUIDA = [
       ['Inizia in vasca', 'Modalità piscina: un lavoro alla volta a caratteri grandi. "Fatto" quando finisci; alla fine "Registra i tempi" o "Torna a Oggi".'],
       ['Scrivi i tempi', 'Nel riquadro blu: apre i lavori del coach con le caselle per i tuoi tempi. Se il coach non ha pubblicato niente, non ci sono tempi da scrivere.'],
       ['Il programma', 'Tutti i lavori del giorno, in ordine.'],
-      ['Com\'è andata?', 'Solo se la tua squadra la usa: dopo l\'allenamento tocca quanta fatica hai fatto, come hai dormito e se hai dolori. Si salva da solo e lo vede il coach, non i compagni. Puoi rispondere anche il giorno dopo. Serve un consenso: sotto i 14 anni lo dà un genitore dal suo telefono.'],
+      ['Com\'è andata?', 'Solo se la tua squadra la usa: dopo l\'allenamento apri la tendina e tocca quanta fatica hai fatto, come hai dormito e se hai dolori. Si salva da solo e lo vede il coach, non i compagni. Puoi rispondere anche il giorno dopo. Serve un consenso: sotto i 14 anni lo dà un genitore dal suo telefono.'],
       ['Com\'è andata oggi', 'Riassunto del giorno: km, tempi, record, punti. Sabato, domenica e lunedì c\'è anche la card della settimana, il lunedì quella appena finita (la X la chiude).'],
       ['Barra in basso', 'Oggi, I miei tempi (progressi, record, previsioni, storico, punti), Gare, Altro e Profilo.'],
       ['Ho nuotato da solo (fuori piano)', 'Hai nuotato fuori dal piano del coach (negli ultimi 30 giorni)? Scrivi metri e cosa hai fatto e premi "Manda al coach": se lo accetta, conta nei tuoi km.'],
