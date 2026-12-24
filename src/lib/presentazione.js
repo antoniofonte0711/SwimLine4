@@ -1,16 +1,16 @@
 // Dati della pagina di presentazione (src/pages/Presentazione.jsx) e della prenotazione della call.
 // Tutto ciò che Antonio deve ancora decidere sta QUI: prezzi, limiti dei piani, orari.
 
-// true = in cima alla pagina compare l'avviso "Bozza" e la prenotazione non viene mandata a nessuno
-export const BOZZA = true
+// true = sulle schermate compare l'avviso "Bozza"
+export const BOZZA = false
 
-// Prezzi scelti da Antonio il 23/12/2026 (Base 25, Intermedio 49; l'Avanzato si chiede in call).
-// prezzo: null = nessun prezzo esposto, si richiede la call. Limiti e funzioni per piano sono ancora una proposta.
+// Prezzi (Base 25, Intermedio 49, Avanzato su richiesta) e contenuto dei piani decisi da Antonio il 23/12/2026.
+// I limiti sono solo mostrati: l'app non li applica ancora.
 export const PIANI = [
-  { id: 'free', nome: 'Free', perChi: 'Per provare con un piccolo gruppo', prezzo: '0 €', squadre: '1', atleti: '8', storico: '30 giorni' },
-  { id: 'base', nome: 'Base', perChi: 'Per una squadra', prezzo: '25 €', periodo: 'all\'anno', squadre: '1', atleti: '20', storico: 'Stagione' },
-  { id: 'intermedio', nome: 'Intermedio', perChi: 'Per chi segue più gruppi', prezzo: '49 €', periodo: 'all\'anno', squadre: '3', atleti: '60', storico: 'Tutto' },
-  { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società: tutto illimitato', prezzo: null, squadre: 'Illimitate', atleti: 'Illimitati', storico: 'Illimitato', tutto: true },
+  { id: 'free', nome: 'Free', perChi: 'Per provare la tua squadra', prezzo: '0 €', squadre: '1', atleti: '15', storico: '30 giorni', foto: '1 a settimana' },
+  { id: 'base', nome: 'Base', perChi: 'Per una squadra', prezzo: '25 €', periodo: 'all\'anno', squadre: '1', atleti: '25', storico: 'Stagione', foto: '3 a settimana' },
+  { id: 'intermedio', nome: 'Intermedio', perChi: 'Per chi segue più squadre', prezzo: '49 €', periodo: 'all\'anno', squadre: '3', atleti: '25 a squadra', storico: 'Tutto', foto: 'Illimitate' },
+  { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società: tutto illimitato', prezzo: null, squadre: 'Illimitate', atleti: 'Illimitati', storico: 'Illimitato', foto: 'Illimitate', tutto: true },
 ]
 
 // Cosa fa l'app. Il numero è il primo piano che comprende la funzione: 0 Free, 1 Base, 2 Intermedio, 3 Avanzato
@@ -18,33 +18,41 @@ export const FUNZIONI = [
   ['Allenamenti', [
     ['Allenamento del giorno con km e difficoltà', 0],
     ['Calendario di allenamenti e gare', 0],
-    ['Presenze', 0],
-    ['Modalità in vasca: un lavoro alla volta', 1],
-    ['Scrivi l\'allenamento a voce o incollando il testo', 1],
-    ['Tipi di lavoro su misura della squadra', 1],
-    ['Allenamento dalla foto del foglio', 2],
-    ['Cronometro del coach', 2],
+    ['Presenze (nel Free ultimi 30 giorni)', 0],
+    ['Modalità in vasca: un lavoro alla volta', 0],
+    ['Carico e scarico nel calendario', 1],
+    ['Scrivi l\'allenamento incollando il testo', 1],
+    ['Collega il calendario Apple o Google', 1],
+    ['Detta l\'allenamento a voce', 2],
+    ['Tipi di lavoro su misura della squadra', 3],
+    ['Cronometro del coach', 3],
   ]],
   ['Tempi e progressi', [
-    ['Tempi, passaggi e record', 0],
-    ['Grafici dei progressi', 1],
+    ['Tempi dentro l\'allenamento del giorno', 0],
+    ['Ultimo record di ogni atleta', 0],
     ['Lavori nuotati fuori programma', 1],
-    ['Previsioni dei tempi', 3],
+    ['Grafici degli ultimi 30 giorni', 1],
+    ['Passaggi e storico di tempi e record', 2],
+    ['Grafici completi dei progressi', 2],
+    ['Previsioni dei tempi', 2],
+    ['Caricare e salvare video', 2],
     ['Analisi video (in prova)', 3],
   ]],
   ['Gare', [
-    ['Gare in programma e risultati', 0],
-    ['Riscaldamenti di gara', 1],
+    ['Riscaldamenti di gara (nel Free 3)', 0],
+    ['Gare in programma e iscritti', 1],
+    ['Tempi e risultati delle gare', 2],
     ['Gare FIN Lombardia con tempi automatici', 2],
     ['Risultati UISP della squadra', 2],
   ]],
   ['Squadra e famiglie', [
-    ['Notifiche', 0],
+    ['Punti e premi', 0],
+    ['"Com\'è andata?": fatica, sonno e dolori', 0],
+    ['Notifiche', 1],
     ['Accesso per i genitori', 1],
-    ['Punti e premi', 2],
     ['Certificati medici e tesserini con scadenze', 2],
-    ['Riassunto della settimana e della stagione', 3],
-    ['Fatica, sonno e dolori degli atleti', 3],
+    ['Riassunto della settimana e della stagione', 2],
+    ['Condividi il riassunto', 2],
   ]],
 ]
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Icona from './Icona'
-import { adessoRoma, BOZZA, dataItaliana, giorniPrenotabili, ORARI, oraLibera, PIANI } from '../lib/presentazione'
+import { adessoRoma, dataItaliana, giorniPrenotabili, ORARI, oraLibera, PIANI } from '../lib/presentazione'
 
 const VUOTO = { nome: '', email: '', telefono: '', squadra: '', piano: '' }
 const CAMPO = 'w-full min-h-[48px] rounded-campo border border-linea bg-white px-3.5 py-2.5 text-base text-abisso focus:outline-none focus:ring-2 focus:ring-blue-500 aria-[invalid=true]:border-stato-errore'
@@ -59,7 +59,7 @@ function Campo({ id, etichetta, errore, facoltativo, children }) {
 // Prenotazione della call: data e ora dal calendario del mese, poi i dati.
 // piano: id del piano scelto nella pagina (facoltativo).
 // onConferma(dati): salva la prenotazione; finché non viene passata il modulo è solo dimostrativo e lo dice.
-export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrari = '' }) {
+export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrari = '', viaEmail = false }) {
   const [passo, setPasso] = useState(1)
   const [mese, setMese] = useState('')
   const [giorno, setGiorno] = useState('')
@@ -68,6 +68,7 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
   const [errori, setErrori] = useState({})
   const [errore, setErrore] = useState('')
   const [invio, setInvio] = useState(false)
+  const [link, setLink] = useState('')
   const [roma, setRoma] = useState(() => adessoRoma())
   const titolo = useRef(null)
   const primoGiro = useRef(true)
@@ -116,7 +117,8 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
     setErrore('')
     setInvio(true)
     try {
-      await onConferma?.({ ...dati, giorno: giornoScelto, ora: oraScelta })
+      const risposta = await onConferma?.({ ...dati, giorno: giornoScelto, ora: oraScelta })
+      if (viaEmail) setLink(risposta)
       setPasso(3)
     } catch (problema) {
       if (problema.message === 'occupato') {
@@ -214,7 +216,7 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
           {errore && <p role="alert" className="mt-3 text-stato-errore">{errore}</p>}
           <div className="mt-5 flex items-center justify-between">
             <button type="button" onClick={() => setPasso(1)} className={SECONDARIO}>Indietro</button>
-            <button type="submit" disabled={invio} className={PRIMARIO}>{invio ? 'Prenoto…' : 'Prenota la call'}</button>
+            <button type="submit" disabled={invio} className={PRIMARIO}>{viaEmail ? 'Scrivi l\'email' : invio ? 'Prenoto…' : 'Prenota la call'}</button>
           </div>
         </form>
       )}
@@ -222,15 +224,18 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
       {passo === 3 && (
         <div role="status">
           <h3 ref={titolo} tabIndex={-1} className="mb-2 font-display text-3xl font-bold outline-none">
-            {onConferma ? 'Call prenotata' : 'Ecco cosa vedrà il coach'}
+            {viaEmail ? 'Manca solo l\'invio' : onConferma ? 'Call prenotata' : 'Ecco cosa vedrà il coach'}
           </h3>
-          <p className="text-lg">Ci sentiamo <b>{quando}</b>.</p>
+          <p className="text-lg">{viaEmail ? 'Orario richiesto:' : 'Ci sentiamo'} <b>{quando}</b>.</p>
           <p className="mt-3 text-slate-500">
-            {onConferma
+            {viaEmail
+              ? 'Premi Invia nell\'email che si è aperta. Ti rispondo io per confermare l\'orario.'
+              : onConferma
               ? 'Ti arriva un\'email con il link per collegarti.'
               : 'Questa è una prova: nessuna call è stata prenotata e i dati non sono stati inviati.'}
           </p>
-          <button type="button" onClick={daCapo} className={`${PRIMARIO} mt-6`}>{onConferma ? 'Prenota un\'altra call' : 'Riprova da capo'}</button>
+          {viaEmail && <a href={link} className={`${SECONDARIO} mr-2 mt-6 inline-flex items-center`}>Riapri l'email</a>}
+          <button type="button" onClick={daCapo} className={`${PRIMARIO} mt-6`}>{onConferma && !viaEmail ? 'Prenota un\'altra call' : 'Riprova da capo'}</button>
         </div>
       )}
     </div>
