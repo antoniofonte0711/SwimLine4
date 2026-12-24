@@ -26,6 +26,15 @@ export function linkPagamento(link, utente) {
 
 export const quanteOre = (ore) => `${ore} ${ore === 1 ? 'ora' : 'ore'}`
 
+// Le scelte in vendita, divise in una call unica (a ore) e più call da 1 ora nella stessa settimana.
+// "ore" è il totale delle ore, anche per i pacchetti di call.
+export function gruppiConsulenza(consulenza, piuCall) {
+  return [
+    { titolo: 'Una call', voci: consulenza.map((c) => ({ ...c, nome: quanteOre(c.ore), intero: quanteOre(c.ore) })) },
+    { titolo: 'Più call da 1 ora in una settimana', voci: piuCall.map((c) => ({ ...c, ore: c.call, nome: `${c.call} call`, intero: `${c.call} call da 1 ora` })) },
+  ].map((g) => ({ ...g, voci: g.voci.filter((v) => v.link) })).filter((g) => g.voci.length)
+}
+
 // Quanto costa ogni ora del pacchetto e quanto si risparmia rispetto a comprarle una alla volta
 export function convenienza({ ore, prezzo }, unaOra) {
   return { alOra: prezzo / ore, risparmio: unaOra * ore - prezzo }

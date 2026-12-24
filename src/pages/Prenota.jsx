@@ -4,13 +4,14 @@ import PrenotaCall from '../components/PrenotaCall'
 import SchermataPubblica from '../components/SchermataPubblica'
 import { emailCall, orariChiusi, prenotaCall } from '../lib/call'
 import { quanteOre } from '../lib/acquisti'
-import { CONSULENZA, dataItaliana, PIANI, URL_CALL } from '../lib/presentazione'
+import { CONSULENZA, dataItaliana, PIANI, PIU_CALL, URL_CALL } from '../lib/presentazione'
 
 export default function Prenota() {
   const [parametri] = useSearchParams()
   // /prenota?piano=base: il piano scelto nella schermata "Piani"
   // /prenota?consulenza=2: ore già pagate, scritte nella prenotazione al posto del piano
-  const ore = CONSULENZA.find((c) => c.ore === Number(parametri.get('consulenza')))?.ore
+  // con i pacchetti di call il numero è il totale delle ore, e può superare quelle di una call sola
+  const ore = [...CONSULENZA.map((c) => c.ore), ...PIU_CALL.map((c) => c.call)].find((n) => n === Number(parametri.get('consulenza')))
   const piano = ore ? `Consulenza ${quanteOre(ore)}` : PIANI.find((p) => p.id === parametri.get('piano'))?.id
   const [chiusi, setChiusi] = useState(URL_CALL ? null : undefined)
   const [avviso, setAvviso] = useState('')

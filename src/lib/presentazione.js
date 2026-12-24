@@ -26,8 +26,13 @@ export const CONSULENZA = [
   { ore: 1, prezzo: 40, link: '' },
   { ore: 2, prezzo: 70, link: '' },
   { ore: 3, prezzo: 100, link: '' },
-  { ore: 4, prezzo: 130, link: '' },
-  { ore: 5, prezzo: 160, link: '' },
+]
+
+// Più call da 1 ora nella stessa settimana
+export const PIU_CALL = [
+  { call: 2, prezzo: 70, link: '' },
+  { call: 3, prezzo: 100, link: '' },
+  { call: 4, prezzo: 130, link: '' },
 ]
 
 // Cosa fa l'app. Il numero è il primo piano che comprende la funzione: 0 Free, 1 Base, 2 Intermedio, 3 Avanzato
