@@ -1,0 +1,48 @@
+// Avvisi di Stripe: firma e traduzione in un acquisto. Senza librerie, così si prova anche con vitest.
+
+const TOLLERANZA_S = 300 // un avviso vecchio rimandato da un altro non vale
+
+const esadecimale = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('')
+
+function uguali(a, b) {
+  if (a.length !== b.length) return false
+  let diverso = 0
+  for (let i = 0; i < a.length; i++) diverso |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diverso === 0
+}
+
+export async function firma(corpo, segreto, t) {
+  const testo = new TextEncoder()
+  const chiave = await crypto.subtle.importKey('raw', testo.encode(segreto), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  return esadecimale(await crypto.subtle.sign('HMAC', chiave, testo.encode(`${t}.${corpo}`)))
+}
+
+// intestazione: "t=...,v1=...[,v1=...]" (Stripe può aggiungere altre voci: si ignorano)
+export async function firmaValida(corpo, intestazione, segreto, adesso = Date.now()) {
+  if (!segreto || !intestazione) return false
+  const voci = intestazione.split(',').map((v) => v.trim().split('='))
+  const t = Number(voci.find(([k]) => k === 't')?.[1])
+  if (!t || Math.abs(adesso / 1000 - t) > TOLLERANZA_S) return false
+  const attesa = await firma(corpo, segreto, t)
+  return voci.some(([k, v]) => k === 'v1' && uguali(v || '', attesa))
+}
+
+// Cosa è stato comprato, dal tipo di pagamento e dal prezzo in centesimi prima degli sconti (gli stessi di src/lib/presentazione.js)
+export const PIANI = { 2500: 'base', 4900: 'intermedio' }
+export const ORE = { 4000: 1, 7000: 2, 10000: 3, 13000: 4, 16000: 5 }
+
+// Il pagamento concluso → i dati per registra_acquisto. null = non è un nostro prodotto o non è ancora pagato
+export function acquisto(evento) {
+  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(evento.type)) return null
+  const s = evento.data.object
+  // no_payment_required: sconto del 100%
+  if (!['paid', 'no_payment_required'].includes(s.payment_status) || s.currency !== 'eur') return null
+  const piano = s.mode === 'subscription' ? PIANI[s.amount_subtotal] : undefined
+  const ore = s.mode === 'payment' ? ORE[s.amount_subtotal] : undefined
+  if (!piano && !ore) return null
+  return {
+    sessione: s.id, tipo: piano ? 'piano' : 'consulenza', piano: piano || null, ore: ore || null,
+    importo: s.amount_total, email: s.customer_details?.email || null, abbonamento: s.subscription || null,
+    persona: s.client_reference_id || null, prova: evento.livemode !== true,
+  }
+}

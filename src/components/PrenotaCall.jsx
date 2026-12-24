@@ -58,8 +58,9 @@ function Campo({ id, etichetta, errore, facoltativo, children }) {
 
 // Prenotazione della call: data e ora dal calendario del mese, poi i dati.
 // piano: id del piano scelto nella pagina (facoltativo).
+// consulenza: "2 ore" già pagate, al posto della call gratuita di 30 minuti (piano contiene lo stesso testo per il calendario).
 // onConferma(dati): salva la prenotazione; finché non viene passata il modulo è solo dimostrativo e lo dice.
-export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrari = '', viaEmail = false }) {
+export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrari = '', viaEmail = false, consulenza = '' }) {
   const [passo, setPasso] = useState(1)
   const [mese, setMese] = useState('')
   const [giorno, setGiorno] = useState('')
@@ -155,7 +156,7 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
         <p className="mt-4 flex items-center justify-center gap-2 text-lg font-bold">
           <Icona nome="calendario" className="h-5 w-5" />Call con Antonio
         </p>
-        <p className="text-slate-500">SwimLine4 · Durata: 30 minuti</p>
+        <p className="text-slate-500">SwimLine4 · {consulenza ? `Consulenza di ${consulenza}: scegli quando cominciare` : 'Durata: 30 minuti'}</p>
       </div>
 
       {passo === 1 && (
@@ -203,14 +204,14 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
             <Campo id="call-telefono" etichetta="Telefono" facoltativo>
               <input {...attributi('telefono')} type="tel" autoComplete="tel" maxLength={30} />
             </Campo>
-            <div className="sm:col-span-2">
+            {!consulenza && <div className="sm:col-span-2">
               <Campo id="call-piano" etichetta="Piano che ti interessa" facoltativo>
                 <select {...attributi('piano')}>
                   <option value="">Non lo so ancora</option>
                   {PIANI.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
                 </select>
               </Campo>
-            </div>
+            </div>}
           </div>
           <p className="mt-4 text-sm text-slate-500">Questi dati servono solo per organizzare la call e risponderti.</p>
           {errore && <p role="alert" className="mt-3 text-stato-errore">{errore}</p>}

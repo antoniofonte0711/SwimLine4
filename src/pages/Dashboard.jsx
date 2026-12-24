@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
@@ -18,6 +18,8 @@ import DomandeIngresso from '../components/DomandeIngresso'
 import VistaOrgoglio from '../components/VistaOrgoglio'
 import { GareFinDelGiorno } from '../components/GareInArrivo'
 import { GareSquadraDelGiorno } from '../components/GareSquadra'
+import InvitoConsulenza from '../components/InvitoConsulenza'
+import { acquistoInSospeso } from '../lib/acquisti'
 import AttesaCoach from '../components/AttesaCoach'
 import { RichiesteCoach } from '../components/AllenatoriSquadra'
 import { useRegole } from '../lib/regole'
@@ -427,6 +429,8 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
           </div>
         )}
 
+        <InvitoConsulenza chiudibile />
+
         {/* Da fare: solo le cose in sospeso, non i collegamenti che sono già nella barra in basso */}
         <section aria-label="Da fare" className="bg-white rounded-3xl px-4 pt-3 pb-1 mb-3 shadow-card">
           <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">Da fare</p>
@@ -512,7 +516,10 @@ function HomeCoach() {
 }
 
 export default function Dashboard() {
-  const { ruolo } = useAuth()
+  const { ruolo, profile } = useAuth()
+  // ha pagato un piano e poi si è registrato o è entrato: si finisce di attivarlo
+  const sospeso = ['coach', 'coach_in_attesa'].includes(profile?.role) && acquistoInSospeso()
+  if (sospeso) return <Navigate to={`/benvenuto?sessione=${sospeso}`} replace />
   if (ruolo === 'coach_in_attesa') return <AppShell titolo="Oggi" attiva="home"><AttesaCoach /></AppShell>
   return ruolo === 'coach' ? <HomeCoach /> : <HomeAtleta />
 }

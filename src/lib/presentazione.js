@@ -15,6 +15,21 @@ export const PIANI = [
   { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società: tutto illimitato', prezzo: null, squadre: 'Illimitate', atleti: 'Illimitati', storico: 'Illimitato', foto: 'Illimitate', grafici: 'Stagione e carriera', tutto: true },
 ]
 
+// Pagamento online senza passare da Antonio: i Payment Link di Stripe (https://buy.stripe.com/...), uno per prodotto.
+// Vuoto = il pulsante del piano porta alla call, come prima. I link di prova di Stripe cominciano con /test_.
+// Base e Intermedio: prezzo ricorrente ogni anno.
+export const PAGAMENTI = { base: '', intermedio: '' }
+
+// Consulenza a ore, venduta a parte dai piani: 40 € la prima ora, 30 € ognuna delle successive (Antonio, 24/12/2026: 1 ora 40, 2 ore 70).
+// Un Payment Link per riga, con prezzo pagato una volta sola. Compaiono solo le righe che hanno il link.
+export const CONSULENZA = [
+  { ore: 1, prezzo: 40, link: '' },
+  { ore: 2, prezzo: 70, link: '' },
+  { ore: 3, prezzo: 100, link: '' },
+  { ore: 4, prezzo: 130, link: '' },
+  { ore: 5, prezzo: 160, link: '' },
+]
+
 // Cosa fa l'app. Il numero è il primo piano che comprende la funzione: 0 Free, 1 Base, 2 Intermedio, 3 Avanzato
 export const FUNZIONI = [
   ['Allenamenti', [
