@@ -1,7 +1,7 @@
 // Regole degli orari della call, senza rete: le usa la funzione (index.ts) e sono provate in orari.test.js.
 export const ORE = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 export const DURATA_MIN = 30
-export const GIORNI_AVANTI = 28
+export const GIORNI_AVANTI = 63 // circa due mesi
 export const PREAVVISO_ORE = 2
 
 // Festività nazionali: sempre chiuse, ogni anno (il 4 ottobre dal 2026, legge 151/2025)
@@ -42,6 +42,12 @@ export function impegni(eventi) {
     ])
 }
 
+// Orari aperti a mano anche se il calendario è occupato (chiesti da Antonio). Una call già prenotata li chiude lo stesso.
+export const APERTI = ['2027-01-14|14', '2027-01-15|14', '2027-01-16|14']
+
+export const chiuso = (giorno, ora, eventi) =>
+  occupato(giorno, ora, impegni(APERTI.includes(`${giorno}|${ora}`) ? eventi.filter((e) => e.email) : eventi))
+
 export function occupato(giorno, ora, lista) {
   const inizio = istante(giorno, ora)
   const fine = inizio + DURATA_MIN * 60000
@@ -62,8 +68,6 @@ export const prenotabile = (giorno, ora, adesso = Date.now()) =>
   ORE.includes(ora) && giorniAperti(adesso).includes(giorno) && istante(giorno, ora) >= adesso + PREAVVISO_ORE * 36e5
 
 // ["2027-01-14|10", …]: solo quali orari sono chiusi, mai cosa c'è in calendario
-export const chiusi = (eventi, adesso = Date.now()) => {
-  const lista = impegni(eventi)
-  // i festivi escono chiusi anche verso l'app, qualunque elenco abbia
-  return finestra(adesso).flatMap((g) => ORE.filter((h) => festivo(g) || occupato(g, h, lista)).map((h) => `${g}|${h}`))
-}
+// i festivi escono chiusi anche verso l'app, qualunque elenco abbia
+export const chiusi = (eventi, adesso = Date.now()) =>
+  finestra(adesso).flatMap((g) => ORE.filter((h) => festivo(g) || chiuso(g, h, eventi)).map((h) => `${g}|${h}`))

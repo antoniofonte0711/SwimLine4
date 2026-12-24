@@ -19,7 +19,7 @@ describe('calendario Apple', () => {
     expect(c).not.toContain('2027-01-25|18')
   })
   it('giorno intero chiude tutto; "disponibile", annullati e rifiutati no', () => {
-    const giorno = ['DTSTART;VALUE=DATE:20270115', 'DTEND;VALUE=DATE:20270116']
+    const giorno = ['DTSTART;VALUE=DATE:20270119', 'DTEND;VALUE=DATE:20270120']
     expect(leggi(ics(...evento(...giorno)))).toHaveLength(12)
     for (const no of ['TRANSP:TRANSPARENT', 'STATUS:CANCELLED', 'ATTENDEE;PARTSTAT=DECLINED:mailto:io@icloud.com']) {
       expect(leggi(ics(...evento(...giorno, no)))).toEqual([])

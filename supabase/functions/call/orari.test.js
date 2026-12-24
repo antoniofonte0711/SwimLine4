@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chiusi, festivo, istante, ORE, prenotabile } from './orari'
+import { chiuso, chiusi, festivo, istante, ORE, prenotabile } from './orari'
 import { ORARI, oreDelGiorno } from '../../../src/lib/presentazione'
 
 const ADESSO = Date.parse('2027-01-13T10:00:00Z') // mercoledì, 11:00 in Italia
@@ -24,7 +24,7 @@ describe('orari della call e calendario', () => {
     expect(c.filter((x) => x.startsWith('2027-01-14'))).toEqual(['2027-01-14|10', '2027-01-14|11'])
   })
   it('un giorno intero "Occupato" chiude tutto; "Disponibile", annullati e rifiutati no', () => {
-    const giorno = { start: { date: '2027-01-15' }, end: { date: '2027-01-16' } }
+    const giorno = { start: { date: '2027-01-19' }, end: { date: '2027-01-20' } }
     expect(chiusi([giorno], ADESSO)).toHaveLength(ORE.length)
     expect(chiusi([
       { ...giorno, transparency: 'transparent' },
@@ -36,5 +36,19 @@ describe('orari della call e calendario', () => {
     expect(prenotabile('2027-01-13', 12, ADESSO)).toBe(false)
     expect(prenotabile('2027-01-13', 13, ADESSO)).toBe(true)
     expect(prenotabile('2027-01-17', 10, ADESSO)).toBe(false)
+  })
+})
+
+describe('orari aperti a mano', () => {
+  const occupato = { start: { dateTime: '2027-01-14T00:00:00+01:00' }, end: { dateTime: '2027-01-17T00:00:00+01:00' } }
+  it('le 14 del 14, 15 e 16 gennaio restano aperte, il resto no', () => {
+    for (const g of ['2027-01-14', '2027-01-15', '2027-01-16']) {
+      expect(chiuso(g, 14, [occupato])).toBe(false)
+      expect(chiuso(g, 13, [occupato])).toBe(true)
+    }
+  })
+  it('una call già prenotata chiude anche l\'orario aperto a mano', () => {
+    const call = { email: 'coach@esempio.it', start: { dateTime: '2027-01-14T14:00:00+01:00' }, end: { dateTime: '2027-01-14T14:30:00+01:00' } }
+    expect(chiuso('2027-01-14', 14, [occupato, call])).toBe(true)
   })
 })

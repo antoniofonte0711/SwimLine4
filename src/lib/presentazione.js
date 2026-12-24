@@ -63,7 +63,7 @@ export const URL_CALL = 'https://zhzgajmjoxcqvtjxzqkz.supabase.co/functions/v1/c
 export const ORARI = {
   fasce: { Mattina: [9, 10, 11, 12], Pomeriggio: [13, 14, 15, 16, 17], Sera: [18, 19, 20] },
   giorniChiusi: [0], // 0 = domenica
-  giorniAvanti: 28,
+  giorniAvanti: 63,
   preavvisoOre: 2,
 }
 
