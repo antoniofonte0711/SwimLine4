@@ -40,9 +40,13 @@ export function acquisto(evento) {
   const piano = s.mode === 'subscription' ? PIANI[s.amount_subtotal] : undefined
   const ore = s.mode === 'payment' ? ORE[s.amount_subtotal] : undefined
   if (!piano && !ore) return null
+  // consulenza prenotata prima di pagare: al posto della persona Stripe riporta il numero della prenotazione
+  const riferimento = s.client_reference_id || ''
+  const prenotazione = ore && riferimento.startsWith('pren_') ? riferimento : null
   return {
+    ...(prenotazione ? { prenotazione } : {}),
     sessione: s.id, tipo: piano ? 'piano' : 'consulenza', piano: piano || null, ore: ore || null,
     importo: s.amount_total, email: s.customer_details?.email || null, abbonamento: s.subscription || null,
-    persona: s.client_reference_id || null, prova: evento.livemode !== true,
+    persona: prenotazione ? null : riferimento || null, prova: evento.livemode !== true,
   }
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useAuth } from '../context/AuthContext'
+import { Link } from 'react-router-dom'
 import Icona from './Icona'
-import { convenienza, gruppiConsulenza, linkPagamento } from '../lib/acquisti'
+import { convenienza, gruppiConsulenza } from '../lib/acquisti'
 import { CONSULENZA, PIU_CALL, PROVA_PAGAMENTI } from '../lib/presentazione'
 
 // La consulenza per coach e capi di società: in "Altro", sotto Tipi di lavoro.
-// Un menu a tendina blu: chiuso invita a toccare, aperto mostra le scelte e il pulsante per prenotare.
+// Un menu a tendina blu: chiuso invita a toccare, aperto mostra le scelte e il pulsante per scegliere giorno e ora.
 // Compare solo se in src/lib/presentazione.js ci sono i link di pagamento.
 const euro = (n) => n.toLocaleString('it-IT', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })
 
@@ -22,7 +22,6 @@ function Corsie() {
 }
 
 export default function InvitoConsulenza({ consulenza = CONSULENZA, piuCall = PIU_CALL }) {
-  const { user } = useAuth()
   const gruppi = gruppiConsulenza(consulenza, piuCall)
   const voci = gruppi.flatMap((g) => g.voci)
   const [nome, setNome] = useState(voci[0]?.nome)
@@ -74,10 +73,10 @@ export default function InvitoConsulenza({ consulenza = CONSULENZA, piuCall = PI
             <p aria-live="polite" className="mt-2.5 min-h-[20px] text-sm font-semibold">
               {risparmio > 0 ? <>{euro(alOra)} € all'ora: risparmi {risparmio} €</> : 'Più ore prendi, meno costa ogni ora'}
             </p>
-            <a href={linkPagamento(scelto.link, user)}
+            <Link to={`/prenota?consulenza=${scelto.id}`}
               className="mt-3 flex min-h-[56px] items-center justify-center rounded-2xl bg-abisso px-4 text-center font-display text-lg font-extrabold transition active:scale-[0.98]">
-              Prenota {scelto.intero} a {scelto.prezzo} €
-            </a>
+              Scegli giorno e ora · {scelto.prezzo} €
+            </Link>
             {PROVA_PAGAMENTI && <p className="mt-2 text-center text-[13px] font-semibold">Pagamento di prova: non si paga niente davvero.</p>}
           </div>
         )}

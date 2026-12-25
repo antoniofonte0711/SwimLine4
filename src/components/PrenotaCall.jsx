@@ -7,7 +7,9 @@ const CAMPO = 'w-full min-h-[48px] rounded-campo border border-linea bg-white px
 const PRIMARIO = 'min-h-[48px] rounded-2xl bg-blue-600 px-6 font-display font-extrabold text-white transition hover:bg-blue-700 active:scale-[0.98] disabled:opacity-40 disabled:hover:bg-blue-600'
 const SECONDARIO = 'min-h-[48px] rounded-2xl px-4 font-bold text-blue-600 transition hover:bg-schiuma'
 
-const fascia = (h) => `${h}:00 – ${h}:30`
+const fascia = (h, ore = 0) => (ore ? `${h}:00 – ${h + ore}:00` : `${h}:00 – ${h}:30`)
+const GIORNO = 864e5
+const data = (g) => dataItaliana(g, { weekday: 'long', day: 'numeric', month: 'long' })
 
 const SETTIMANA = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
 const FRECCIA = 'flex h-11 w-11 items-center justify-center rounded-full border border-linea text-xl shadow-card transition hover:border-blue-500 disabled:opacity-30 disabled:hover:border-linea'
@@ -58,13 +60,16 @@ function Campo({ id, etichetta, errore, facoltativo, children }) {
 
 // Prenotazione della call: data e ora dal calendario del mese, poi i dati.
 // piano: id del piano scelto nella pagina (facoltativo).
-// consulenza: "2 ore" già pagate, al posto della call gratuita di 30 minuti (piano contiene lo stesso testo per il calendario).
+// consulenza: { intero, prezzo, quante, durata } al posto della call gratuita di 30 minuti: si scelgono "quante" call
+// di "durata" ore (più call: tutte nella stessa settimana) e alla fine si paga.
 // onConferma(dati): salva la prenotazione; finché non viene passata il modulo è solo dimostrativo e lo dice.
-export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrari = '', viaEmail = false, consulenza = '' }) {
+// Con la consulenza riceve dati.slot = [{ giorno, ora }] e porta al pagamento.
+export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrari = '', viaEmail = false, consulenza = null, iniziali, diProva = false }) {
   const [passo, setPasso] = useState(1)
   const [mese, setMese] = useState('')
   const [giorno, setGiorno] = useState('')
   const [ora, setOra] = useState(null)
+  const [presi, setPresi] = useState([]) // le call già scelte, quando sono più di una
   const [dati, setDati] = useState({ ...VUOTO, piano })
   const [errori, setErrori] = useState({})
   const [errore, setErrore] = useState('')
@@ -76,6 +81,9 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
 
   // piano scelto con un pulsante della pagina
   useEffect(() => { setDati((d) => ({ ...d, piano })) }, [piano])
+  // chi è già nell'app trova i suoi dati scritti
+  const { nome: mioNome = '', email: miaEmail = '', squadra: miaSquadra = '' } = iniziali || {}
+  useEffect(() => { setDati((d) => ({ ...d, nome: d.nome || mioNome, email: d.email || miaEmail, squadra: d.squadra || miaSquadra })) }, [mioNome, miaEmail, miaSquadra])
   // l'ora avanza anche se la pagina resta aperta: gli orari passati si spengono da soli
   useEffect(() => {
     const t = setInterval(() => setRoma(adessoRoma()), 60000)
@@ -88,13 +96,30 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
     titolo.current?.scrollIntoView({ block: 'nearest' })
   }, [passo])
 
-  const giorni = giorniPrenotabili(roma)
+  const quante = consulenza?.quante || 1
+  const durata = consulenza?.durata || 0
+  const ultima = Math.max(...Object.values(ORARI.fasce).flat())
+  const inizio = (g, h) => Date.parse(g) + h * 36e5
+  // più call: tutte entro 7 giorni l'una dall'altra, senza sovrapporsi
+  const insieme = (g, h) => presi.every((p) => Math.abs(Date.parse(g) - Date.parse(p.giorno)) < 7 * GIORNO && inizio(g, h) !== inizio(p.giorno, p.ora))
+  const tutti = giorniPrenotabili(roma)
+  const giorni = presi.length ? tutti.filter((g) => presi.every((p) => Math.abs(Date.parse(g) - Date.parse(p.giorno)) < 7 * GIORNO)) : tutti
   const giornoScelto = giorni.includes(giorno) ? giorno : ''
   const meseVisto = mese || giorni[0].slice(0, 7)
   // chiusi: orari impegnati nel calendario ("AAAA-MM-GG|ora"). null = non ancora caricati, undefined = nessun calendario collegato
-  const libera = (g, h) => oraLibera(g, h, roma) && chiusi !== null && !chiusi?.has(`${g}|${h}`)
+  const unOra = (g, h) => h <= ultima && oraLibera(g, h, roma) && chiusi !== null && !chiusi?.has(`${g}|${h}`)
+  const libera = (g, h) => Array.from({ length: Math.max(durata, 1) }, (_, i) => h + i).every((x) => unOra(g, x)) && insieme(g, h)
   const oraScelta = giornoScelto && ora !== null && libera(giornoScelto, ora) ? ora : null
-  const quando = oraScelta === null ? '' : `${dataItaliana(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' })}, ${fascia(oraScelta)}`
+  const scelti = [...presi, ...(oraScelta === null || presi.length >= quante ? [] : [{ giorno: giornoScelto, ora: oraScelta }])]
+    .sort((x, y) => inizio(x.giorno, x.ora) - inizio(y.giorno, y.ora))
+  const completa = scelti.length === quante
+  const testo = (p) => `${data(p.giorno)}, ${fascia(p.ora, durata)}`
+  const quando = scelti.map(testo).join(' · ')
+
+  function aggiungi() {
+    setPresi([...presi, { giorno: giornoScelto, ora: oraScelta }])
+    setOra(null)
+  }
 
   function scrivi(e) {
     const { name, value } = e.target
@@ -113,17 +138,18 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
     const primo = Object.keys(nuovi)[0]
     if (primo) return document.getElementById(`call-${primo}`)?.focus()
     // l'orario è scaduto mentre si compilava
-    if (oraScelta === null) return setPasso(1)
+    if (!completa || (presi.length < quante && oraScelta === null)) return setPasso(1)
 
     setErrore('')
     setInvio(true)
     try {
-      const risposta = await onConferma?.({ ...dati, giorno: giornoScelto, ora: oraScelta })
+      const risposta = await onConferma?.(consulenza ? { ...dati, slot: scelti } : { ...dati, giorno: giornoScelto, ora: oraScelta })
       if (viaEmail) setLink(risposta)
-      setPasso(3)
+      if (!consulenza) setPasso(3) // con la consulenza si va al pagamento
     } catch (problema) {
       if (problema.message === 'occupato') {
         setOra(null)
+        setPresi([])
         setPasso(1)
         setErrore('Quell\'orario è appena stato preso. Scegline un altro: i tuoi dati restano qui.')
       } else {
@@ -141,6 +167,7 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
     setGiorno('')
     setMese('')
     setOra(null)
+    setPresi([])
     setPasso(1)
   }
 
@@ -154,21 +181,31 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
       <div className="mb-6 text-center">
         <img src={`${import.meta.env.BASE_URL}icons/icon-512.png`} alt="SwimLine4" width="512" height="512" className="mx-auto h-36 w-36 rounded-card" />
         <p className="mt-4 flex items-center justify-center gap-2 text-lg font-bold">
-          <Icona nome="calendario" className="h-5 w-5" />Call con Antonio
+          <Icona nome="calendario" className="h-5 w-5" />{consulenza ? 'Consulenza con Antonio' : 'Call con Antonio'}
         </p>
-        <p className="text-slate-500">SwimLine4 · {consulenza ? `Consulenza di ${consulenza}: scegli quando cominciare` : 'Durata: 30 minuti'}</p>
+        <p className="text-slate-500">SwimLine4 · {consulenza ? `${consulenza.intero}, ${consulenza.prezzo} €` : 'Durata: 30 minuti'}</p>
       </div>
 
       {passo === 1 && (
         <>
-          <h3 ref={titolo} tabIndex={-1} className="mb-2 font-bold outline-none">Seleziona una data</h3>
+          <h3 ref={titolo} tabIndex={-1} className="mb-2 font-bold outline-none">{quante > 1 ? `Scegli la call ${Math.min(presi.length + 1, quante)} di ${quante}` : 'Seleziona una data'}</h3>
+          {presi.length > 0 && (
+            <ul className="mb-3 grid gap-2">
+              {presi.map((p, i) => (
+                <li key={`${p.giorno}|${p.ora}`} className="flex items-center justify-between gap-2 rounded-campo bg-schiuma py-1 pl-3 pr-1 font-bold">
+                  <span>{testo(p)}</span>
+                  <button type="button" aria-label={`Togli ${testo(p)}`} className={SECONDARIO} onClick={() => setPresi(presi.filter((_, x) => x !== i))}>Togli</button>
+                </li>
+              ))}
+            </ul>
+          )}
           <Calendario mese={meseVisto} cambiaMese={setMese} giorni={giorni} scelto={giornoScelto} oggi={new Date(roma).toISOString().slice(0, 10)}
             scegli={(g) => { setGiorno(g); setOra(null) }} />
           <p className="mt-2 text-sm text-slate-500">Ora italiana.</p>
           {(errore || avvisoOrari) && <p role="alert" className="mt-2 text-stato-errore">{errore || avvisoOrari}</p>}
           {giornoScelto && (
             <>
-              <p className="mt-5 font-bold">Orari di {dataItaliana(giornoScelto, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+              <p className="mt-5 font-bold">Orari di {data(giornoScelto)}{durata > 1 && `: inizio delle ${durata} ore`}</p>
               {Object.entries(ORARI.fasce).map(([nome, ore]) => (
                 <div key={nome} role="group" aria-label={nome} className="mt-2 grid grid-cols-4 gap-2">
                   {ore.map((h) => (
@@ -179,10 +216,16 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
                   ))}
                 </div>
               ))}
-              <div className="mt-5 text-right">
-                <button type="button" onClick={() => { setErrore(''); setPasso(2) }} disabled={oraScelta === null} className={PRIMARIO}>Continua</button>
-              </div>
             </>
+          )}
+          {(giornoScelto || completa) && (
+            <div className="mt-5 text-right">
+              {!completa || (presi.length === quante - 1 && oraScelta !== null) || quante === 1
+                ? presi.length < quante - 1
+                  ? <button type="button" onClick={aggiungi} disabled={oraScelta === null} className={PRIMARIO}>Aggiungi e scegli la prossima</button>
+                  : <button type="button" onClick={() => { setErrore(''); setPasso(2) }} disabled={!completa} className={PRIMARIO}>Continua</button>
+                : <button type="button" onClick={() => { setErrore(''); setPasso(2) }} className={PRIMARIO}>Continua</button>}
+            </div>
           )}
         </>
       )}
@@ -214,10 +257,11 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
             </div>}
           </div>
           <p className="mt-4 text-sm text-slate-500">Questi dati servono solo per organizzare la call e risponderti.</p>
+          {consulenza && <p className="mt-2 text-sm font-semibold">{diProva ? 'Pagamento di prova: non si paga niente davvero. ' : ''}{quante > 1 ? 'Le call si prenotano' : 'La call si prenota'} quando il pagamento è confermato: intanto ti teniamo l'orario per 30 minuti.</p>}
           {errore && <p role="alert" className="mt-3 text-stato-errore">{errore}</p>}
           <div className="mt-5 flex items-center justify-between">
             <button type="button" onClick={() => setPasso(1)} className={SECONDARIO}>Indietro</button>
-            <button type="submit" disabled={invio} className={PRIMARIO}>{viaEmail ? 'Scrivi l\'email' : invio ? 'Prenoto…' : 'Prenota la call'}</button>
+            <button type="submit" disabled={invio} className={PRIMARIO}>{consulenza ? (invio ? 'Ti porto al pagamento…' : `Paga ${consulenza.prezzo} €`) : viaEmail ? 'Scrivi l\'email' : invio ? 'Prenoto…' : 'Prenota la call'}</button>
           </div>
         </form>
       )}

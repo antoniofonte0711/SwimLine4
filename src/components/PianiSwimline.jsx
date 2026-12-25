@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { gruppiConsulenza, linkPagamento } from '../lib/acquisti'
 import { CONSULENZA, FUNZIONI, PAGAMENTI, PIANI, PIU_CALL, PROVA_PAGAMENTI } from '../lib/presentazione'
 
@@ -19,8 +20,8 @@ const PULSANTE = 'flex min-h-[44px] items-center justify-center rounded-campo px
 const BLU = 'bg-blue-600 text-white hover:bg-blue-700'
 
 // Consulenza a ore: una fascia larga quanto la tabella, subito sopra la riga "Squadre"
-// Ogni pulsante apre il pagamento di quella scelta.
-function Consulenza({ gruppi, utente }) {
+// Ogni pulsante porta a scegliere giorno e ora, poi si paga.
+function Consulenza({ gruppi }) {
   return (
     <tr className="block py-3">
       <td className="flex flex-col gap-3 rounded-2xl bg-schiuma p-4 md:flex-row md:items-center md:justify-between md:gap-6">
@@ -34,11 +35,11 @@ function Consulenza({ gruppi, utente }) {
               <p className="mb-1 text-sm font-bold">{g.titolo}</p>
               <div className="flex gap-1.5 sm:gap-2">
                 {g.voci.map((c) => (
-                  <a key={c.nome} href={linkPagamento(c.link, utente)} aria-label={`Compra ${c.intero} di consulenza a ${c.prezzo} €`}
+                  <Link key={c.nome} to={`/prenota?consulenza=${c.id}`} aria-label={`Prenota ${c.intero} di consulenza a ${c.prezzo} €`}
                     className={`${PULSANTE} ${BLU} min-h-[60px] flex-1 flex-col md:min-w-[76px]`}>
                     <span className="font-semibold">{c.nome}</span>
                     <span className="text-base sm:text-lg">{c.prezzo} €</span>
-                  </a>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -84,7 +85,7 @@ export default function PianiSwimline({ scegli, utente = null, className = '', p
         </tr>
       </thead>
       <tbody className="block">
-        {gruppi.length > 0 && <Consulenza gruppi={gruppi} utente={utente} />}
+        {gruppi.length > 0 && <Consulenza gruppi={gruppi} />}
         {LIMITI.map(([nome, campo]) => (
           <tr key={campo} className={`${RIGA} items-center border-b border-linea`}>
             <th scope="row" className={`${NOME} px-2 pt-2 font-semibold md:py-3`}>{nome}</th>

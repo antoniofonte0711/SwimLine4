@@ -3,6 +3,11 @@
 // GET  -> { chiusi: ["AAAA-MM-GG|ora"] }  gli orari già impegnati in calendario (nessun dettaglio degli eventi)
 // POST { giorno, ora, nome, email, squadra, telefono?, piano? } -> scrive la call in calendario e invita il coach
 //
+// Consulenza pagata (consulenza.js):
+// POST { scelta, slot: [{ giorno, ora }], nome, email, squadra, telefono? } -> { prenotazione }: orari tenuti 30 minuti
+// POST { conferma, ore, prova } solo dalla funzione "pagamenti" (chiave di servizio) -> le call con l'invito
+// GET ?pren=... -> { confermata, quando }
+//
 // Non serve un database: il calendario è l'unico registro. Una call cancellata dal calendario libera l'orario.
 // Segreti: ICLOUD_EMAIL, ICLOUD_PASSWORD (password specifica per le app). Facoltativo: LINK_CALL (link della videochiamata).
 // Pubblicare senza verifica JWT: la chiama chi non ha ancora un account.
@@ -10,6 +15,7 @@ import ICAL from 'npm:ical.js@2'
 import { XMLParser } from 'npm:fast-xml-parser@4'
 import { chiusi, chiuso, DURATA_MIN, GIORNI_AVANTI, istante, prenotabile } from './orari.js'
 import { iCloud, icsCall } from './icloud.js'
+import { conferma, stato, tieni } from './consulenza.js'
 
 const MAX_PER_EMAIL = 2
 const MAX_IN_TUTTO = 40 // contro chi riempisse il calendario di prenotazioni finte
@@ -27,6 +33,23 @@ const calendario = () => iCloud({
 })
 
 const GIORNI = GIORNI_AVANTI * 864e5
+const PREN = /^pren_[a-f0-9]{32}$/
+
+async function tuttiGliEventi() {
+  const icloud = calendario()
+  const elenco = await icloud.calendari()
+  return { icloud, tutti: await icloud.eventi(elenco, Date.now() - 864e5, Date.now() + GIORNI) }
+}
+
+async function confermata(d: Record<string, unknown>) {
+  const { icloud, tutti } = await tuttiGliEventi()
+  const esito = await conferma({
+    icloud, tutti, id: String(d.conferma), ore: Number(d.ore), prova: d.prova === true,
+    organizzatore: Deno.env.get('ICLOUD_EMAIL')!.trim(), link: Deno.env.get('LINK_CALL'),
+  })
+  if (esito.errore) console.error('conferma', d.conferma, esito.errore)
+  return rispondi(esito, esito.status || 200)
+}
 
 async function prenota(d: Record<string, unknown>) {
   const testo = (k: string, max: number) => String(d[k] ?? '').trim().slice(0, max)
@@ -34,12 +57,19 @@ async function prenota(d: Record<string, unknown>) {
   const telefono = testo('telefono', 30), piano = testo('piano', 20)
   const giorno = testo('giorno', 10), ora = Number(d.ora)
   if (nome.length < 2 || squadra.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return rispondi({ errore: 'dati' }, 400)
-  if (!prenotabile(giorno, ora)) return rispondi({ errore: 'occupato' }, 409)
+  if (!d.scelta && !prenotabile(giorno, ora)) return rispondi({ errore: 'occupato' }, 409)
 
   const icloud = calendario()
   const elenco = await icloud.calendari()
   const tutti = await icloud.eventi(elenco, Date.now(), Date.now() + GIORNI)
-  const nostre = tutti.filter((e) => e.email)
+  if (d.scelta) {
+    const esito = await tieni({
+      icloud, elenco, tutti, scelta: testo('scelta', 10), slot: d.slot, dati: { nome, email, squadra, telefono },
+      organizzatore: Deno.env.get('ICLOUD_EMAIL')!.trim(), id: `pren_${crypto.randomUUID().replaceAll('-', '')}`,
+    })
+    return esito.errore ? rispondi({ errore: esito.errore }, esito.status) : rispondi({ ok: true, prenotazione: esito.id })
+  }
+  const nostre = tutti.filter((e) => e.email && !e.pren)
   if (nostre.length >= MAX_IN_TUTTO || nostre.filter((e) => e.email === email).length >= MAX_PER_EMAIL) {
     return rispondi({ errore: 'troppe' }, 429)
   }
@@ -63,12 +93,21 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
   try {
     if (req.method === 'GET') {
+      const pren = new URL(req.url).searchParams.get('pren')
+      if (pren) {
+        if (!PREN.test(pren)) return rispondi({ errore: 'dati' }, 400)
+        return rispondi(stato((await tuttiGliEventi()).tutti, pren))
+      }
       const icloud = calendario()
       return rispondi({ chiusi: chiusi(await icloud.eventi(await icloud.calendari(), Date.now(), Date.now() + GIORNI)) })
     }
     if (req.method !== 'POST') return rispondi({ errore: 'metodo' }, 405)
     const dati = await req.json().catch(() => null)
     if (!dati) return rispondi({ errore: 'dati' }, 400)
+    if (dati.conferma) {
+      if (req.headers.get('authorization') !== `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`) return rispondi({ errore: 'vietato' }, 403)
+      return await confermata(dati)
+    }
     return await prenota(dati)
   } catch (e) {
     console.error(e)

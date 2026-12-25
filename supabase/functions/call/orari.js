@@ -32,8 +32,10 @@ export function istante(giorno, ora) {
 }
 
 // Gli impegni che chiudono un orario: non quelli annullati, segnati "Disponibile" o rifiutati da me
-export function impegni(eventi) {
+export function impegni(eventi, adesso = Date.now()) {
   return eventi
+    // un orario tenuto in attesa del pagamento si libera da solo quando scade
+    .filter((e) => !e.attesa || e.attesa > adesso)
     .filter((e) => e.status !== 'cancelled' && e.transparency !== 'transparent')
     .filter((e) => !e.attendees?.some((a) => a.self && a.responseStatus === 'declined'))
     .map((e) => [
@@ -45,12 +47,12 @@ export function impegni(eventi) {
 // Orari aperti a mano anche se il calendario è occupato (chiesti da Antonio). Una call già prenotata li chiude lo stesso.
 export const APERTI = ['2027-01-14|14', '2027-01-15|14', '2027-01-16|14']
 
-export const chiuso = (giorno, ora, eventi) =>
-  occupato(giorno, ora, impegni(APERTI.includes(`${giorno}|${ora}`) ? eventi.filter((e) => e.email) : eventi))
+export const chiuso = (giorno, ora, eventi, minuti = DURATA_MIN, adesso = Date.now()) =>
+  occupato(giorno, ora, impegni(APERTI.includes(`${giorno}|${ora}`) ? eventi.filter((e) => e.email) : eventi, adesso), minuti)
 
-export function occupato(giorno, ora, lista) {
+export function occupato(giorno, ora, lista, minuti = DURATA_MIN) {
   const inizio = istante(giorno, ora)
-  const fine = inizio + DURATA_MIN * 60000
+  const fine = inizio + minuti * 60000
   return lista.some(([da, a]) => da < fine && a > inizio)
 }
 
@@ -70,4 +72,4 @@ export const prenotabile = (giorno, ora, adesso = Date.now()) =>
 // ["2027-01-14|10", …]: solo quali orari sono chiusi, mai cosa c'è in calendario
 // i festivi escono chiusi anche verso l'app, qualunque elenco abbia
 export const chiusi = (eventi, adesso = Date.now()) =>
-  finestra(adesso).flatMap((g) => ORE.filter((h) => festivo(g) || chiuso(g, h, eventi)).map((h) => `${g}|${h}`))
+  finestra(adesso).flatMap((g) => ORE.filter((h) => festivo(g) || chiuso(g, h, eventi, DURATA_MIN, adesso)).map((h) => `${g}|${h}`))

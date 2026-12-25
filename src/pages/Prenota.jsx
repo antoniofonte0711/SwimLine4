@@ -2,17 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import PrenotaCall from '../components/PrenotaCall'
 import SchermataPubblica from '../components/SchermataPubblica'
+import { useAuth } from '../context/AuthContext'
 import { emailCall, orariChiusi, prenotaCall } from '../lib/call'
-import { quanteOre } from '../lib/acquisti'
-import { CONSULENZA, dataItaliana, PIANI, PIU_CALL, URL_CALL } from '../lib/presentazione'
+import { gruppiConsulenza, linkPagamento, ricordaPrenotazione } from '../lib/acquisti'
+import { CONSULENZA, dataItaliana, PIANI, PIU_CALL, PROVA_PAGAMENTI, URL_CALL } from '../lib/presentazione'
 
-export default function Prenota() {
+export default function Prenota({ consulenza = CONSULENZA, piuCall = PIU_CALL }) {
   const [parametri] = useSearchParams()
+  const { user, profile } = useAuth()
   // /prenota?piano=base: il piano scelto nella schermata "Piani"
-  // /prenota?consulenza=2: ore già pagate, scritte nella prenotazione al posto del piano
-  // con i pacchetti di call il numero è il totale delle ore, e può superare quelle di una call sola
-  const ore = [...CONSULENZA.map((c) => c.ore), ...PIU_CALL.map((c) => c.call)].find((n) => n === Number(parametri.get('consulenza')))
-  const piano = ore ? `Consulenza ${quanteOre(ore)}` : PIANI.find((p) => p.id === parametri.get('piano'))?.id
+  // /prenota?consulenza=ore2 (o call3): consulenza a pagamento, si scelgono giorno e ora e poi si paga
+  const voce = gruppiConsulenza(consulenza, piuCall).flatMap((g) => g.voci).find((v) => v.id === parametri.get('consulenza'))
+  const piano = PIANI.find((p) => p.id === parametri.get('piano'))?.id
   const [chiusi, setChiusi] = useState(URL_CALL ? null : undefined)
   const [avviso, setAvviso] = useState('')
 
@@ -28,11 +29,29 @@ export default function Prenota() {
     return link
   }
 
+  // tiene gli orari mezz'ora e manda a pagare: la call si conferma quando Stripe dice che il pagamento è arrivato
+  const paga = async (dati) => {
+    try {
+      const id = await prenotaCall({ ...dati, scelta: voce.id })
+      ricordaPrenotazione(id)
+      window.location.assign(linkPagamento(voce.link, { id, email: dati.email.trim() }))
+    } catch (problema) {
+      carica()
+      throw problema
+    }
+  }
+
+  const iniziali = user ? {
+    nome: [profile?.nome, profile?.cognome].filter(Boolean).join(' '),
+    email: user.email || '',
+    squadra: user.user_metadata?.nome_squadra || '',
+  } : undefined
+
   return (
     <SchermataPubblica larghezza="max-w-xl">
-      <PrenotaCall piano={piano} consulenza={ore && quanteOre(ore)} chiusi={chiusi} avvisoOrari={avviso}
-        viaEmail={!URL_CALL}
-        onConferma={URL_CALL ? (dati) => prenotaCall(dati).finally(carica) : scriviEmail} />
+      <PrenotaCall key={voce?.id || 'call'} piano={piano} consulenza={voce} iniziali={iniziali} diProva={PROVA_PAGAMENTI}
+        chiusi={chiusi} avvisoOrari={avviso} viaEmail={!voce && !URL_CALL}
+        onConferma={voce ? paga : URL_CALL ? (dati) => prenotaCall(dati).finally(carica) : scriviEmail} />
     </SchermataPubblica>
   )
 }
