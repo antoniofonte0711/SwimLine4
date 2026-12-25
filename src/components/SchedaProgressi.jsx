@@ -11,6 +11,7 @@ import { tempoInSecondi, secondiInTempo, formattaData, normalizzaTempo, tempoVal
 import { STILI_COACH } from '../lib/pianoSquadra'
 import { eDoppione, messaggioDoppione } from '../lib/gareDoppie'
 import ConEmoji from './ConEmoji'
+import PassoCss from './PassoCss'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 // I tempi si confrontano dentro lo stesso lavoro (un 100 in A2 e uno in B1 sono velocità diverse per scelta)
@@ -52,7 +53,8 @@ function scalaTempi(valori) {
 // Scheda di un atleta: tutti i suoi tempi (gare + lavori), filtrabili a scelta.
 // Il coach può anche aggiungere o togliere tempi (coach = true).
 // soloGare (genitore): niente tempi di allenamento
-export default function SchedaProgressi({ atletaId, coach = false, soloGare = false }) {
+// scriveTest: l'atleta può salvare il suo test CSS (il coach sempre)
+export default function SchedaProgressi({ atletaId, coach = false, soloGare = false, scriveTest = coach }) {
   const [punti, setPunti] = useState([])
   const [lavoro, setLavoro] = useState('')
   const [vasca, setVasca] = useState(25)
@@ -160,6 +162,9 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
           {aperto && <NuovoTempo atletaId={atletaId} onSalvato={(nuova) => { if (nuova.vasca) setVasca(nuova.vasca); carica(nuova); setAperto(false) }} />}
         </>
       )}
+
+      {/* il passo per gli allenamenti: per atleta e coach, non per il genitore */}
+      {!soloGare && <PassoCss atletaId={atletaId} punti={punti} puoScrivere={scriveTest} onSalvato={() => carica()} />}
 
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
         <div className="grid grid-cols-2 gap-3 mb-3">
