@@ -5,13 +5,14 @@ import Icona from '../components/Icona'
 import ConEmoji from '../components/ConEmoji'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
-import { dimenticaAcquisto, leggiSessione, quanteOre, ricordaAcquisto } from '../lib/acquisti'
-import { PIANI } from '../lib/presentazione'
+import { dimenticaAcquisto, leggiSessione, prenotazioneFatta, ricordaAcquisto } from '../lib/acquisti'
+import { statoPrenotazione } from '../lib/call'
+import { dataItaliana, PIANI } from '../lib/presentazione'
 
 // Qui riporta Stripe dopo il pagamento: /benvenuto?sessione=cs_...
 // - senza account: ci si registra (o si entra) e si torna qui da soli
 // - con un account da coach: si attiva la squadra o la società
-// - consulenza: si sceglie giorno e ora
+// - consulenza: giorno e ora sono scelti prima di pagare, qui si vede la call confermata
 const PROVE = 30 // ogni 2 secondi: l'avviso di Stripe di solito arriva subito
 
 const CAMPO = 'w-full min-h-[50px] rounded-campo border border-linea bg-bordo px-3.5 text-[15px] font-semibold text-abisso focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400'
@@ -77,6 +78,47 @@ function Attiva({ sessione, piano }) {
   )
 }
 
+// La call si conferma con l'avviso di Stripe: si chiede finché non risulta scritta in calendario
+function Call({ user }) {
+  const [id] = useState(prenotazioneFatta)
+  const [stato, setStato] = useState(null) // { confermata, quando: [{ giorno, ora, ore }] }
+
+  useEffect(() => {
+    if (!id) return
+    let attivo = true
+    let timer
+    let prove = 0
+    async function chiedi() {
+      const s = await statoPrenotazione(id).catch(() => null)
+      if (!attivo) return
+      if (s) setStato(s)
+      if (!s?.confermata && ++prove < PROVE) timer = setTimeout(chiedi, 3000)
+    }
+    chiedi()
+    return () => { attivo = false; clearTimeout(timer) }
+  }, [id])
+
+  return (
+    <>
+      <p role="status" className="text-slate-600">
+        {stato?.confermata ? 'Prenotato. Ti arriva l\'invito per email.'
+          : id ? 'Pagamento ricevuto. Segno la call in calendario…'
+          : 'Pagamento ricevuto. L\'invito con giorno e ora arriva per email.'}
+      </p>
+      {stato?.confermata && (
+        <ul className="grid gap-2">
+          {stato.quando.map((q) => (
+            <li key={`${q.giorno}|${q.ora}`} className="rounded-campo bg-schiuma px-3 py-2 font-bold">
+              {dataItaliana(q.giorno, { weekday: 'long', day: 'numeric', month: 'long' })}, {q.ora}:00 – {q.ora + q.ore}:00
+            </li>
+          ))}
+        </ul>
+      )}
+      {user && <Link to="/dashboard" className={CHIARO}>Torna all'app</Link>}
+    </>
+  )
+}
+
 export default function Benvenuto() {
   const [parametri] = useSearchParams()
   const sessione = leggiSessione(parametri.get('sessione'))
@@ -120,14 +162,8 @@ export default function Benvenuto() {
   } else if (!acquisto || loading) {
     corpo = <p role="status" className="text-slate-600">Ci vuole un attimo.</p>
   } else if (acquisto.tipo === 'consulenza') {
-    titolo = `${quanteOre(acquisto.ore)} di consulenza: ci siamo`
-    corpo = (
-      <>
-        <p className="text-slate-600">Pagamento ricevuto. Adesso scegli il giorno e l'ora per cominciare.</p>
-        <Link to={`/prenota?consulenza=${acquisto.ore}`} className={BLU}>Scegli quando</Link>
-        {user && <Link to="/dashboard" className={CHIARO}>Torna all'app</Link>}
-      </>
-    )
+    titolo = 'Consulenza pagata: ci siamo'
+    corpo = <Call user={user} />
   } else if (acquisto.usato) {
     titolo = `Il piano ${nome} è attivo`
     corpo = <Link to={user ? '/dashboard' : '/login'} className={BLU}>{user ? 'Vai alla tua squadra' : 'Accedi'}</Link>

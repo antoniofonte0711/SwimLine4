@@ -8,10 +8,20 @@ export async function orariChiusi() {
   return new Set((await r.json()).chiusi)
 }
 
+// Con "scelta" (consulenza a pagamento) torna il numero della prenotazione da confermare pagando.
 // Errori possibili (nel messaggio): occupato, troppe, dati, non_disponibile
 export async function prenotaCall(dati) {
   const r = await fetch(URL_CALL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dati) })
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).errore || 'non_disponibile')
+  const corpo = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(corpo.errore || 'non_disponibile')
+  return corpo.prenotazione
+}
+
+// { confermata, quando: [{ giorno, ora, ore }] }
+export async function statoPrenotazione(id) {
+  const r = await fetch(`${URL_CALL}?pren=${encodeURIComponent(id)}`)
+  if (!r.ok) throw new Error('non_disponibile')
+  return r.json()
 }
 
 // Finché il calendario non è collegato la richiesta parte come email già scritta, dal telefono di chi prenota

@@ -22,6 +22,18 @@ export function eventiDaIcs(ICAL, ics, da, a, io = '') {
       attendees: rifiutato ? [{ self: true, responseStatus: 'declined' }] : [],
       email: v.getFirstPropertyValue('x-swimline-email') || '',
       da: inizio.toJSDate().getTime(), a: fine.toJSDate().getTime(),
+      // consulenza (consulenza.js): prenotazione, scelta e, finché non è pagata, la scadenza
+      ...(v.getFirstPropertyValue('x-swimline-pren') ? {
+        pren: String(v.getFirstPropertyValue('x-swimline-pren')),
+        scelta: String(v.getFirstPropertyValue('x-swimline-scelta')),
+        nome: String(v.getFirstPropertyValue('x-swimline-nome') || ''),
+        squadra: String(v.getFirstPropertyValue('x-swimline-squadra') || ''),
+        telefono: String(v.getFirstPropertyValue('x-swimline-telefono') || ''),
+        giorno: String(v.getFirstPropertyValue('x-swimline-giorno')),
+        ora: Number(v.getFirstPropertyValue('x-swimline-ora')),
+        n: Number(v.getFirstPropertyValue('x-swimline-n')),
+        attesa: Number(v.getFirstPropertyValue('x-swimline-attesa')) || 0,
+      } : {}),
     }
   }
   const tutti = []
@@ -80,7 +92,7 @@ export function iCloud({ email, password, fetch, ICAL, XMLParser }) {
     const corpo = `<c:calendar-query ${NS}><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${orarioIcs(da)}" end="${orarioIcs(a)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`
     const risposte = await Promise.all(elenco.map((cal) => dav(cal.url, 'REPORT', '1', corpo)))
     return risposte.flat().filter((x) => x.prop['calendar-data'])
-      .flatMap((x) => eventiDaIcs(ICAL, String(x.prop['calendar-data']), da, a, email.toLowerCase()))
+      .flatMap((x) => eventiDaIcs(ICAL, String(x.prop['calendar-data']), da, a, email.toLowerCase()).map((e) => ({ ...e, url: x.url })))
   }
 
   // Dove finiscono le call: il calendario chiamato "SwimLine" se c'è, altrimenti quello principale
@@ -95,14 +107,24 @@ export function iCloud({ email, password, fetch, ICAL, XMLParser }) {
     return true
   }
 
-  return { calendari, eventi, perLeCall, crea }
+  async function cambia(url, ics) {
+    const r = await chiedi(url, 'PUT', { 'Content-Type': 'text/calendar; charset=utf-8' }, ics)
+    if (!r.ok) throw new Error(`icloud PUT ${r.status}`)
+  }
+
+  async function cancella(url) {
+    const r = await chiedi(url, 'DELETE')
+    if (!r.ok && r.status !== 404) throw new Error(`icloud DELETE ${r.status}`)
+  }
+
+  return { calendari, eventi, perLeCall, crea, cambia, cancella }
 }
 
 const pulito = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r?\n|\r/g, '\\n').replace(/[;,]/g, '\\$&')
 const piega = (riga) => riga.match(/.{1,70}/gu).join('\r\n ')
 
 // Il file .ics della call: con l'invito per il coach e un avviso 30 minuti prima per Antonio
-export function icsCall({ id, inizio, fine, titolo, descrizione, organizzatore, email, nome }) {
+export function icsCall({ id, inizio, fine, titolo, descrizione, organizzatore, email, nome, invito = true, extra = {} }) {
   const cn = String(nome).replace(/["\r\n;:,]/g, ' ')
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SwimLine4//Call//IT',
@@ -110,8 +132,9 @@ export function icsCall({ id, inizio, fine, titolo, descrizione, organizzatore, 
     `DTSTART:${orarioIcs(inizio)}`, `DTEND:${orarioIcs(fine)}`,
     `SUMMARY:${pulito(titolo)}`, `DESCRIPTION:${pulito(descrizione)}`,
     `ORGANIZER;CN=Antonio:mailto:${organizzatore}`,
-    `ATTENDEE;CN="${cn}";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${email.replace(/[\r\n;,"<>]/g, '')}`,
+    ...(invito ? [`ATTENDEE;CN="${cn}";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${email.replace(/[\r\n;,"<>]/g, '')}`] : []),
     `X-SWIMLINE-EMAIL:${pulito(email)}`,
+    ...Object.entries(extra).map(([k, v]) => `X-SWIMLINE-${k}:${pulito(v)}`),
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Call SwimLine4', 'TRIGGER:-PT30M', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', '',
   ].map((r) => (r ? piega(r) : r)).join('\r\n')

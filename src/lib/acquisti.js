@@ -30,9 +30,18 @@ export const quanteOre = (ore) => `${ore} ${ore === 1 ? 'ora' : 'ore'}`
 // "ore" è il totale delle ore, anche per i pacchetti di call.
 export function gruppiConsulenza(consulenza, piuCall) {
   return [
-    { titolo: 'Una call', voci: consulenza.map((c) => ({ ...c, nome: quanteOre(c.ore), intero: quanteOre(c.ore) })) },
-    { titolo: 'Più call da 1 ora in una settimana', voci: piuCall.map((c) => ({ ...c, ore: c.call, nome: `${c.call} call`, intero: `${c.call} call da 1 ora` })) },
+    { titolo: 'Una call', voci: consulenza.map((c) => ({ ...c, id: `ore${c.ore}`, quante: 1, durata: c.ore, nome: quanteOre(c.ore), intero: quanteOre(c.ore) })) },
+    { titolo: 'Più call da 1 ora in una settimana', voci: piuCall.map((c) => ({ ...c, id: `call${c.call}`, quante: c.call, durata: 1, ore: c.call, nome: `${c.call} call`, intero: `${c.call} call da 1 ora` })) },
   ].map((g) => ({ ...g, voci: g.voci.filter((v) => v.link) })).filter((g) => g.voci.length)
+}
+
+// La prenotazione fatta prima di pagare: Stripe la riporta all'avviso di pagamento, il telefono la ritrova su /benvenuto
+const PRENOTATA = 'swimline4:prenotazione'
+export function ricordaPrenotazione(id) {
+  try { localStorage.setItem(PRENOTATA, id) } catch { /* ignorato */ }
+}
+export function prenotazioneFatta() {
+  try { return localStorage.getItem(PRENOTATA) || '' } catch { return '' }
 }
 
 // Quanto costa ogni ora del pacchetto e quanto si risparmia rispetto a comprarle una alla volta
