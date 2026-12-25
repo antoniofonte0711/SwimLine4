@@ -45,6 +45,7 @@ const Archivio = lazy(() => import('./pages/Archivio'))
 const InArrivo = lazy(() => import('./pages/InArrivo'))
 const AnalisiVideo = lazy(() => import('./pages/AnalisiVideo'))
 const AdminPanel = lazy(() => import('./pages/AdminPanel'))
+const Gestione = lazy(() => import('./pages/Gestione'))
 const Impostazioni = lazy(() => import('./pages/Impostazioni'))
 const Lavori = lazy(() => import('./pages/Lavori'))
 const Calendario = lazy(() => import('./pages/Calendario'))
@@ -119,6 +120,7 @@ export default function App() {
               <Route path="/analisi-video" element={<ProtectedRoute requireCoach><AnalisiVideo /></ProtectedRoute>} />
 
               {/* Sezione riservata: solo account con role = 'admin' */}
+              <Route path="/gestione" element={<ProtectedRoute><Gestione /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminPanel /></ProtectedRoute>} />
 
               <Route path="*" element={<NonTrovata />} />

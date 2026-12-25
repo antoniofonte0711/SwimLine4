@@ -70,6 +70,8 @@ export default function NuovaSocieta({ persone, onFatto, onAnnulla }) {
   return (
     <Scheda titolo="Nuova società" nota="Fai tutto qui: il codice per entrare nasce da solo.">
       <form onSubmit={crea}>
+        <div className="grid gap-x-8 lg:grid-cols-2">
+        <div>
         <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="ns-nome">1. Nome della società</label>
         <input id="ns-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} placeholder="Es. Delfini Nuoto" className={CAMPO + ' mb-4'} />
 
@@ -79,6 +81,8 @@ export default function NuovaSocieta({ persone, onFatto, onAnnulla }) {
             onChange={(e) => setSquadre(squadre.map((x, j) => (j === i ? e.target.value : x)))} className={CAMPO + ' mb-2'} />
         ))}
         <button type="button" onClick={() => setSquadre([...squadre, ''])} className="min-h-[40px] mb-3 text-sm font-extrabold text-blue-600">+ Aggiungi squadra</button>
+        </div>
+        <div>
 
         <label className="block text-sm font-semibold text-slate-600 mb-1" htmlFor="ns-capo">3. Capo della società (facoltativo)</label>
         <select id="ns-capo" value={capo} onChange={(e) => setCapo(e.target.value)} className={CAMPO + ' mb-4'}>
@@ -91,6 +95,8 @@ export default function NuovaSocieta({ persone, onFatto, onAnnulla }) {
           <option value="">Nessun piano: lo compra la società</option>
           <option value="omaggio">Avanzato gratis (0 € l'anno)</option>
         </select>
+        </div>
+        </div>
 
         {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mb-3">{errore}</p>}
         <div className="flex gap-2 flex-wrap">
