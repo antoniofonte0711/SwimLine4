@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import CampoCodice from './CampoCodice'
 import { useAuth } from '../context/AuthContext'
 import Icona from './Icona'
 import ConEmoji from './ConEmoji'
@@ -16,7 +17,7 @@ export default function AttesaCoach() {
   const scritti = user.user_metadata || {} // quello che ha scelto in registrazione
   const pagato = leggiSessione(scritti.acquisto)
   const [richieste, setRichieste] = useState(null)
-  const [daChiedere, setDaChiedere] = useState('')
+  const [daChiedere, setDaChiedere] = useState(null)
   const [codice, setCodice] = useState('')
   const [nomeSquadra, setNomeSquadra] = useState(scritti.nome_squadra || '')
   const partito = useRef(false)
@@ -84,13 +85,11 @@ export default function AttesaCoach() {
           <button type="button" disabled={nomeSquadra.trim().length < 2 || invio} onClick={() => azione('inizia_gratis', { p_nome: nomeSquadra })}
             className="shrink-0 min-h-[46px] px-4 rounded-2xl font-bold text-white bg-blue-600 disabled:opacity-50">Crea</button>
         </div>
-        <label htmlFor="chiedi-squadra" className="block font-bold text-abisso mb-1"><ConEmoji>Chiedi di allenare in un'altra squadra</ConEmoji></label>
-        <p className="text-xs text-slate-500 mb-2">Scrivi il nome come lo vede il suo coach.</p>
-        <div className="flex gap-2 mb-4">
-          <input id="chiedi-squadra" className={CAMPO} value={daChiedere} onChange={(e) => setDaChiedere(e.target.value)} maxLength={60} placeholder="Nome della squadra" />
-          <button type="button" disabled={!daChiedere.trim() || invio} onClick={() => azione('chiedi_di_allenare', { p_nome: daChiedere })}
-            className="shrink-0 min-h-[46px] px-4 rounded-2xl font-bold text-white bg-blue-600 disabled:opacity-50">Chiedi</button>
-        </div>
+        <p className="block font-bold text-abisso mb-1"><ConEmoji>Chiedi di allenare in un'altra squadra</ConEmoji></p>
+        <p className="text-xs text-slate-500 mb-2">Scrivi il codice che ti dà il primo coach, poi scegli la squadra.</p>
+        <CampoCodice soloConCoach onScelta={setDaChiedere} />
+        <button type="button" disabled={!daChiedere || invio} onClick={() => azione('entra_con_codice', { p_codice: daChiedere.codice, p_squadra: daChiedere.squadraId })}
+          className="w-full min-h-[46px] px-4 rounded-2xl font-bold text-white bg-blue-600 disabled:opacity-50 mt-2 mb-4">Chiedi</button>
         <label htmlFor="codice-titolare" className="block font-bold text-abisso mb-1"><ConEmoji>Oppure usa il codice titolare</ConEmoji></label>
         <p className="text-xs text-slate-500 mb-2">Lo ricevi quando la squadra viene attivata. Diventi primo coach.</p>
         <div className="flex gap-2">

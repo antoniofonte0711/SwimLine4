@@ -7,6 +7,7 @@ import GestioneLavori from '../GestioneLavori'
 import { dataLocale } from '../../lib/lavori'
 import { BOTTONE_PIENO, ChipRuolo, Gruppo, Interruttore, Interruttori, Numero, plurale, Salvato, Scheda, Scheletro, Vuoto } from './ui'
 import ConEmoji from '../ConEmoji'
+import NuovaSocieta, { Copia, messaggioIngresso } from './NuovaSocieta'
 
 const COLORI = ['#0b4fd9', '#0f6b3f', '#b45309', '#6d28c9', '#c2309f', '#0a1a2f']
 const sigla = (nome = '') => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?'
@@ -25,8 +26,10 @@ export function useDatiSquadre() {
       supabase.from('impostazioni_squadra').select('*'),
       supabase.from('societa').select('id, nome, capo_id').order('nome'),
     ])
+    const [{ data: codici }, { data: abbonamenti }] = await Promise.all([supabase.rpc('admin_codici_societa'), supabase.rpc('admin_piani_societa')])
     setDati({
-      squadre: sq.data || [], persone: pr.data || [], collegamenti: gf.data || [], societa: so.data || [],
+      squadre: sq.data || [], persone: pr.data || [], collegamenti: gf.data || [], societa: so.data || [], codici: Object.fromEntries((codici || []).map((c) => [c.societa_id, c.codice])),
+      abbonamenti: Object.fromEntries((abbonamenti || []).map((a) => [a.societa_id, a])),
       piani: al.data || [], permessi: Object.fromEntries((imp.data || []).map((r) => [r.squadra_id, r.permessi || {}])),
       scelteCoach: Object.fromEntries((imp.data || []).map((r) => [r.squadra_id, r.permessi_coach || {}])),
     })
@@ -183,6 +186,22 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
     ricarica()
   }
 
+  async function cambiaCodice(so) {
+    setErrore('')
+    if (!window.confirm(`Cambiare il codice di ${so.nome}? Quello di prima non vale più.`)) return
+    const { error } = await supabase.rpc('admin_nuovo_codice_societa', { p_societa: so.id })
+    if (error) return setErrore(error.message)
+    ricarica()
+  }
+
+  async function omaggio(so, attivo) {
+    setErrore('')
+    if (!window.confirm(attivo ? `Dare a ${so.nome} il piano Avanzato gratis (0 € l'anno)?` : `Togliere a ${so.nome} il piano gratis?`)) return
+    const { error } = await supabase.rpc('admin_societa_omaggio', { p_societa: so.id, p_attivo: attivo })
+    if (error) return setErrore(error.message)
+    ricarica()
+  }
+
   async function eliminaGruppo(s) {
     setErrore('')
     if (s.atleti + s.genitori > 0 || dati.persone.some((p) => p.squadra_id === s.id)) {
@@ -219,7 +238,7 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
         <span className="block text-sm text-slate-600 mt-1">Coach: {s.coach}</span>
         <span className="block text-sm text-slate-600">{plurale(s.atleti, 'atleta', 'atleti')} · {plurale(s.genitori, 'genitore', 'genitori')}</span>
       </span>
-      <span className="ml-auto text-sm font-extrabold text-blue-600 whitespace-nowrap">Entra ›</span>
+      <span className="ml-auto text-sm font-extrabold text-blue-600 whitespace-nowrap">{s.coach_id ? 'Entra ›' : 'Codice coach ›'}</span>
     </button>
     <button type="button" onClick={() => eliminaGruppo(s)} aria-label={`Elimina il gruppo ${s.nome}`}
       className="self-end min-h-[36px] px-2 text-xs font-extrabold text-red-700">Elimina gruppo</button>
@@ -248,7 +267,9 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
         </div>
       )}
       {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">{errore}</p>}
-      {modulo?.tipo === 'societa' && dati && <FormSocieta key={modulo.societa?.id || 'nuova'} dati={dati} societa={modulo.societa} onFatto={chiudi} onAnnulla={() => setModulo(null)} />}
+      {modulo?.tipo === 'societa' && dati && (modulo.societa
+        ? <FormSocieta key={modulo.societa.id} dati={dati} societa={modulo.societa} onFatto={chiudi} onAnnulla={() => setModulo(null)} />
+        : <NuovaSocieta persone={dati.persone.filter((p) => p.role !== 'genitore')} onFatto={chiudi} onAnnulla={chiudi} />)}
       {modulo?.tipo === 'gruppo' && dati && (
         <NuovaSquadra key={modulo.societa || 'nessuna'} dati={dati} societaId={modulo.societa}
           onCreata={(id) => { setModulo(null); ricarica(); onApri(id) }} onAnnulla={() => setModulo(null)} />
@@ -288,6 +309,32 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
                 </div>
               )}
             </div>
+            {so && dati.codici?.[so.id] && (() => {
+              const ab = dati.abbonamenti?.[so.id]
+              const gratis = !!ab?.omaggio_dal
+              return (
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-sm font-bold text-slate-600">Codice per entrare</p>
+                    <p className="font-display text-[30px] font-extrabold tracking-widest text-abisso select-all">{dati.codici[so.id]}</p>
+                    <div className="flex gap-2 flex-wrap items-center">
+                      <Copia testo={messaggioIngresso(so.nome, dati.codici[so.id])}>Copia il messaggio</Copia>
+                      <button type="button" onClick={() => cambiaCodice(so)} className="min-h-[44px] px-2 text-xs font-extrabold text-blue-600">Cambia codice</button>
+                    </div>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+                    <p className="text-sm font-bold text-slate-600">Piano</p>
+                    <p className="font-display text-[24px] font-extrabold text-abisso">{gratis ? 'Avanzato gratis' : ab?.piano ? ab.piano[0].toUpperCase() + ab.piano.slice(1) : 'Nessun piano'}</p>
+                    <p className="text-sm text-slate-600 mb-2">
+                      {gratis ? `0 € l'anno dal ${String(ab.omaggio_dal).slice(0, 10).split('-').reverse().join('/')}` : ab?.piano ? 'Pagato dalla società' : 'La società non ha ancora comprato niente'}
+                    </p>
+                    <button type="button" onClick={() => omaggio(so, !gratis)} className="min-h-[44px] rounded-xl px-4 text-sm font-extrabold bg-schiuma text-blue-600">
+                      {gratis ? 'Togli il gratis' : 'Metti Avanzato gratis'}
+                    </button>
+                  </div>
+                </div>
+              )
+            })()}
             {gruppi.length === 0 && <p className="text-sm text-slate-500">Nessun gruppo ancora. Aggiungine uno esistente o creane uno nuovo.</p>}
             <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))]">{gruppi.map(scheda)}</div>
           </section>

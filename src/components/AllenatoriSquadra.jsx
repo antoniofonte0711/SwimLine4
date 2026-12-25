@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import CampoCodice from './CampoCodice'
 import { useAuth } from '../context/AuthContext'
 import { useMiaSquadra } from '../lib/pianoSquadra'
 
@@ -69,7 +70,7 @@ export default function AllenatoriSquadra() {
   const { squadra } = useMiaSquadra()
   const [lista, setLista] = useState(null)
   const [mie, setMie] = useState([])
-  const [testo, setTesto] = useState('')
+  const [scelta, setScelta] = useState(null)
   const [msg, setMsg] = useState({})
   const [invio, setInvio] = useState('')
 
@@ -139,13 +140,11 @@ export default function AllenatoriSquadra() {
               Hai chiesto di allenare <b>{r.squadra_nome}</b>: aspetta che il primo coach ti approvi.
             </p>
           ))}
-          <p className="text-xs text-slate-500 mb-2">Scrivi il nome della squadra come lo vede il suo coach. Lui riceve l'avviso e ti approva.</p>
-          <div className="flex gap-2">
-            <input className={CAMPO} value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Nome della squadra" aria-label="Nome della squadra" maxLength={60} />
-            <button type="button" disabled={!testo.trim() || !!invio}
-              onClick={() => azione('chiedi', 'chiedi_di_allenare', { p_nome: testo }, (n) => `Richiesta mandata al coach di ${n}.`).then(() => setTesto(''))}
-              className="shrink-0 min-h-[46px] px-4 rounded-2xl font-bold text-white bg-blue-600 disabled:opacity-50">Chiedi</button>
-          </div>
+          <p className="text-xs text-slate-500 mb-2">Scrivi il codice che ti dà il primo coach e scegli la squadra. Lui riceve l'avviso e ti approva.</p>
+          <CampoCodice soloConCoach onScelta={setScelta} />
+          <button type="button" disabled={!scelta || !!invio}
+            onClick={() => azione('chiedi', 'entra_con_codice', { p_codice: scelta.codice, p_squadra: scelta.squadraId }, (n) => `Richiesta mandata al coach di ${n}.`)}
+            className="w-full min-h-[46px] mt-2 px-4 rounded-2xl font-bold text-white bg-blue-600 disabled:opacity-50">Chiedi</button>
         </details>
       )}
 

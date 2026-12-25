@@ -23,6 +23,7 @@ import ConEmoji from '../components/ConEmoji'
 import TestoPrivacy from '../components/TestoPrivacy'
 import { leggiSessione } from '../lib/acquisti'
 import { PIANI } from '../lib/presentazione'
+import CampoCodice from '../components/CampoCodice'
 
 const CAMPO = 'w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition'
 // Come entra un coach: 'gratis' (squadra nuova nel piano Free), 'codice' titolare, con un 'altro' coach.
@@ -30,7 +31,7 @@ const CAMPO = 'w-full min-h-[46px] border border-white/70 bg-white rounded-2xl p
 const MODI_COACH = [
   ['gratis', 'Inizio gratis', 'Creo la mia squadra, senza pagare'],
   ['codice', 'Ho il codice titolare', 'Me l\'ha dato SwimLine4 o la mia società'],
-  ['altro', 'Alleno con un altro coach', 'La squadra ha già il primo coach'],
+  ['altro', 'Alleno con un altro coach', 'La squadra ha già il primo coach: ho il codice'],
 ]
 
 export default function Registrati() {
@@ -49,8 +50,7 @@ export default function Registrati() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
   const [codice, setCodice] = useState('') // codice titolare, lo dà l'admin (migrazione 62)
-  const [squadre, setSquadre] = useState([])
-  const [squadraScelta, setSquadraScelta] = useState('')
+  const [scelta, setScelta] = useState(null) // { codice, squadraId }: si entra solo col codice (migrazione 90)
   const [modoCoach, setModoCoach] = useState(sessione ? 'acquisto' : 'gratis')
   const [nomeSquadra, setNomeSquadra] = useState('')
   const [nomeSocieta, setNomeSocieta] = useState('')
@@ -72,14 +72,6 @@ export default function Registrati() {
   const psObbligatorio = role === 'atleta'
 
   useEffect(() => {
-    // il nome della società accanto al gruppo: due "Esordienti" di società diverse non si confondono
-    supabase.from('squadre').select('id, nome, coach_id, societa(nome)').then(({ data }) => {
-      if (data) setSquadre(data.map((s) => ({ id: s.id, conCoach: !!s.coach_id, nome: s.societa?.nome ? `${s.nome} · ${s.societa.nome}` : s.nome }))
-        .sort((a, b) => a.nome.localeCompare(b.nome)))
-    })
-  }, [])
-
-  useEffect(() => {
     if (!sessione) return
     supabase.rpc('stato_acquisto', { p_sessione: sessione }).then(({ data }) => {
       if (data?.tipo !== 'piano' || data.usato) return setModoCoach('gratis')
@@ -99,8 +91,8 @@ export default function Registrati() {
     if (conSocieta && nomeSocieta.trim().length < 2) return setError('Scrivi il nome della società.')
     if (creaSquadra && nomeSquadra.trim().length < 2) return setError('Scrivi il nome della squadra.')
     if (modo === 'codice' && !codice.trim()) return setError('Scrivi il codice titolare.')
-    if (entraComeCoach && !squadraScelta) return setError('Scegli la squadra in cui alleni.')
-    if (role !== 'coach' && !squadraScelta) return setError('Scegli la tua squadra.')
+    const chiede = entraComeCoach || role !== 'coach'
+    if (chiede && !scelta) return setError('Scrivi il codice e scegli la tua squadra.')
     if (psObbligatorio && !proprioStile) return setError('Scegli il tuo proprio stile: dorso, rana o farfalla.')
     if (password.length < 8) return setError('La password deve avere almeno 8 caratteri.')
     if (!privacy) return setError('Per continuare leggi e accetta l\'informativa privacy.')
@@ -114,8 +106,9 @@ export default function Registrati() {
       ...(role === 'atleta' && sesso ? { sesso } : {}),
       ...(role === 'atleta' && proprioStile ? { proprio_stile: proprioStile } : {}),
     }
-    if (entraComeCoach) {
-      metadata.squadra_coach_id = squadraScelta
+    if (chiede) {
+      metadata.codice_ingresso = scelta.codice
+      metadata.squadra_codice = scelta.squadraId
     } else if (modo === 'codice') {
       metadata.codice_titolare = codice.trim()
     } else if (creaSquadra) {
@@ -124,8 +117,6 @@ export default function Registrati() {
       if (conSocieta) metadata.nome_societa = nomeSocieta.trim()
       if (modo === 'acquisto') metadata.acquisto = sessione
       else metadata.inizio_gratis = true
-    } else if (role !== 'coach' && squadraScelta) {
-      metadata.squadra_id = squadraScelta
     }
 
     setInvio(true)
@@ -200,12 +191,12 @@ export default function Registrati() {
             <p className="text-sm text-slate-600 mt-4 text-center">{modo === 'acquisto' ? 'Appena entri, il tuo piano si attiva da solo.' : 'Appena entri trovi la tua squadra pronta.'}</p>
           )}
           {modo === 'codice' && (
-            <p className="text-sm text-slate-600 mt-4 text-center">Sei il primo coach della squadra. Dai il suo nome agli atleti per farli entrare.</p>
+            <p className="text-sm text-slate-600 mt-4 text-center">Sei il primo coach della squadra. In Impostazioni trovi il codice per far entrare gli atleti.</p>
           )}
           {entraComeCoach && (
             <p className="text-sm text-slate-600 mt-4 text-center">Il primo coach della squadra riceve la tua richiesta: diventi coach quando la approva.</p>
           )}
-          {role !== 'coach' && squadraScelta && (
+          {role !== 'coach' && scelta && (
             <p className="text-sm text-slate-600 mt-4 text-center">Il coach della squadra riceve la tua richiesta: entri quando la approva.</p>
           )}
           {!entrato && (
@@ -285,7 +276,7 @@ export default function Registrati() {
           <div className="grid gap-2 mb-4" role="radiogroup" aria-label="La squadra del coach">
             {MODI_COACH.map(([v, titolo, sotto]) => (
               <button key={titolo} type="button" role="radio" aria-checked={modoCoach === v}
-                onClick={() => { setModoCoach(v); setSquadraScelta('') }}
+                onClick={() => { setModoCoach(v); setScelta(null) }}
                 className={`min-h-[56px] rounded-2xl px-3.5 py-2 border-2 flex items-center justify-between gap-2 text-left transition-colors ${
                   modoCoach === v ? 'border-blue-600 bg-schiuma' : 'border-white/70 bg-white'}`}>
                 <span><b className="block text-abisso">{titolo}</b><span className="text-sm text-slate-500">{sotto}</span></span>
@@ -305,7 +296,7 @@ export default function Registrati() {
             )}
             <label htmlFor="nome-squadra" className="block text-sm font-bold text-white mb-1"><ConEmoji>{conSocieta ? 'La squadra che alleni tu' : 'Nome della squadra'}</ConEmoji></label>
             <input id="nome-squadra" value={nomeSquadra} onChange={(e) => setNomeSquadra(e.target.value)} required maxLength={60} className={CAMPO + ' mb-1'} />
-            <p className="text-xs text-white/85 mb-4">{conSocieta ? 'Le altre squadre le aggiungi dopo, dal Profilo.' : 'I tuoi atleti la cercano con questo nome.'}</p>
+            <p className="text-xs text-white/85 mb-4">{conSocieta ? 'Le altre squadre le aggiungi dopo, dal Profilo.' : 'Appena entri trovi in Impostazioni il codice da dare ai tuoi atleti.'}</p>
           </>
         ) : modo === 'codice' ? (
           <>
@@ -316,17 +307,10 @@ export default function Registrati() {
             <p className="text-xs text-white/85 mb-4">Lo ricevi da SwimLine4 quando la tua squadra viene attivata.</p>
           </>
         ) : (
-          <>
-            <label className="block text-sm font-bold text-white mb-1">{entraComeCoach ? 'La squadra in cui alleni' : 'La tua squadra'}</label>
-            <select value={squadraScelta} onChange={(e) => setSquadraScelta(e.target.value)} required
-              className="w-full min-h-[46px] border border-white/70 bg-white rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition mb-4">
-              <option value="" disabled>Scegli la tua squadra</option>
-              {squadre.filter((s) => !entraComeCoach || s.conCoach).map((s) => (
-                <option key={s.id} value={s.id}>{s.nome}</option>
-              ))}
-            </select>
-            <p className="text-xs text-white/85 -mt-3 mb-4">{entraComeCoach ? 'Il primo coach deve approvarti: finché non lo fa non vedi la squadra.' : 'Entri quando il coach approva la richiesta.'}</p>
-          </>
+          <div className="mb-4">
+            <CampoCodice key={entraComeCoach ? 'coach' : 'altri'} scuro soloConCoach={entraComeCoach} onScelta={setScelta} />
+            <p className="text-xs text-white/85 mt-1">{entraComeCoach ? 'Il primo coach deve approvarti: finché non lo fa non vedi la squadra.' : 'Entri quando il coach approva la richiesta.'}</p>
+          </div>
         )}
 
         <label className="block text-sm font-bold text-white mb-1"><ConEmoji>Email</ConEmoji></label>

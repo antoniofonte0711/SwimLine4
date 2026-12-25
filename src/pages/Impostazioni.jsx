@@ -6,6 +6,7 @@ import { SenzaSquadra } from '../components/PianoCard'
 import { useMiaSquadra } from '../lib/pianoSquadra'
 import DomandeIngresso from '../components/DomandeIngresso'
 import GenitoriSquadra from '../components/GenitoriSquadra'
+import CodiceSquadra from '../components/CodiceSquadra'
 import FinestraTogli from '../components/FinestraTogli'
 import { useRegole } from '../lib/regole'
 import CosaVedonoGliAltri from '../components/CosaVedonoGliAltri'
@@ -115,6 +116,7 @@ export default function Impostazioni() {
             <CosaVedonoGliAltri key={squadra.id} squadra={squadra} />
 
             {persone && (<>
+            <CodiceSquadra squadra={squadra} />
             <DomandeIngresso squadra={squadra} onCambio={caricaMembri} />
 
             <form onSubmit={trova} className="bg-white rounded-3xl p-5 shadow-card mb-3">
