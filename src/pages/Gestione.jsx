@@ -1,22 +1,35 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { dataLocale } from '../lib/lavori'
+import { stagione } from '../lib/previsioni'
+import { cosaDaFare } from '../lib/segreteria'
 import { Marchio, Scritta } from '../components/Logo'
-import { Copia, messaggioIngresso } from '../components/admin/NuovaSocieta'
-import { BOTTONE_PIENO, plurale, Scheda, Scheletro } from '../components/admin/ui'
+import { BOTTONE_PIENO, plurale, Scheletro } from '../components/admin/ui'
+import Atleti from '../components/gestione/Atleti'
+import Certificati from '../components/gestione/Certificati'
+import DaFare from '../components/gestione/DaFare'
+import Persone from '../components/gestione/Persone'
+import PresenzeMese from '../components/gestione/PresenzeMese'
 
-const PIANO_B = 'min-h-[40px] rounded-xl px-3 text-sm font-extrabold bg-slate-100 text-slate-600'
-const RUOLI = { atleta: 'Atleta', genitore: 'Genitore', admin: 'Atleta' }
+const SCHEDE = [['atleti', 'Atleti'], ['certificati', 'Certificati'], ['presenze', 'Presenze'], ['persone', 'Persone e codice']]
 
-// Gestionale da computer (migrazione 92): il coach gestisce le sue squadre, il capo quelle della società
+// Gestionale da computer (migrazioni 92 e 93): il coach gestisce le sue squadre, il capo quelle della società.
+// Senza squadra nell'indirizzo si apre "Da fare".
 export default function Gestione() {
   const [squadre, setSquadre] = useState(null)
+  const [dati, setDati] = useState(null) // { idSquadra: atleti, permessi, giorni scoperti }
   const [massimo, setMassimo] = useState(0)
   const [errore, setErrore] = useState('')
+  const [erroreDati, setErroreDati] = useState(false)
   const [nuova, setNuova] = useState('')
-  const [cerca, setCerca] = useState('')
   const [parametri, setParametri] = useSearchParams()
 
+  const caricaDati = useCallback(async () => {
+    const { data, error } = await supabase.rpc('gestione_segreteria', { p_dal: stagione(dataLocale()).inizio })
+    setErroreDati(!!error)
+    if (!error) setDati(Object.fromEntries((data || []).map((d) => [d.id, d])))
+  }, [])
   const carica = useCallback(async () => {
     const [{ data, error }, soc] = await Promise.all([supabase.rpc('gestione_dati'), supabase.rpc('mia_societa')])
     if (error) setErrore('Non riesco a caricare le squadre: riprova tra poco.')
@@ -30,45 +43,57 @@ export default function Gestione() {
     setErrore('')
     const { error } = await supabase.rpc(rpc, args)
     if (error) setErrore(error.message)
-    await carica()
+    await Promise.all([carica(), caricaDati()])
     return !error
   }
 
-  const squadra = squadre?.find((s) => s.id === parametri.get('squadra')) || squadre?.[0]
+  const squadra = squadre?.find((s) => s.id === parametri.get('squadra'))
+  const miei = squadra && dati?.[squadra.id]
+  const visibili = SCHEDE.filter(([k]) => k === 'persone' || !miei || (k === 'presenze' ? miei.atleti.length > 0 || miei.presenze : miei.vede))
+  const scheda = visibili.some(([k]) => k === parametri.get('scheda')) ? parametri.get('scheda') : visibili[0][0]
+  const mese = /^\d{4}-(0[1-9]|1[0-2])$/.test(parametri.get('mese') || '') ? parametri.get('mese') : dataLocale().slice(0, 7)
+  // si rilegge a ogni cambio di pagina: le presenze appena segnate cambiano percentuali e cose da fare
+  const pagina = squadra ? `${squadra.id}|${scheda}` : ''
+  useEffect(() => { caricaDati() }, [caricaDati, pagina])
+
+  const apri = (id, quale = scheda, m) => { setErrore(''); setParametri({ ...(id && { squadra: id, scheda: quale }), ...(m && { mese: m }) }) }
   const sorelle = squadra ? squadre.filter((s) => s.id !== squadra.id && s.societa_id && s.societa_id === squadra.societa_id) : []
   const gruppi = [...new Map((squadre || []).map((s) => [s.societa_id || '', s.societa || 'Le mie squadre'])).entries()]
-  const persone = (squadra?.persone || []).filter((p) => p.nome.toLowerCase().includes(cerca.trim().toLowerCase()))
+  const capo = squadre?.some((s) => s.capo)
   const atleti = squadra?.persone.filter((p) => p.ruolo !== 'genitore').length || 0
-  const attesaCoach = squadra?.coach.filter((c) => c.stato === 'in_attesa') || []
-  const daFare = (s) => s.richieste.length + s.coach.filter((c) => c.stato === 'in_attesa').length
+  const daFare = (s) => cosaDaFare(s, dati?.[s.id]).length
+  const VOCE = 'w-full flex items-center gap-2 min-h-[52px] px-4 text-left font-semibold'
+  const pallino = (n) => n > 0 && <span className="min-w-[24px] h-6 px-1.5 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center" aria-label={`${n} da fare`}>{n}</span>
 
   return (
-    <div className="min-h-screen bg-bordo text-abisso">
-      <header className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-3">
+    <div className="min-h-screen bg-bordo print:bg-white text-abisso">
+      <header className="print:hidden bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-3">
         <span className="flex items-center gap-3 font-display text-[22px] font-extrabold">
-          <Marchio className="w-11 h-11" /><Scritta className="h-6" /><span>Gestionale</span>
+          <Marchio className="w-11 h-11" /><Scritta className="h-6 hidden sm:block" /><span>Gestionale</span>
         </span>
-        <Link to="/dashboard" className="min-h-[44px] rounded-xl px-4 bg-schiuma text-blue-600 font-extrabold text-sm flex items-center">Torna all'app</Link>
+        <Link to="/dashboard" className="min-h-[44px] rounded-xl px-4 bg-schiuma text-blue-600 font-extrabold text-sm flex items-center whitespace-nowrap">Torna all'app</Link>
       </header>
 
-      {!squadre ? <div className="p-6"><Scheletro righe={6} /></div> : !squadra ? (
+      {!squadre ? <div className="p-6"><Scheletro righe={6} /></div> : !squadre.length ? (
         <p className="p-10 text-center text-slate-600">{errore || 'Non gestisci ancora nessuna squadra.'}</p>
       ) : (
-        <div className="flex flex-col lg:flex-row gap-6 p-6 max-w-[1440px] mx-auto">
-          <nav aria-label="Le squadre" className="lg:w-[270px] shrink-0 self-start w-full bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div className="flex flex-col lg:flex-row gap-6 p-6 print:p-0 max-w-[1600px] mx-auto">
+          <nav aria-label="Le squadre" className="print:hidden lg:w-[270px] shrink-0 self-start w-full bg-white border border-slate-200 rounded-2xl overflow-hidden">
+            <button type="button" onClick={() => apri(null)} aria-current={!squadra ? 'page' : undefined} className={`${VOCE} ${!squadra ? 'bg-schiuma text-blue-600' : 'hover:bg-slate-50'}`}>
+              <span className="mr-auto">Da fare</span>{pallino(squadre.reduce((n, s) => n + daFare(s), 0))}
+            </button>
             {gruppi.map(([id, nome]) => (
               <div key={id}>
                 <p className="px-4 pt-4 pb-2 text-xs font-extrabold uppercase tracking-wide text-slate-500">{nome}</p>
                 {squadre.filter((s) => (s.societa_id || '') === id).map((s) => (
-                  <button key={s.id} type="button" onClick={() => { setParametri({ squadra: s.id }); setCerca('') }} aria-current={s.id === squadra.id ? 'page' : undefined}
-                    className={`w-full flex items-center gap-2 min-h-[52px] px-4 text-left font-semibold border-t border-slate-100 ${s.id === squadra.id ? 'bg-schiuma text-blue-600' : 'hover:bg-slate-50'}`}>
-                    <span className="mr-auto">{s.nome}</span>
-                    {daFare(s) > 0 && <span className="min-w-[24px] h-6 px-1.5 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center" aria-label={`${daFare(s)} da approvare`}>{daFare(s)}</span>}
+                  <button key={s.id} type="button" onClick={() => apri(s.id)} aria-current={s.id === squadra?.id ? 'page' : undefined}
+                    className={`${VOCE} border-t border-slate-100 ${s.id === squadra?.id ? 'bg-schiuma text-blue-600' : 'hover:bg-slate-50'}`}>
+                    <span className="mr-auto">{s.nome}</span>{pallino(daFare(s))}
                   </button>
                 ))}
               </div>
             ))}
-            {squadra.capo && massimo > 0 && (
+            {capo && massimo > 0 && (
               <form className="p-3 border-t border-slate-100" onSubmit={async (e) => { e.preventDefault(); if (await fai('capo_crea_squadra', { p_nome: nuova })) setNuova('') }}>
                 <input value={nuova} onChange={(e) => setNuova(e.target.value)} maxLength={60} aria-label="Nome della nuova squadra" placeholder="Nuova squadra"
                   className="w-full min-h-[44px] border border-slate-200 bg-bordo rounded-xl px-3 text-sm font-semibold mb-2" />
@@ -78,82 +103,27 @@ export default function Gestione() {
           </nav>
 
           <main className="flex-1 min-w-0 flex flex-col gap-5">
-            <div>
-              <h1 className="font-display text-[34px] font-extrabold leading-tight">{squadra.nome}</h1>
-              <p className="text-slate-600">{plurale(atleti, 'atleta', 'atleti')} · {plurale(squadra.persone.length - atleti, 'genitore', 'genitori')} · {squadra.capo ? 'sei il capo della società' : 'sei il coach'}</p>
-            </div>
             {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">{errore}</p>}
-
-            <div className="flex flex-col xl:flex-row gap-5 items-start">
-              <div className="flex-1 min-w-0 w-full flex flex-col gap-5">
-                {squadra.persone_si && (squadra.richieste.length > 0 || attesaCoach.length > 0) && (
-                  <Scheda titolo="Da approvare">
-                    {[...squadra.richieste.map((r) => ({ ...r, tipo: RUOLI[r.ruolo] || r.ruolo, ok: () => fai('rispondi_domanda', { p_richiesta: r.id, p_accetta: true }), no: () => fai('rispondi_domanda', { p_richiesta: r.id, p_accetta: false }, `Rifiutare ${r.nome}?`) })),
-                      ...attesaCoach.map((c) => ({ ...c, tipo: 'Coach', ok: () => fai('rispondi_coach_squadra', { p_squadra: squadra.id, p_coach: c.id, p_accetta: true }, `${c.nome} vedrà gli atleti di ${squadra.nome}. Approvare?`), no: () => fai('rispondi_coach_squadra', { p_squadra: squadra.id, p_coach: c.id, p_accetta: false }, `Rifiutare ${c.nome}?`) }))].map((x) => (
-                      <div key={x.id} className="flex items-center gap-3 border-t border-slate-100 first:border-t-0 py-2">
-                        <span className="mr-auto"><b>{x.nome}</b> <span className="text-sm text-slate-500">· {x.tipo}</span></span>
-                        <button type="button" onClick={x.ok} className={BOTTONE_PIENO}>Approva</button>
-                        <button type="button" onClick={x.no} className={PIANO_B}>Rifiuta</button>
-                      </div>
-                    ))}
-                  </Scheda>
-                )}
-
-                <Scheda titolo="Persone">
-                  <input type="search" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca per nome…" aria-label="Cerca per nome"
-                    className="w-full max-w-sm min-h-[44px] border border-slate-200 bg-bordo rounded-xl px-3 text-sm font-semibold mb-3" />
-                  {persone.length === 0 ? <p className="text-sm text-slate-500">{squadra.persone.length ? 'Nessuno con questo nome.' : 'Ancora nessuno: manda il codice a chi deve entrare.'}</p> : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-[15px]">
-                        <thead><tr className="text-left text-xs uppercase tracking-wide text-slate-500"><th className="py-2">Nome</th><th>Ruolo</th><th className="text-right">Azioni</th></tr></thead>
-                        <tbody>
-                          {persone.map((p) => (
-                            <tr key={p.id} className="border-t border-slate-100">
-                              <td className="py-2 font-bold">{p.nome}</td>
-                              <td className="text-slate-600">{RUOLI[p.ruolo] || p.ruolo}</td>
-                              <td>
-                                {squadra.persone_si && (
-                                  <div className="flex justify-end gap-2">
-                                    {sorelle.length > 0 && (
-                                      <select value="" aria-label={`Sposta ${p.nome}`} className="min-h-[40px] border border-slate-300 rounded-xl px-2 text-sm font-semibold bg-white"
-                                        onChange={(e) => fai('gestione_sposta', { p_persona: p.id, p_squadra: e.target.value }, `Spostare ${p.nome} in ${sorelle.find((s) => s.id === e.target.value)?.nome}?`)}>
-                                        <option value="" disabled>Sposta in…</option>
-                                        {sorelle.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
-                                      </select>
-                                    )}
-                                    <button type="button" onClick={() => fai('togli_da_squadra', { p_persona: p.id }, `Togliere ${p.nome} da ${squadra.nome}? I suoi tempi restano.`)}
-                                      className="min-h-[40px] rounded-xl px-3 text-sm font-extrabold text-red-700 bg-red-50">Togli</button>
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </Scheda>
-              </div>
-
-              <aside className="w-full xl:w-[320px] shrink-0 flex flex-col gap-5">
-                {squadra.codice && (
-                  <Scheda titolo="Codice per entrare" nota={squadra.societa_id ? 'Vale per tutta la società.' : 'Vale per questa squadra.'}>
-                    <p className="font-display text-[32px] font-extrabold tracking-widest text-center bg-schiuma rounded-2xl py-2 mb-3 select-all">{squadra.codice}</p>
-                    <Copia testo={messaggioIngresso(squadra.societa || squadra.nome, squadra.codice)} classe={BOTTONE_PIENO + ' w-full'}>Copia il messaggio</Copia>
-                  </Scheda>
-                )}
-                <Scheda titolo="Coach">
-                  {squadra.coach.filter((c) => c.stato !== 'in_attesa').map((c) => (
-                    <p key={c.id} className="py-1"><b>{c.nome}</b> <span className="text-sm text-slate-500">· {c.stato === 'primo' ? 'primo coach' : 'secondo coach'}</span></p>
+            {erroreDati && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">Non riesco a leggere atleti e presenze: ricarica la pagina.</p>}
+            {!squadra ? (dati ? <DaFare squadre={squadre} dati={dati} onApri={apri} /> : !erroreDati && <Scheletro righe={4} />) : (
+              <>
+                <div className="print:hidden">
+                  <h1 className="font-display text-[34px] font-extrabold leading-tight">{squadra.nome}</h1>
+                  <p className="text-slate-600">{plurale(atleti, 'atleta', 'atleti')} · {plurale(squadra.persone.length - atleti, 'genitore', 'genitori')} · {squadra.capo ? 'sei il capo della società' : 'sei il coach'}</p>
+                </div>
+                <div role="tablist" aria-label="Sezioni della squadra" className="print:hidden flex flex-wrap gap-1 border-b border-slate-300">
+                  {visibili.map(([k, nome]) => (
+                    <button key={k} type="button" role="tab" aria-selected={scheda === k} onClick={() => apri(squadra.id, k)}
+                      className={`min-h-[48px] px-4 font-bold border-b-[3px] -mb-px ${scheda === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-600'}`}>{nome}</button>
                   ))}
-                  {!squadra.coach.some((c) => c.stato === 'primo') && (squadra.codice_titolare ? (
-                    <p className="text-sm text-slate-600">Nessun primo coach. Codice titolare: <b className="tracking-widest select-all">{squadra.codice_titolare.slice(0, 4)}-{squadra.codice_titolare.slice(4)}</b></p>
-                  ) : squadra.capo && massimo > 0 ? (
-                    <button type="button" onClick={() => fai('capo_codice_titolare', { p_squadra: squadra.id })} className={BOTTONE_PIENO}>Crea codice per il coach</button>
-                  ) : <p className="text-sm text-slate-500">Nessun primo coach.</p>)}
-                </Scheda>
-              </aside>
-            </div>
+                </div>
+                {scheda === 'persone' ? <Persone key={squadra.id} squadra={squadra} sorelle={sorelle} massimo={massimo} fai={fai} />
+                  : !miei ? !erroreDati && <Scheletro righe={6} />
+                    : scheda === 'atleti' ? <Atleti key={squadra.id} squadra={squadra} dati={miei} onCambiato={caricaDati} />
+                      : scheda === 'certificati' ? <Certificati key={squadra.id} squadra={squadra} dati={miei} onCambiato={caricaDati} />
+                        : <PresenzeMese key={squadra.id} squadra={squadra} dati={miei} mese={mese} onMese={(m) => apri(squadra.id, 'presenze', m)} />}
+              </>
+            )}
           </main>
         </div>
       )}

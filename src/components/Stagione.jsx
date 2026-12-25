@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { caricaTutto } from '../lib/caricaTutto'
+import { scaricaCsv } from '../lib/csv'
 import { dataLocale } from '../lib/lavori'
 import { addGiorni } from '../lib/pianoSquadra'
 import { stagione } from '../lib/previsioni'
@@ -83,14 +84,6 @@ function Testata({ r, etichetta, kmMostrati, etichettaKm }) {
   )
 }
 
-function scaricaCsv(r, nome) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([tabellaCsv(r)], { type: 'text/csv;charset=utf-8' }))
-  link.download = nome
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 2000)
-}
-
 // Coach: la stagione della squadra, da mandare al presidente con un tocco
 export function StagioneSquadra({ squadra }) {
   const { r, barra, inizio } = useStagione(async (da, a) => {
@@ -108,7 +101,7 @@ export function StagioneSquadra({ squadra }) {
             {(r.segnati > 0 || r.gare > 0) && (
               <div className="grid gap-2 mb-3">
                 <CondividiTesto etichetta="Manda il riepilogo" testo={testoSquadra(r, `${squadra.nome}, stagione ${nomeStagione(inizio)}`)} />
-                <button type="button" onClick={() => scaricaCsv(r, `stagione-${nomeStagione(inizio).replace('/', '-')}.csv`)}
+                <button type="button" onClick={() => scaricaCsv(tabellaCsv(r), `stagione-${nomeStagione(inizio).replace('/', '-')}.csv`)}
                   className="cliccabile w-full min-h-[48px] rounded-2xl bg-white border border-linea text-blue-600 font-bold">Scarica la tabella per Excel</button>
                 <p className="text-xs text-slate-500 text-center">Conta gli atleti che sono in squadra oggi.</p>
               </div>
