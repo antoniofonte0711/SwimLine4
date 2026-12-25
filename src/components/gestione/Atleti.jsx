@@ -84,7 +84,7 @@ export default function Atleti({ squadra, dati, onCambiato }) {
       </div>
       {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mb-3">{errore}</p>}
       {visti.length === 0 ? <p className="text-sm text-slate-500">{dati.atleti.length ? 'Nessun atleta con questi filtri.' : 'Ancora nessun atleta in questa squadra.'}</p> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto relative">
           <table className="w-full text-[15px]">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-slate-500">

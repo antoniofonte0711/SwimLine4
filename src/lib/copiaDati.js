@@ -28,7 +28,7 @@ const MIEI = [
   ['allenamenti', 'atleta_id'], ['gare', 'atleta_id'], ['presenze', 'atleta_id'], ['punti_movimenti', 'atleta_id'],
   ['premi_atleta', 'atleta_id'], ['atleta_riferimenti', 'atleta_id'], ['notifiche', 'destinatario_id'],
   ['allenamenti_extra', 'atleta_id'], ['benessere', 'atleta_id'], ['benessere_consensi', 'atleta_id'],
-  ['privacy_accettazioni', 'persona_id'],
+  ['privacy_accettazioni', 'persona_id'], ['quote', 'atleta_id'],
 ]
 export async function iMieiDati(id) {
   const copia = { esportato_il: new Date().toISOString() }

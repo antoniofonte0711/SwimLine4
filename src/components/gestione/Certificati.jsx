@@ -57,7 +57,7 @@ export default function Certificati({ squadra, dati, onCambiato }) {
         {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mb-3">{errore}</p>}
         {esito && <p role="status" className="text-sm font-semibold text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2 mb-3">{esito}</p>}
         {righe.length === 0 ? <p className="text-sm text-slate-500">{dati.atleti.length ? 'Tutti in regola.' : 'Ancora nessun atleta in questa squadra.'}</p> : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto relative">
             <table className="w-full text-[15px]">
               <thead><tr className="text-left text-xs uppercase tracking-wide text-slate-500"><th className="py-2">Atleta</th><th>Stato</th><th>Scadenza</th><th>Genitori</th><th>Ultimo avviso</th><th><span className="sr-only">Azioni</span></th></tr></thead>
               <tbody>
