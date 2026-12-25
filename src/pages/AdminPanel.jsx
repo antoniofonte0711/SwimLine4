@@ -6,6 +6,9 @@ import { useAuth } from '../context/AuthContext'
 import Icona from '../components/Icona'
 import GuidaPagina from '../components/GuidaPagina'
 import Assistenza from '../components/admin/Assistenza'
+import Convocazioni from '../components/iscrizioni/Convocazioni'
+import Iscrizioni from '../components/iscrizioni/Iscrizioni'
+import FunzioniSocieta from '../components/admin/FunzioniSocieta'
 import ModelliEmail from '../components/admin/ModelliEmail'
 import CalendarioSocieta from '../components/admin/CalendarioSocieta'
 import { contaAllenamenti, DettaglioSquadra, ElencoSquadre, useDatiSquadre } from '../components/admin/AdminSquadre'
@@ -24,7 +27,7 @@ const MENU = [
 ]
 
 // il menu che si vede dentro una società
-const MENU_SOCIETA = [['gruppi', 'Gruppi e piano', 'onde'], ['utenti', 'Utenti', 'gruppo'], ['calendario', 'Calendario', 'calendario'], ['messaggi', 'Messaggi', 'busta'], ['assistenza', 'Assistenza', 'campanella']]
+const MENU_SOCIETA = [['gruppi', 'Gruppi e piano', 'onde'], ['utenti', 'Utenti', 'gruppo'], ['calendario', 'Calendario', 'calendario'], ['convocazioni', 'Convocazioni', 'coppa'], ['iscrizioni', 'Iscrizioni', 'persona'], ['messaggi', 'Messaggi', 'busta'], ['assistenza', 'Assistenza', 'campanella'], ['funzioni', 'Funzioni', 'regolazioni']]
 
 const VETRO = 'rounded-2xl bg-white/10 px-5 py-4 text-left hover:bg-white/20 transition-colors'
 
@@ -80,6 +83,25 @@ function Dashboard({ dati, vai }) {
           </button>
         ))}
       </div>
+    </>
+  )
+}
+
+// le convocazioni di una società, un gruppo alla volta
+function ConvocazioniSocieta({ dati, societaId }) {
+  const gruppi = dati.squadre.filter((s) => s.societa_id === societaId)
+  const [scelto, setScelto] = useState(gruppi[0]?.id)
+  if (!gruppi.length) return <p className="text-sm text-slate-500">Prima crea un gruppo.</p>
+  const atleti = dati.persone.filter((p) => p.squadra_id === scelto && ['atleta', 'admin'].includes(p.role))
+    .map((p) => ({ id: p.id, nome: `${p.nome || ''} ${p.cognome || ''}`.trim() }))
+  return (
+    <>
+      <label className="text-sm font-bold text-slate-600 max-w-sm">Gruppo
+        <select value={scelto} onChange={(e) => setScelto(e.target.value)} className="mt-1 w-full min-h-[46px] border border-slate-300 rounded-xl px-3 bg-white">
+          {gruppi.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+        </select>
+      </label>
+      <Convocazioni key={scelto} squadraId={scelto} atleti={atleti} />
     </>
   )
 }
@@ -200,6 +222,9 @@ export default function AdminPanel() {
           {so && scheda === 'utenti' && <TuttiUtenti key={so.id} dati={dati} ricarica={ricarica} io={user?.id} societaId={so.id} />}
           {so && scheda === 'calendario' && <CalendarioSocieta key={so.id} dati={dati} societaId={so.id} />}
           {so && scheda === 'messaggi' && <ModelliEmail key={so.id} societa={dati.societa} societaFissa={so.id} />}
+          {so && scheda === 'convocazioni' && <ConvocazioniSocieta key={so.id} dati={dati} societaId={so.id} />}
+          {so && scheda === 'iscrizioni' && <Iscrizioni key={so.id} societaId={so.id} squadre={dati.squadre.filter((s) => s.societa_id === so.id)} />}
+          {so && scheda === 'funzioni' && <FunzioniSocieta key={so.id} squadre={dati.squadre.filter((s) => s.societa_id === so.id)} />}
           {so && scheda === 'assistenza' && <Assistenza key={so.id} societaFissa={so.id} />}
           {sezione === 'segnalazioni' && <Assistenza onIndietro={() => vai('squadre')} />}
           {sezione === 'attivita' && dati && <AttivitaUtenti dati={dati} />}

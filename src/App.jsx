@@ -56,6 +56,7 @@ const PresenzeAtleta = lazy(() => import('./pages/PresenzeAtleta'))
 const NuovaPassword = lazy(() => import('./pages/NuovaPassword'))
 const NonTrovata = lazy(() => import('./pages/NonTrovata'))
 const Notifiche = lazy(() => import('./pages/Notifiche'))
+const Iscrizione = lazy(() => import('./pages/Iscrizione'))
 
 function SegnalaAttivita() {
   useSegnalaAttivita()
@@ -83,6 +84,7 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/registrati" element={<Registrati />} />
               <Route path="/nuova-password" element={<NuovaPassword />} />
+              <Route path="/iscrizione/:chiave" element={<Iscrizione />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/guida" element={<Guida />} />
               <Route path="/piani" element={<Piani />} />

@@ -18,6 +18,7 @@ import DomandeIngresso from '../components/DomandeIngresso'
 import VistaOrgoglio from '../components/VistaOrgoglio'
 import { GareFinDelGiorno } from '../components/GareInArrivo'
 import { GareSquadraDelGiorno } from '../components/GareSquadra'
+import PerTe from '../components/PerTe'
 import { acquistoInSospeso } from '../lib/acquisti'
 import AttesaCoach from '../components/AttesaCoach'
 import { RichiesteCoach } from '../components/AllenatoriSquadra'
@@ -172,6 +173,8 @@ function HomeAtleta() {
           <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${COLORE_STATO[presenza]}`}>{STATI[presenza]}</span>
         </div>
       )}
+
+      <PerTe />
 
       {(adminReale || ['atleta', 'genitore'].includes(profile?.role)) && <RichiesteSquadra />}
 

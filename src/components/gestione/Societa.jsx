@@ -1,8 +1,9 @@
 import { Scheletro } from '../admin/ui'
+import Iscrizioni from '../iscrizioni/Iscrizioni'
 import Messaggi from './Messaggi'
 import Quadro from './Quadro'
 
-export const SCHEDE_SOCIETA = [['quadro', 'Quadro'], ['messaggi', 'Messaggi']]
+export const SCHEDE_SOCIETA = [['quadro', 'Quadro'], ['messaggi', 'Messaggi'], ['iscrizioni', 'Iscrizioni']]
 
 // Le pagine del capo sull'intera società
 export default function Societa({ societa, squadre, nomi, dati, scheda, onApri, onSquadra }) {
@@ -18,7 +19,8 @@ export default function Societa({ societa, squadre, nomi, dati, scheda, onApri, 
             className={`min-h-[48px] px-4 font-bold border-b-[3px] -mb-px ${scheda === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-600'}`}>{nome}</button>
         ))}
       </div>
-      {scheda === 'messaggi' ? <Messaggi squadre={squadre} nomi={nomi} insieme="tutta la società" />
+      {scheda === 'iscrizioni' ? <Iscrizioni societaId={societa.id} squadre={squadre} />
+        : scheda === 'messaggi' ? <Messaggi squadre={squadre} nomi={nomi} insieme="tutta la società" />
         : !dati ? <Scheletro righe={5} />
           : <Quadro societa={societa} squadre={squadre} dati={dati} onApri={onSquadra} />}
     </>
