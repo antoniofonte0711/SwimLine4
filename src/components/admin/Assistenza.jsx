@@ -9,12 +9,12 @@ const quando = (d) => new Date(d).toLocaleString('it-IT', { day: 'numeric', mont
 const TASTO = 'min-h-[40px] rounded-xl px-3 text-sm font-extrabold'
 
 // Bacheca dell'assistenza (migrazione 96): società a sinistra, una colonna per stato
-export default function Assistenza({ onIndietro }) {
+export default function Assistenza({ onIndietro, societaFissa = null }) {
   const { user } = useAuth()
   const [lista, setLista] = useState(null)
   const [persone, setPersone] = useState({})
   const [societa, setSocieta] = useState([])
-  const [scelta, setScelta] = useState('')
+  const [scelta, setScelta] = useState(societaFissa || '')
   const [aperta, setAperta] = useState(null)
   const [nuova, setNuova] = useState(null)
   const [risposta, setRisposta] = useState('')
@@ -71,7 +71,7 @@ export default function Assistenza({ onIndietro }) {
 
   return (
     <>
-      <Indietro onClick={onIndietro} />
+      {!societaFissa && <Indietro onClick={onIndietro} />}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Assistenza</h1>
         <button type="button" onClick={() => setNuova({ testo: '', urgente: false, societa: scelta === 'senza' ? '' : scelta })} className={BOTTONE_PIENO}>+ Attività</button>
@@ -95,7 +95,7 @@ export default function Assistenza({ onIndietro }) {
       )}
 
       <div className="flex flex-col lg:flex-row gap-4">
-        <nav aria-label="Società" className="lg:w-[220px] shrink-0 self-start w-full bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <nav aria-label="Società" hidden={!!societaFissa} style={societaFissa ? { display: 'none' } : undefined} className="lg:w-[220px] shrink-0 self-start w-full bg-white border border-slate-200 rounded-2xl overflow-hidden">
           {voci.map(([id, nome]) => (
             <button key={id} type="button" onClick={() => setScelta(id)} aria-current={scelta === id ? 'page' : undefined}
               className={`w-full flex items-center gap-2 min-h-[50px] px-4 border-b border-slate-100 text-left font-semibold ${scelta === id ? 'bg-schiuma text-blue-600' : 'hover:bg-slate-50'}`}>
@@ -172,7 +172,7 @@ export default function Assistenza({ onIndietro }) {
         </div>
       )}
 
-      <ErroriApp />
+      {!societaFissa && <ErroriApp />}
     </>
   )
 }

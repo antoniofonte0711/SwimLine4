@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext'
 import Icona from '../components/Icona'
 import GuidaPagina from '../components/GuidaPagina'
 import Assistenza from '../components/admin/Assistenza'
+import ModelliEmail from '../components/admin/ModelliEmail'
+import CalendarioSocieta from '../components/admin/CalendarioSocieta'
 import { contaAllenamenti, DettaglioSquadra, ElencoSquadre, useDatiSquadre } from '../components/admin/AdminSquadre'
 import { AttivitaUtenti, CoachDaApprovare, RegistroAccessi, TuttiUtenti } from '../components/admin/AdminUtenti'
 import { FunzioniApp, NotificheApp, Sicurezza } from '../components/admin/AdminImpostazioni'
@@ -15,10 +17,14 @@ import { Marchio, Scritta } from '../components/Logo'
 const MENU = [
   ['squadre', 'Società e gruppi', 'onde'],
   ['dashboard', 'Dashboard', 'grafico'],
-  ['segnalazioni', 'Assistenza', 'busta'],
-  ['Amministrazione', 'gruppo', [['approvazioni', 'Coach da approvare'], ['attivita', 'Attività degli utenti'], ['accessi', 'Registro accessi']]],
+  ['segnalazioni', 'Assistenza', 'campanella'],
+  ['email', 'Modelli email', 'busta'],
+  ['Amministrazione', 'gruppo', [['approvazioni', 'Coach da approvare'], ['attivita', 'Attività degli utenti']]],
   ['Impostazioni', 'regolazioni', [['funzioni', 'Funzioni dell\'app'], ['notifiche', 'Notifiche e avvisi'], ['sicurezza', 'Sicurezza e backup']]],
 ]
+
+// il menu che si vede dentro una società
+const MENU_SOCIETA = [['gruppi', 'Gruppi e piano', 'onde'], ['utenti', 'Utenti', 'gruppo'], ['calendario', 'Calendario', 'calendario'], ['messaggi', 'Messaggi', 'busta'], ['assistenza', 'Assistenza', 'campanella']]
 
 const VETRO = 'rounded-2xl bg-white/10 px-5 py-4 text-left hover:bg-white/20 transition-colors'
 
@@ -74,6 +80,7 @@ function Dashboard({ dati, vai }) {
           </button>
         ))}
       </div>
+      <CalendarioSocieta dati={dati} />
     </>
   )
 }
@@ -93,6 +100,14 @@ export default function AdminPanel() {
   // sul telefono il menu sta chiuso sotto un pulsante, così il contenuto si vede subito
   const [menuAperto, setMenuAperto] = useState(false)
   const societaUtenti = parametri.get('societa')
+  const so = sezione === 'societa' ? dati?.societa.find((x) => x.id === societaUtenti) : null
+  const scheda = parametri.get('scheda') || 'gruppi'
+  const vaiSocieta = (id, s = 'gruppi') => { setParametri({ sezione: 'societa', societa: id, scheda: s }); setMenuAperto(false); window.scrollTo(0, 0) }
+  // uscendo da un gruppo si torna alla sua società
+  const fuoriDalGruppo = () => {
+    const id = dati?.squadre.find((x) => x.id === squadraId)?.societa_id
+    return id ? vaiSocieta(id) : vai('squadre')
+  }
   const vai = (s, sq, societa) => {
     const p = { sezione: s }
     if (sq) p.squadra = sq
@@ -101,7 +116,7 @@ export default function AdminPanel() {
     setMenuAperto(false)
     window.scrollTo(0, 0)
   }
-  const nomeSezione = MENU.flatMap((m) => (Array.isArray(m[2]) ? m[2] : [[m[0], m[1]]])).find(([id]) => id === sezione)?.[1] || (sezione === 'utenti' ? 'Utenti' : 'Menu')
+  const nomeSezione = MENU.flatMap((m) => (Array.isArray(m[2]) ? m[2] : [[m[0], m[1]]])).find(([id]) => id === sezione)?.[1] || (sezione === 'utenti' ? 'Utenti' : so?.nome || 'Menu')
 
   const voce = (attiva) => `w-full flex items-center gap-3 min-h-[54px] px-4 border-b border-slate-100 text-left text-[15px] font-semibold ${attiva ? 'bg-schiuma text-blue-600' : 'text-abisso hover:bg-slate-50'}`
   const sottoVoce = (attiva) => `w-full min-h-[46px] pl-12 pr-4 border-b border-slate-100 text-left text-[15px] font-semibold ${attiva ? 'bg-schiuma text-blue-600' : 'bg-slate-50/60 text-slate-600'}`
@@ -135,7 +150,17 @@ export default function AdminPanel() {
         </button>
         <nav id="menu-pannello" aria-label="Menu del pannello"
           hidden={sezione === 'segnalazioni'} className={sezione === 'segnalazioni' ? 'hidden' : `${menuAperto ? '' : 'hidden'} lg:block flex-1 basis-[240px] max-w-full lg:max-w-[290px] self-start bg-white border border-slate-200 rounded-2xl overflow-hidden`}>
-          {MENU.map((m) => {
+          {sezione === 'societa' ? (
+            <>
+              <button type="button" onClick={() => vai('squadre')} className="w-full min-h-[46px] px-4 border-b border-slate-100 text-left text-sm font-extrabold text-blue-600">‹ Tutte le società</button>
+              <p className="px-4 py-3 border-b border-slate-100 font-display text-[22px] font-extrabold leading-tight">{so?.nome}</p>
+              {MENU_SOCIETA.map(([id, nome, icona]) => (
+                <button key={id} type="button" onClick={() => vaiSocieta(societaUtenti, id)} aria-current={scheda === id ? 'page' : undefined} className={voce(scheda === id)}>
+                  <Icona nome={icona} className="w-5 h-5" /> {nome}
+                </button>
+              ))}
+            </>
+          ) : MENU.map((m) => {
             if (!Array.isArray(m[2])) {
               const [id, nome, icona] = m
               return (
@@ -160,23 +185,35 @@ export default function AdminPanel() {
         </nav>
 
         <main className="flex-[999_1_600px] min-w-0 flex flex-col gap-5">
-          {((sezione !== 'squadre' && sezione !== 'segnalazioni') || squadraId) && <Indietro onClick={() => vai('squadre')} />}
-          {sezione === 'squadre' && !squadraId && <ElencoSquadre dati={dati} ricarica={ricarica} onApri={(id) => vai('squadre', id)} onUtenti={(id) => vai('utenti', null, id || 'senza')} />}
+          {((!['squadre', 'segnalazioni', 'societa'].includes(sezione)) || squadraId) && <Indietro onClick={squadraId ? fuoriDalGruppo : () => vai('squadre')} />}
+          {sezione === 'squadre' && !squadraId && <ElencoSquadre dati={dati} ricarica={ricarica} onApri={(id) => vai('squadre', id)} onSocieta={vaiSocieta} onUtenti={() => vai('utenti', null, 'senza')} />}
           {sezione === 'squadre' && squadraId && dati && (
-            <DettaglioSquadra key={squadraId} dati={dati} ricarica={ricarica} squadraId={squadraId} onIndietro={() => vai('squadre')} />
+            <DettaglioSquadra key={squadraId} dati={dati} ricarica={ricarica} squadraId={squadraId} onIndietro={fuoriDalGruppo} />
           )}
           {sezione === 'dashboard' && <Dashboard dati={dati} vai={vai} />}
           {!dati && sezione === 'squadre' && squadraId && <Scheletro />}
-          {!dati && ['utenti', 'accessi'].includes(sezione) && <Scheletro righe={6} />}
+          {!dati && sezione === 'utenti' && <Scheletro righe={6} />}
           {sezione === 'utenti' && dati && <TuttiUtenti key={societaUtenti} dati={dati} ricarica={ricarica} io={user?.id} societaId={societaUtenti === 'senza' ? null : societaUtenti} />}
           {sezione === 'approvazioni' && <CoachDaApprovare ricarica={ricarica} />}
+          {sezione === 'email' && <ModelliEmail societa={dati?.societa || []} />}
+          {sezione === 'societa' && !dati && <Scheletro righe={6} />}
+          {so && scheda === 'gruppi' && <ElencoSquadre key={so.id} dati={dati} ricarica={ricarica} solo={so.id} onApri={(id) => vai('squadre', id)} />}
+          {so && scheda === 'utenti' && <TuttiUtenti key={so.id} dati={dati} ricarica={ricarica} io={user?.id} societaId={so.id} />}
+          {so && scheda === 'calendario' && <CalendarioSocieta key={so.id} dati={dati} societaId={so.id} />}
+          {so && scheda === 'messaggi' && <ModelliEmail key={so.id} societa={dati.societa} societaFissa={so.id} />}
+          {so && scheda === 'assistenza' && <Assistenza key={so.id} societaFissa={so.id} />}
           {sezione === 'segnalazioni' && <Assistenza onIndietro={() => vai('squadre')} />}
-          {sezione === 'accessi' && dati && <RegistroAccessi dati={dati} />}
           {sezione === 'attivita' && dati && <AttivitaUtenti dati={dati} />}
           {!dati && sezione === 'attivita' && <Scheletro righe={6} />}
           {sezione === 'funzioni' && <FunzioniApp />}
           {sezione === 'notifiche' && <NotificheApp dati={dati} />}
           {sezione === 'sicurezza' && <Sicurezza />}
+          {sezione === 'sicurezza' && dati && (
+            <details className="bg-white border border-slate-200 rounded-2xl p-4">
+              <summary className="font-bold cursor-pointer">Registro accessi: chi è entrato nell’app e quando</summary>
+              <div className="mt-3 flex flex-col gap-3"><RegistroAccessi dati={dati} /></div>
+            </details>
+          )}
         </main>
       </div>
     </div>
