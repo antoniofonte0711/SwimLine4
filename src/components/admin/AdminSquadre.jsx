@@ -5,12 +5,14 @@ import { useAuth } from '../../context/AuthContext'
 import { PERMESSI_SQUADRA, ricaricaRegole, DA_ACCENDERE, sceltaCoach } from '../../lib/regole'
 import GestioneLavori from '../GestioneLavori'
 import { dataLocale } from '../../lib/lavori'
+import { PIANI } from '../../lib/presentazione'
 import { BOTTONE_PIENO, ChipRuolo, Gruppo, Interruttore, Interruttori, Numero, plurale, Salvato, Scheda, Scheletro, Vuoto } from './ui'
 import ConEmoji from '../ConEmoji'
 import NuovaSocieta, { Copia, messaggioIngresso } from './NuovaSocieta'
 
 const COLORI = ['#0b4fd9', '#0f6b3f', '#b45309', '#6d28c9', '#c2309f', '#0a1a2f']
 const sigla = (nome = '') => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?'
+const nomePiano = (id) => PIANI.find((p) => p.id === id)?.nome || 'Nessun piano'
 const nomeDi = (p) => `${p?.nome || ''} ${p?.cognome || ''}`.trim() || 'Senza nome'
 
 // Tutto quello che serve al pannello sulle squadre, in una volta sola
@@ -158,7 +160,7 @@ function NuovaSquadra({ dati, societaId, onCreata, onAnnulla }) {
   )
 }
 
-export function ElencoSquadre({ dati, onApri, ricarica }) {
+export function ElencoSquadre({ dati, onApri, ricarica, onSocieta, onUtenti, solo = null }) {
   const [cerca, setCerca] = useState('')
   // modulo aperto: { tipo: 'gruppo', societa } | { tipo: 'societa', societa }
   const [modulo, setModulo] = useState(null)
@@ -194,10 +196,10 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
     ricarica()
   }
 
-  async function omaggio(so, attivo) {
+  async function scegliPiano(so, piano) {
     setErrore('')
-    if (!window.confirm(attivo ? `Dare a ${so.nome} il piano Avanzato gratis (0 € l'anno)?` : `Togliere a ${so.nome} il piano gratis?`)) return
-    const { error } = await supabase.rpc('admin_societa_omaggio', { p_societa: so.id, p_attivo: attivo })
+    if (!window.confirm(piano ? `Dare a ${so.nome} il piano ${nomePiano(piano)}, qualunque cosa paghi?` : `Per ${so.nome} il piano torna a seguire il pagamento?`)) return
+    const { error } = await supabase.rpc('admin_societa_piano', { p_societa: so.id, p_piano: piano || null })
     if (error) return setErrore(error.message)
     ricarica()
   }
@@ -224,7 +226,7 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
   const chiudi = () => { setModulo(null); ricarica() }
   const sezioni = [...(dati?.societa || []).map((so) => ({ so, gruppi: elenco.filter((s) => s.societa_id === so.id) })),
     { so: null, gruppi: elenco.filter((s) => !s.societa_id) }]
-    .filter(({ so, gruppi }) => gruppi.length || (so && (!q || so.nome.toLowerCase().includes(q))))
+    .filter(({ so, gruppi }) => (solo ? so?.id === solo : gruppi.length || (so && (!q || so.nome.toLowerCase().includes(q)))))
 
   const scheda = (s) => (
     <div key={s.id} className="flex flex-col gap-1">
@@ -234,7 +236,7 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
         {sigla(s.nome)}
       </span>
       <span className="min-w-0">
-        <span className="block font-display font-extrabold text-[22px] underline underline-offset-4 decoration-2 truncate">{s.nome}</span>
+        <span className="block font-display font-extrabold text-[22px] underline underline-offset-4 decoration-2 break-words">{s.nome}</span>
         <span className="block text-sm text-slate-600 mt-1">Coach: {s.coach}</span>
         <span className="block text-sm text-slate-600">{plurale(s.atleti, 'atleta', 'atleti')} · {plurale(s.genitori, 'genitore', 'genitori')}</span>
       </span>
@@ -247,7 +249,7 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+      {!solo && <div className="flex items-center justify-between gap-3 flex-wrap">
         <h1 className="font-display text-[34px] font-extrabold leading-tight">Società e gruppi</h1>
         <label className="relative flex-1 min-w-[220px] max-w-[340px]">
           <span className="absolute left-3.5 top-3.5 text-slate-500" aria-hidden="true">
@@ -256,10 +258,10 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
           <input type="search" value={cerca} onChange={(e) => setCerca(e.target.value)} aria-label="Cerca per società, gruppo o coach"
             placeholder="Cerca per società, gruppo o coach…" className="w-full min-h-[48px] border border-slate-300 rounded-xl pl-11 pr-3 bg-white" />
         </label>
-      </div>
+      </div>}
 
       {!dati && <Scheletro schede={3} righe={0} />}
-      {dati && (
+      {dati && !solo && (
         <div className="flex gap-2 flex-wrap">
           <button type="button" onClick={() => setModulo({ tipo: 'societa', societa: null })} className={BOTTONE_PIENO}>+ Nuova società</button>
           <button type="button" onClick={() => setModulo({ tipo: 'gruppo', societa: null })}
@@ -303,6 +305,7 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
                       {gruppi.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                     </select>
                   )}
+                  {!solo && <button type="button" onClick={() => onSocieta(so.id)} className={BOTTONE_PIENO}>Apri società</button>}
                   <button type="button" onClick={() => setModulo({ tipo: 'gruppo', societa: so.id })} className="min-h-[40px] rounded-xl px-3 text-sm font-extrabold bg-schiuma text-blue-600">+ Gruppo</button>
                   <button type="button" onClick={() => setModulo({ tipo: 'societa', societa: so })} className="min-h-[40px] rounded-xl px-3 text-sm font-extrabold bg-slate-100 text-slate-600">Modifica</button>
                   <button type="button" onClick={() => eliminaSocieta(so)} className="min-h-[40px] rounded-xl px-3 text-sm font-extrabold text-red-700 bg-red-50">Elimina</button>
@@ -311,7 +314,6 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
             </div>
             {so && dati.codici?.[so.id] && (() => {
               const ab = dati.abbonamenti?.[so.id]
-              const gratis = !!ab?.omaggio_dal
               return (
                 <div className="grid gap-3 md:grid-cols-2">
                   <div className="bg-white border border-slate-200 rounded-2xl p-4">
@@ -324,13 +326,17 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
                   </div>
                   <div className="bg-white border border-slate-200 rounded-2xl p-4">
                     <p className="text-sm font-bold text-slate-600">Piano</p>
-                    <p className="font-display text-[24px] font-extrabold text-abisso">{gratis ? 'Avanzato gratis' : ab?.piano ? ab.piano[0].toUpperCase() + ab.piano.slice(1) : 'Nessun piano'}</p>
+                    <p className="font-display text-[24px] font-extrabold text-abisso">{nomePiano(ab?.manuale || ab?.pagato)}</p>
                     <p className="text-sm text-slate-600 mb-2">
-                      {gratis ? `0 € l'anno dal ${String(ab.omaggio_dal).slice(0, 10).split('-').reverse().join('/')}` : ab?.piano ? 'Pagato dalla società' : 'La società non ha ancora comprato niente'}
+                      {ab?.manuale ? `Scelto da te${ab.pagato ? ` · ha pagato ${nomePiano(ab.pagato)}` : ''}` : ab?.pagato ? 'Dal pagamento' : 'La società non ha ancora comprato niente'}
                     </p>
-                    <button type="button" onClick={() => omaggio(so, !gratis)} className="min-h-[44px] rounded-xl px-4 text-sm font-extrabold bg-schiuma text-blue-600">
-                      {gratis ? 'Togli il gratis' : 'Metti Avanzato gratis'}
-                    </button>
+                    <label className="text-xs font-extrabold text-slate-600 flex flex-col gap-1">
+                      Cambia piano
+                      <select value={ab?.manuale || ''} onChange={(e) => scegliPiano(so, e.target.value)} className="min-h-[44px] border border-slate-300 rounded-xl px-3 text-sm font-semibold bg-white text-abisso">
+                        <option value="">Automatico, dal pagamento</option>
+                        {PIANI.map((p) => <option key={p.id} value={p.id}>{p.nome}, scelto da me</option>)}
+                      </select>
+                    </label>
                   </div>
                 </div>
               )
@@ -340,6 +346,9 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
           </section>
         )
       })}
+      {dati && !solo && (
+        <button type="button" onClick={() => onUtenti(null)} className="self-start min-h-[44px] rounded-xl px-4 text-sm font-extrabold bg-white border border-slate-300 text-abisso">Persone senza società</button>
+      )}
     </>
   )
 }

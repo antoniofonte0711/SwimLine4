@@ -73,6 +73,10 @@ export default function TestoPrivacy() {
         <p>Se scrivi una segnalazione (Profilo › Aiuto › Segnala un problema) la legge solo l'amministratore.</p>
       </Paragrafo>
 
+      <Paragrafo titolo="Modulo d’iscrizione e inviti">
+        <p>Chi compila il modulo d’iscrizione di una società manda nome, cognome, data di nascita, email, telefono, nome del genitore e note. Li vedono il capo della società e l’amministratore, e si cancellano quando la richiesta viene accettata o scartata. Se la società importa l’elenco dei suoi atleti, teniamo nome ed email finché restano in lista.</p>
+      </Paragrafo>
+
       <Paragrafo titolo="Minori di 14 anni">
         <p>Per un atleta che non ha ancora 14 anni, la registrazione la fa o la autorizza un genitore (o chi ne fa le veci), che dà il consenso al posto suo.</p>
       </Paragrafo>

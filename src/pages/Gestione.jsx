@@ -6,8 +6,10 @@ import { useRegole } from '../lib/regole'
 import { dataLocale } from '../lib/lavori'
 import { stagione } from '../lib/previsioni'
 import { cosaDaFare } from '../lib/segreteria'
+import Convocazioni from '../components/iscrizioni/Convocazioni'
+import ImportaAtleti from '../components/iscrizioni/ImportaAtleti'
 import { Marchio, Scritta } from '../components/Logo'
-import { BOTTONE_PIENO, plurale, Scheletro } from '../components/admin/ui'
+import { BOTTONE_PIENO, Indietro, plurale, Scheletro } from '../components/admin/ui'
 import Atleti from '../components/gestione/Atleti'
 import Certificati from '../components/gestione/Certificati'
 import ConfrontoAtleti from '../components/gestione/ConfrontoAtleti'
@@ -22,7 +24,7 @@ import TabelloneGare from '../components/gestione/TabelloneGare'
 
 // Campo: solo per chi allena la squadra, con gli stessi interruttori dell'app
 const CAMPO = [['settimana', 'Allenamenti', 'calendario'], ['stagione', 'Stagione', 'calendario'], ['gare', 'Gare', 'pagina_gare'], ['confronto', 'Confronto', 'progressi']]
-const SCHEDE = [['atleti', 'Atleti'], ['certificati', 'Certificati'], ['presenze', 'Presenze'], ['messaggi', 'Messaggi'], ['persone', 'Persone e codice']]
+const SCHEDE = [['atleti', 'Atleti'], ['certificati', 'Certificati'], ['presenze', 'Presenze'], ['messaggi', 'Messaggi'], ['convocazioni', 'Convocazioni'], ['importa', 'Importa atleti'], ['persone', 'Persone e codice']]
 
 // Gestionale da computer (migrazioni 92, 93 e 94; il gruppo Campo usa i dati che ci sono già): il coach gestisce le sue squadre, il capo quelle della società.
 // Senza squadra nell'indirizzo si apre "Da fare".
@@ -66,7 +68,7 @@ export default function Gestione() {
   const inCampo = allena(squadra) && squadra.id === (squadraGestita?.id || profile?.squadra_id)
   const visibili = [
     ...(inCampo ? CAMPO.filter(([, , regola]) => puo('c_' + regola)) : []),
-    ...SCHEDE.filter(([k]) => k === 'persone' || k === 'messaggi' || !miei || (k === 'presenze' ? miei.atleti.length > 0 || miei.presenze : miei.vede)),
+    ...SCHEDE.filter(([k]) => ['persone', 'messaggi', 'convocazioni', 'importa'].includes(k) || !miei || (k === 'presenze' ? miei.atleti.length > 0 || miei.presenze : miei.vede)),
   ]
   const scheda = visibili.some(([k]) => k === parametri.get('scheda')) ? parametri.get('scheda') : visibili[0][0]
   const mese = /^\d{4}-(0[1-9]|1[0-2])$/.test(parametri.get('mese') || '') ? parametri.get('mese') : dataLocale().slice(0, 7)
@@ -133,6 +135,7 @@ export default function Gestione() {
           </nav>
 
           <main className="flex-1 min-w-0 flex flex-col gap-5">
+            {(squadra || societa) && <Indietro onClick={() => apri(null)} />}
             {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">{errore}</p>}
             {erroreDati && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">Non riesco a leggere atleti e presenze: ricarica la pagina.</p>}
             {societa ? <Societa key={societa.id} societa={societa} squadre={sua} nomi={nomi} dati={dati} scheda={schedaSocieta} onApri={(k) => apriSocieta(societa.id, k)} onSquadra={(id) => apri(id, 'atleti')} />
@@ -153,6 +156,8 @@ export default function Gestione() {
                     : scheda === 'gare' ? <TabelloneGare key={squadra.id} squadra={squadra} />
                       : scheda === 'confronto' ? <ConfrontoAtleti key={squadra.id} squadra={squadra} />
                         : scheda === 'messaggi' ? <Messaggi key={squadra.id} squadre={[squadra]} nomi={nomi} />
+                        : scheda === 'convocazioni' ? <Convocazioni key={squadra.id} squadraId={squadra.id} atleti={squadra.persone.filter((p) => p.ruolo !== 'genitore')} />
+                        : scheda === 'importa' ? <ImportaAtleti key={squadra.id} squadre={[squadra]} />
                         : scheda === 'persone' ? <Persone key={squadra.id} squadra={squadra} sorelle={sorelle} massimo={massimo} fai={fai} />
                   : !miei ? !erroreDati && <Scheletro righe={6} />
                     : scheda === 'atleti' ? <Atleti key={squadra.id} squadra={squadra} dati={miei} onCambiato={caricaDati} />
