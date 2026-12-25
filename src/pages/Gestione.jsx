@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../context/AuthContext'
+import { useRegole } from '../lib/regole'
 import { dataLocale } from '../lib/lavori'
 import { stagione } from '../lib/previsioni'
 import { cosaDaFare } from '../lib/segreteria'
@@ -8,15 +10,23 @@ import { Marchio, Scritta } from '../components/Logo'
 import { BOTTONE_PIENO, plurale, Scheletro } from '../components/admin/ui'
 import Atleti from '../components/gestione/Atleti'
 import Certificati from '../components/gestione/Certificati'
+import ConfrontoAtleti from '../components/gestione/ConfrontoAtleti'
 import DaFare from '../components/gestione/DaFare'
 import Persone from '../components/gestione/Persone'
+import PianoStagione from '../components/gestione/PianoStagione'
 import PresenzeMese from '../components/gestione/PresenzeMese'
+import Settimana from '../components/gestione/Settimana'
+import TabelloneGare from '../components/gestione/TabelloneGare'
 
+// Campo: solo per chi allena la squadra, con gli stessi interruttori dell'app
+const CAMPO = [['settimana', 'Allenamenti', 'calendario'], ['stagione', 'Stagione', 'calendario'], ['gare', 'Gare', 'pagina_gare'], ['confronto', 'Confronto', 'progressi']]
 const SCHEDE = [['atleti', 'Atleti'], ['certificati', 'Certificati'], ['presenze', 'Presenze'], ['persone', 'Persone e codice']]
 
-// Gestionale da computer (migrazioni 92 e 93): il coach gestisce le sue squadre, il capo quelle della società.
+// Gestionale da computer (migrazioni 92 e 93; il gruppo Campo usa i dati che ci sono già): il coach gestisce le sue squadre, il capo quelle della società.
 // Senza squadra nell'indirizzo si apre "Da fare".
 export default function Gestione() {
+  const { user, profile, squadraGestita } = useAuth()
+  const { puo } = useRegole()
   const [squadre, setSquadre] = useState(null)
   const [dati, setDati] = useState(null) // { idSquadra: atleti, permessi, giorni scoperti }
   const [massimo, setMassimo] = useState(0)
@@ -49,9 +59,17 @@ export default function Gestione() {
 
   const squadra = squadre?.find((s) => s.id === parametri.get('squadra'))
   const miei = squadra && dati?.[squadra.id]
-  const visibili = SCHEDE.filter(([k]) => k === 'persone' || !miei || (k === 'presenze' ? miei.atleti.length > 0 || miei.presenze : miei.vede))
+  const allena = (s) => !!s && s.coach.some((c) => c.id === user.id && c.stato !== 'in_attesa')
+  // l'editor e gli interruttori valgono per la squadra in cui si sta: per questo il Campo compare solo lì
+  const inCampo = allena(squadra) && squadra.id === (squadraGestita?.id || profile?.squadra_id)
+  const visibili = [
+    ...(inCampo ? CAMPO.filter(([, , regola]) => puo('c_' + regola)) : []),
+    ...SCHEDE.filter(([k]) => k === 'persone' || !miei || (k === 'presenze' ? miei.atleti.length > 0 || miei.presenze : miei.vede)),
+  ]
   const scheda = visibili.some(([k]) => k === parametri.get('scheda')) ? parametri.get('scheda') : visibili[0][0]
   const mese = /^\d{4}-(0[1-9]|1[0-2])$/.test(parametri.get('mese') || '') ? parametri.get('mese') : dataLocale().slice(0, 7)
+  const giorno = /^\d{4}-\d{2}-\d{2}$/.test(parametri.get('giorno') || '') ? parametri.get('giorno') : dataLocale()
+  const apriGiorno = (g, scrivi) => setParametri({ squadra: squadra.id, scheda: 'settimana', giorno: g, ...(scrivi && { scrivi: '1' }) })
   // si rilegge a ogni cambio di pagina: le presenze appena segnate cambiano percentuali e cose da fare
   const pagina = squadra ? `${squadra.id}|${scheda}` : ''
   useEffect(() => { caricaDati() }, [caricaDati, pagina])
@@ -117,7 +135,11 @@ export default function Gestione() {
                       className={`min-h-[48px] px-4 font-bold border-b-[3px] -mb-px ${scheda === k ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-600'}`}>{nome}</button>
                   ))}
                 </div>
-                {scheda === 'persone' ? <Persone key={squadra.id} squadra={squadra} sorelle={sorelle} massimo={massimo} fai={fai} />
+                {scheda === 'settimana' ? <Settimana key={squadra.id} squadra={squadra} altre={squadre.filter((x) => x.id !== squadra.id && allena(x))} giorno={giorno} scrivi={parametri.get('scrivi') === '1'} onApri={apriGiorno} />
+                  : scheda === 'stagione' ? <PianoStagione key={squadra.id} squadra={squadra} onSettimana={(g) => apriGiorno(g)} />
+                    : scheda === 'gare' ? <TabelloneGare key={squadra.id} squadra={squadra} />
+                      : scheda === 'confronto' ? <ConfrontoAtleti key={squadra.id} squadra={squadra} />
+                        : scheda === 'persone' ? <Persone key={squadra.id} squadra={squadra} sorelle={sorelle} massimo={massimo} fai={fai} />
                   : !miei ? !erroreDati && <Scheletro righe={6} />
                     : scheda === 'atleti' ? <Atleti key={squadra.id} squadra={squadra} dati={miei} onCambiato={caricaDati} />
                       : scheda === 'certificati' ? <Certificati key={squadra.id} squadra={squadra} dati={miei} onCambiato={caricaDati} />
