@@ -41,12 +41,13 @@ const evento = ({ id, n, scelta, giorno, ora, dati, organizzatore, link, attesa,
 }
 
 // Tiene gli orari. Torna { id } oppure { errore, status }
-export async function tieni({ icloud, elenco, tutti, dati, scelta, slot, organizzatore, id, adesso = Date.now() }) {
+// prima: la prenotazione non pagata di chi ci riprova, che questa sostituisce. Il numero lo sa solo il suo telefono:
+// con la sola email chiunque poteva cancellare gli orari tenuti da un altro.
+export async function tieni({ icloud, elenco, tutti, dati, scelta, slot, organizzatore, id, prima, adesso = Date.now() }) {
   const lista = orariScelti(scelta, slot, adesso)
   if (!lista) return { errore: 'dati', status: 400 }
-  // le attese di chi ci riprova e quelle vecchie si buttano; le altre contano per il limite
-  const butta = tutti.filter((e) => e.attesa && (e.email === dati.email || e.attesa < adesso - SCADUTE_DOPO))
-  for (const e of butta) await icloud.cancella(e.url)
+  // l'attesa di chi ci riprova e quelle vecchie si buttano (solo alla fine); le altre contano per il limite
+  const butta = tutti.filter((e) => e.attesa && ((prima && e.pren === prima) || e.attesa < adesso - SCADUTE_DOPO))
   const restano = tutti.filter((e) => !butta.includes(e))
   if (restano.filter((e) => e.attesa > adesso).length + lista.length > MASSIMO_IN_ATTESA) return { errore: 'troppe', status: 429 }
   const minuti = SCELTE[scelta].ore * 60
@@ -55,14 +56,20 @@ export async function tieni({ icloud, elenco, tutti, dati, scelta, slot, organiz
     const ics = evento({ id, n, scelta, giorno, ora, dati, organizzatore, attesa: adesso + ATTESA_MIN * 60000 })
     if (!(await icloud.crea(icloud.perLeCall(elenco), `${id}-${n}`, ics))) return { errore: 'occupato', status: 409 }
   }
+  for (const e of butta) await icloud.cancella(e.url)
   return { id }
 }
 
 // Il pagamento è arrivato: gli orari diventano call, con l'invito. ore = quelle pagate. Si può ripetere.
-export async function conferma({ icloud, tutti, id, ore, organizzatore, link, prova }) {
+export async function conferma({ icloud, tutti, id, ore, organizzatore, link, prova, adesso = Date.now() }) {
   const miei = tutti.filter((e) => e.pren === id)
   if (!miei.length) return { errore: 'non_trovata', status: 404 }
   if (oreTotali(miei[0].scelta) !== ore) return { errore: 'importo', status: 409 }
+  // pagato dopo la mezz'ora: se nel frattempo l'orario è andato a un altro non si scrive sopra
+  const altri = tutti.filter((e) => e.pren !== id)
+  if (miei.some((e) => e.attesa && e.attesa <= adesso && chiuso(e.giorno, e.ora, altri, SCELTE[e.scelta].ore * 60, adesso))) {
+    return { errore: 'occupato', status: 409 }
+  }
   for (const e of miei.filter((x) => x.attesa)) {
     const ics = evento({
       id, n: e.n, scelta: e.scelta, giorno: e.giorno, ora: e.ora, organizzatore, link, prova,

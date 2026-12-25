@@ -81,3 +81,14 @@ Banca dati finta sul PC, persone inventate: non tocca quella vera.
 - `node strumenti/verifiche/copia-locale/attacchi.mjs` : prove del primo controllo (12/12/2026)
 - `node strumenti/verifiche/copia-locale/contro-test.mjs` : prove del contro-test (13/12/2026)
 - `FINO_A=73` davanti al comando = com'era online il 12/12; `FINO_A=74` = senza la migrazione 75
+- `node strumenti/verifiche/copia-locale/attacchi-stato-finale.mjs` : ogni ruolo contro ogni tabella e funzione, con tutte le migrazioni
+- `node strumenti/verifiche/copia-locale/lancio.mjs` : migrazione 100 (ingressi, capo società, modulo pubblico, call); `FINO_A=99` = senza
+
+### Controllo per il lancio (25/12/2026)
+
+Con la migrazione 100, sulla copia locale: attacchi 86/86, stato finale 267/267, contro-test 146/146, lancio 19/19,
+privacy 21/21, acquisti 50/50, benessere 36/36, regionali 28/28. Test automatici 528/528. Sul database vero solo letture:
+funzioni e regole uguali al codice.
+
+Ordine di pubblicazione: `100_sicurezza_lancio.sql`, poi le funzioni `call`, `pagamenti`, `accedi-come`, `pulizia`, poi l'app.
+Senza la 100 la funzione `call` nuova rifiuta le prenotazioni.

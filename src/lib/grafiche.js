@@ -27,16 +27,8 @@ const TONDO = 'Unbounded, "Bricolage Grotesque", sans-serif'
 const CORPO = 'Figtree, sans-serif'
 
 // I caratteri delle grafiche si scaricano solo quando si apre la finestra Condividi
-const CARATTERI = 'https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Permanent+Marker&family=Kalam:wght@700&family=Unbounded:wght@400;700;900&display=swap'
 export async function caricaCaratteri() {
-  if (!document.querySelector('link[data-grafiche]')) {
-    const l = document.createElement('link')
-    l.rel = 'stylesheet'
-    l.href = CARATTERI
-    l.dataset.grafiche = '1'
-    document.head.appendChild(l)
-    await new Promise((ok) => { l.onload = ok; l.onerror = ok; setTimeout(ok, 4000) })
-  }
+  await import('../caratteri/grafiche.css').catch(() => null)
   await Promise.all(['900 100px "Big Shoulders Display"', '800 100px "Big Shoulders Display"', '100px "Permanent Marker"', '700 100px Kalam',
     '900 100px Unbounded', '700 100px Unbounded', '400 100px Unbounded'].map((f) => document.fonts?.load(f).catch(() => null)))
 }

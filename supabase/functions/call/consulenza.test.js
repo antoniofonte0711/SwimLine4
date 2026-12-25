@@ -64,7 +64,32 @@ describe('consulenza pagata', () => {
     await chiedi(c, 'ore1', [{ giorno: '2027-01-18', ora: 10 }])
     const altro = { id: 'pren_b', dati: { ...dati, email: 'altro@prova.it' } }
     expect(await chiedi(c, 'ore2', [{ giorno: '2027-01-18', ora: 9 }], altro)).toMatchObject({ errore: 'occupato' })
-    expect(await chiedi(c, 'ore2', [{ giorno: '2027-01-18', ora: 9 }], { id: 'pren_c' })).toEqual({ id: 'pren_c' })
+    expect(await chiedi(c, 'ore2', [{ giorno: '2027-01-18', ora: 9 }], { id: 'pren_c', prima: 'pren_a' })).toEqual({ id: 'pren_c' })
     expect(c.file.size).toBe(1)
+  })
+  it('la sola email non basta per togliere gli orari tenuti da un altro', async () => {
+    const c = finto()
+    await chiedi(c, 'ore1', [{ giorno: '2027-01-18', ora: 10 }])
+    expect(await chiedi(c, 'ore1', [{ giorno: '2027-01-19', ora: 10 }], { id: 'pren_b' })).toEqual({ id: 'pren_b' })
+    expect(stato(c.tutti(), 'pren_a').quando).toHaveLength(1)
+    // se il nuovo orario è occupato, quello di prima resta
+    expect(await chiedi(c, 'ore1', [{ giorno: '2027-01-19', ora: 10 }], { id: 'pren_c', prima: 'pren_a' })).toMatchObject({ errore: 'occupato' })
+    expect(stato(c.tutti(), 'pren_a').quando).toHaveLength(1)
+  })
+  it('pagato in ritardo: non si scrive sopra a chi ha preso l\'orario, ma se è libero va bene', async () => {
+    const c = finto()
+    const tardi = ADESSO + 40 * 60000
+    const paga = (id) => conferma({ icloud: c, tutti: c.tutti(), id, ore: 1, organizzatore: 'io@icloud.com', adesso: tardi })
+    await chiedi(c, 'ore1', [{ giorno: '2027-01-18', ora: 10 }])
+    await chiedi(c, 'ore1', [{ giorno: '2027-01-19', ora: 10 }], { id: 'pren_libera' })
+    await chiedi(c, 'ore1', [{ giorno: '2027-01-18', ora: 10 }], { id: 'pren_b', adesso: tardi - 60000 })
+    expect(await paga('pren_a')).toEqual({ errore: 'occupato', status: 409 })
+    expect(await paga('pren_libera')).toEqual({ ok: true })
+    expect(await paga('pren_b')).toEqual({ ok: true })
+  })
+  it('nomi con virgole e punti e virgola restano com\'erano dopo il pagamento', async () => {
+    const c = finto()
+    await chiedi(c, 'ore1', [{ giorno: '2027-01-18', ora: 10 }], { dati: { ...dati, nome: 'Rossi, Mario' } })
+    expect(c.tutti()[0]).toMatchObject({ nome: 'Rossi, Mario', squadra: 'Nuoto; Prova', email: 'coach@prova.it' })
   })
 })

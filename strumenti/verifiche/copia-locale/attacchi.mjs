@@ -46,15 +46,27 @@ await no('atleta crea notifica falsa (tabella)','a1',`insert into notifiche(dest
 await no('atleta carica file','a1',`insert into storage.objects(bucket_id,name) values('documenti-atleti',$1::uuid::text||'/x.html')`,[P.a1])
 await no('atleta usa video-allenamenti','a1',`insert into storage.objects(bucket_id,name) values('video-allenamenti',$1::uuid::text||'/x.mp4')`,[P.a1])
 const adm=await root(`select p.oid::regprocedure::text f, pronargs n, p.proname, (select string_agg('null::'||format_type(t,null),',') from unnest(proargtypes::oid[]) t) a from pg_proc p where pronamespace='public'::regnamespace and (proname like 'admin%' or proname in('approva_coach','coach_da_approvare'))`)
-const rifiuti={};let aperte=[];for(const c of ['a1','gen','coach1','attesa'])for(const f of adm){const x=await come(c,`select * from public.${f.proname}(${f.a||''})`); (rifiuti[x.e]??=0,rifiuti[x.e]++); if(!x.e) aperte.push(c+':'+f.proname+' '+JSON.stringify(x.r).slice(0,60))}
+// tre di queste non danno errore ma rispondono vuoto: servono dati veri dentro, altrimenti "vuoto" non proverebbe niente
+await db.query(`insert into societa(id,nome,capo_id) values($1,'SocProva',$2)`,[U('53'),P.coach2]); await db.query(`insert into invii_modello(nome,oggetto,societa_id,a,persone) values('m','o',$1,'tutti',1)`,[U('53')])
+const VUOTE=['admin_codici_societa','admin_piani_societa','admin_invii']
+for(const f of VUOTE){const x=await come('admin',`select * from ${f}()`); prova('(controprova) '+f+' all\'admin risponde',x.r?.length===1,x.e||x.r.length)}
+const rifiuti={};let aperte=[];for(const c of ['a1','gen','coach1','attesa'])for(const f of adm){const x=await come(c,`select * from public.${f.proname}(${f.a||''})`); (rifiuti[x.e]??=0,rifiuti[x.e]++); if(!x.e&&!(VUOTE.includes(f.proname)&&x.r.length===0)) aperte.push(c+':'+f.proname+' '+JSON.stringify(x.r).slice(0,60))}
 prova(`${adm.length} funzioni admin chiuse a 4 ruoli`,aperte.length===0,aperte.join(' ; '))
 console.log('       motivi dei rifiuti:',JSON.stringify(rifiuti))
 
 console.log('== REGISTRAZIONE FURBA')
 const reg=async m=>{const r=await root(`insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id`,[Math.random()+'@x.test',JSON.stringify(m)]);return (await root(`select role,squadra_id,length(nome) l from profiles where id=$1`,[r[0].id]))[0]}
 prova('mi registro come admin',(await reg({role:'admin',nome:'x'})).role==='atleta')
-const co=await reg({role:'coach',nome:'x',squadra_coach_id:S1}); prova('mi registro come coach di Uno: resto in attesa',co.role==='coach_in_attesa'&&!co.squadra_id)
-prova('mi registro nella squadra: serve il coach',!(await reg({role:'atleta',nome:'x',squadra_id:S1})).squadra_id)
+const co=await reg({role:'coach',nome:'x'}); prova('mi registro come coach: resto in attesa',co.role==='coach_in_attesa'&&!co.squadra_id)
+// dalla migrazione 90 serve il codice: con il solo id della squadra la registrazione viene rifiutata
+const rifiutata=async m=>{try{await reg(m);return ''}catch(e){return e.message}}
+for(const [n,m] of [['coach di Uno',{role:'coach',squadra_coach_id:S1}],['atleta di Uno',{role:'atleta',squadra_id:S1}]]){const e=await rifiutata({nome:'x',...m}); prova('mi registro come '+n+' senza codice',/codice/.test(e),e||'accettato')}
+await db.query(`insert into codici_ingresso(squadra_id,codice) values($1,genera_codice_ingresso()) on conflict do nothing`,[S1])
+const cod=(await root(`select codice from codici_ingresso where squadra_id=$1`,[S1]))[0].codice
+const domande=async()=>(await root(`select (select count(*) from richieste_squadra where squadra_id=$1)::int r,(select count(*) from coach_squadra where squadra_id=$1 and stato='in_attesa')::int c`,[S1]))[0]
+let q0=await domande(),pr=await reg({role:'atleta',nome:'x',codice_ingresso:'AAAABBBB',squadra_codice:S1}),q1=await domande(); prova('codice sbagliato: nessuna domanda',!pr.squadra_id&&q1.r===q0.r)
+pr=await reg({role:'atleta',nome:'x',codice_ingresso:cod,squadra_codice:S1}); q1=await domande(); prova('codice giusto: parte la domanda, ma decide il coach',!pr.squadra_id&&q1.r===q0.r+1)
+pr=await reg({role:'coach',nome:'x',codice_ingresso:cod,squadra_codice:S1}); q1=await domande(); prova('coach col codice giusto: resta in attesa del titolare',pr.role==='coach_in_attesa'&&!pr.squadra_id&&q1.c===q0.c+1)
 let lung; try{lung=(await reg({role:'atleta',nome:'N'.repeat(100000)})).l}catch(e){lung=0}
 prova('nome lunghissimo in registrazione',lung<=60,lung+' lettere')
 
@@ -112,3 +124,4 @@ prova('al massimo 10 telefoni a persona',(await conta('a2','push_iscrizioni'))<=
 await db.query(`insert into premi_proposte(atleta_id,squadra_id,opzioni) values($1,$2,$3)`,[P.a1,S1,JSON.stringify([{id:U('88'),nome:'P',costo:5}])])
 x=await come('a1',`select * from scegli_premio($1)`,[U('88')]); prova('scegliere un premio funziona',!x.e,x.e||'')
 console.log(`\nTOTALE ok ${ok}, buchi ${ko}`)
+process.exit(ko?1:0)

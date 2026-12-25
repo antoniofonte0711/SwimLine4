@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import { linkInterno } from '../lib/linkInterno'
 import AppShell from '../components/AppShell'
 
 const ICONA = {
@@ -54,7 +55,7 @@ export default function Notifiche() {
         </div>
       )}
       {lista?.map((n) => (
-        <Link key={n.id} to={n.link || '/dashboard'}
+        <Link key={n.id} to={linkInterno(n.link)}
           className={`flex gap-3 bg-white rounded-3xl p-4 mb-2 ${n.letta ? '' : 'ring-2 ring-blue-200'}`}>
           <span className="w-11 h-11 shrink-0 rounded-2xl bg-schiuma flex items-center justify-center text-xl" aria-hidden="true">{ICONA[n.tipo] || '🔔'}</span>
           <span className="min-w-0">

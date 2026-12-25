@@ -68,13 +68,16 @@ export function leggiCache(tabella, userId) {
   return leggi(chiaveCache(tabella, userId))
 }
 
+// Del vecchio account: il pagamento da attivare (lo userebbe il prossimo che entra), la prenotazione e il figlio scelto
+const LASCIATE = ['swimline4:acquisto', 'swimline4:prenotazione', 'swimline4:figlioScelto']
+
 // All'uscita dall'account si tolgono le copie offline (telefono condiviso); la coda dei dati
 // non ancora inviati resta, così nessuno perde quello che ha scritto senza rete
 export function svuotaCache() {
   try {
     const chiavi = []
     for (let i = 0; i < localStorage.length; i++) chiavi.push(localStorage.key(i))
-    chiavi.filter((k) => k?.startsWith('swimline4:cache:')).forEach((k) => localStorage.removeItem(k))
+    chiavi.filter((k) => k?.startsWith('swimline4:cache:') || k?.startsWith('swimline4:corsie:') || LASCIATE.includes(k)).forEach((k) => localStorage.removeItem(k))
   } catch { /* localStorage non disponibile */ }
   pulisciSessioni() // cronometro del coach: restano solo i tempi non ancora mandati
 }

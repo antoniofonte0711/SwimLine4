@@ -38,7 +38,7 @@ export const BASE=`
 // esegui(sql) = come mandare un testo SQL al motore scelto
 export async function carica(esegui,{fino=FINO,extra=[],log=false}={}){
  await esegui(BASE)
- const files=fs.readdirSync(R).filter(f=>/^\d\d_.*sql$/.test(f)&&+f.slice(0,2)>=15&&+f.slice(0,2)<=fino).sort()
+ const files=fs.readdirSync(R).filter(f=>/^\d+_.*sql$/.test(f)&&parseInt(f)>=15&&parseInt(f)<=fino).sort((a,b)=>parseInt(a)-parseInt(b)||(a<b?-1:1))
  for(const f of ['struttura_attuale.sql',...files,...extra]){
   const s=fs.readFileSync(f.includes('/')?f:R+f,'utf8').replace(/create extension[^;]*;/gi,'').replace(/\r/g,'')
   try{ await esegui(s) }catch(e){ if(log) console.log(f,'->',e.message.slice(0,200)); try{await esegui('rollback')}catch{/* niente da annullare */} ; await esegui('set search_path=public,extensions; set check_function_bodies=off') }
