@@ -255,14 +255,14 @@ export const GUIDA = [
   // ---------- Previsioni ----------
   {
     id: 'previsioni', titolo: 'Previsioni', pagine: ['/previsioni'], per: TUTTI,
-    intro: 'Dove si può arrivare se ci si allena con costanza (senza infortuni o pause).',
+    intro: 'Dove si potrebbe arrivare se ci si allena con costanza (senza infortuni o pause). Sono ipotesi basate sull\'andamento dei tempi, non certezze.',
     passi: [
       ['Atleta (coach)', 'Il coach sceglie di chi vedere le previsioni.'],
       ['Fino a quando', 'Metà stagione (fine gennaio) o Fine stagione (fine luglio). Dopo gennaio resta solo Fine stagione.'],
       ['Tempi da usare', 'Dal / Al: il periodo da cui prendere i tempi (di solito dall\'inizio della stagione a oggi, 1° settembre).'],
       ['Gare / Allenamenti', 'Previsioni sui tempi di gara o di allenamento.'],
       ['Ogni riga', 'Tempo di oggi → tempo previsto, quanto migliora, e "tra … e …" (stima ottimista e prudente).'],
-      ['Pallino', 'Verde: stima solida. Giallo: indicativa. Grigio: pochi dati.'],
+      ['Pallino', 'Quanti dati ci sono dietro la stima. Verde: tanti. Giallo: pochi tempi o periodo breve. Grigio: pochissimi.'],
     ],
   },
 
