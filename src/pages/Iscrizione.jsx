@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { Marchio, Scritta } from '../components/Logo'
 
 const CAMPO = 'mt-1 w-full min-h-[48px] border border-slate-300 rounded-xl px-3 text-base bg-white text-abisso'
-const VUOTO = { nome: '', cognome: '', data_nascita: '', email: '', telefono: '', genitore: '', note: '', consenso: false }
+const VUOTO = { nome: '', cognome: '', data_nascita: '', email: '', telefono: '', genitore: '', note: '', consenso: false, sito: '' }
 
 // Modulo pubblico d'iscrizione a una società (migrazione 99): si compila senza account
 export default function Iscrizione() {
@@ -57,6 +57,8 @@ export default function Iscrizione() {
                 <input required type="checkbox" checked={dati.consenso} onChange={scrivi('consenso')} className="w-5 h-5 mt-0.5 shrink-0" />
                 <span>Acconsento all’uso di questi dati per l’iscrizione, come scritto nell’<Link to="/privacy" target="_blank" className="font-bold text-blue-600 underline">informativa privacy</Link>. Se ho meno di 18 anni compila un genitore.</span>
               </label>
+              {/* invisibile alle persone: se è piena è un robot */}
+              <input type="text" name="sito" tabIndex={-1} autoComplete="off" aria-hidden="true" value={dati.sito} onChange={scrivi('sito')} className="absolute -left-[9999px] w-px h-px opacity-0" />
               {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">{errore}</p>}
               <button type="submit" disabled={invio} className="min-h-[52px] rounded-xl bg-blue-600 text-white font-extrabold disabled:opacity-50">{invio ? 'Mando…' : 'Manda la richiesta'}</button>
             </form>

@@ -1,4 +1,4 @@
-// Migrazione 100: lista d'attesa, capo società, modulo pubblico, call. Persone finte, solo la copia locale.
+// Migrazioni 100 e 101: lista d'attesa, capo società, modulo pubblico, call, codice dell'admin. Persone finte, solo la copia locale.
 // Uso: node strumenti/verifiche/copia-locale/lancio.mjs   (FINO_A=99 davanti = com'era prima)
 import { campo, P, S1, S2, U } from './campo.mjs'
 
@@ -53,6 +53,64 @@ prova('due insieme sullo stesso orario: passa il primo', await posso('uno', 'g|1
 let passati = 0
 for (let i = 0; i < 10; i++) if (await posso('tre', `h|${i}`)) passati++
 prova('al massimo 6 l\'ora dallo stesso indirizzo', passati === 6, passati)
+
+console.log('== RINFORZI (migrazione 101)')
+const conClaim = async (claims, headers, sql, p = []) => {
+  await c.db.exec('begin')
+  try {
+    await c.db.exec(`set local role ${claims.role}`)
+    await c.db.query(`select set_config('request.jwt.claims',$1,true), set_config('request.headers',$2,true)`, [JSON.stringify(claims), JSON.stringify(headers)])
+    const r = (await c.db.query(sql, p)).rows
+    await c.db.exec('commit')
+    return { r }
+  } catch (e) { await c.db.exec('rollback'); return { e: e.message } }
+}
+const admin = (aal) => conClaim({ sub: P.admin, role: 'authenticated', aal }, {}, `select is_admin() v, (select count(*)::int from profiles) n`)
+prova('admin senza codice attivato: come prima', (await admin('aal1')).r?.[0].v === true)
+await c.root(`insert into auth.mfa_factors(user_id,status) values($1,'unverified')`, [P.admin])
+prova('attivazione lasciata a metà: non resta fuori', (await admin('aal1')).r?.[0].v === true)
+await c.root(`update auth.mfa_factors set status='verified'`)
+x = await admin('aal1'); prova('codice attivato: la sola password non è admin', x.r?.[0].v === false, x)
+prova('e non vede le persone', x.r?.[0].n <= 1, x)
+x = await conClaim({ sub: P.admin, role: 'authenticated', aal: 'aal1' }, {}, `select admin_statistiche()`); prova('né le statistiche del Pannello', !!x.e, x)
+x = await conClaim({ sub: P.admin, role: 'authenticated', aal: 'aal1' }, {}, `select count(*)::int n from gare where atleta_id<>$1`, [P.admin]); prova('né le gare degli atleti', x.r?.[0].n === 0, x)
+prova('con il codice è admin', (await admin('aal2')).r?.[0].v === true)
+
+const estraneo = (await c.root(`select u.email, p.nome, p.cognome from auth.users u join profiles p on p.id=u.id where p.squadra_id=$1 and p.role='atleta' limit 1`, [S2]))[0]
+x = await c.come('coach1', `select nome,cognome from cerca_persone($1,$2)`, [estraneo.email, S1])
+prova('email di un estraneo: solo le iniziali', x.r?.length === 1 && /^.\.$/.test(x.r[0].nome) && !(x.r[0].cognome || '').includes(estraneo.cognome || '???'), x)
+x = await c.come('coach1', `select nome from cerca_persone($1,$2)`, [estraneo.nome.slice(0, 1) + '.', S1]); prova('e non si cerca per iniziale', !x.r?.some((r) => /^.\.$/.test(r.nome)), x)
+let fermato = false
+for (let i = 0; i < 45 && !fermato; i++) fermato = !!(await fa('coach1', `select * from cerca_persone($1,$2)`, [`prova${i}@prova.test`, S1])).e
+prova('tante email di fila: si ferma', fermato)
+x = await c.come('coach1', `select * from cerca_persone('ca',$1)`, [S1]); prova('ma i suoi atleti li trova sempre', x.r?.length > 0, x)
+
+await c.root(`insert into impostazioni_squadra(squadra_id,permessi_coach) values($1,'{"c_persone":false}') on conflict (squadra_id) do update set permessi_coach='{"c_persone":false}'`, [S1])
+x = await c.come('coach1', `select togli_da_squadra($1)`, [P.a1]); prova('persone spente: il coach non toglie', !!x.e, x)
+x = await c.come('coach1', `select chiedi_ingresso($1,$2)`, [P.solo, S1]); prova('né invita', !!x.e, x)
+x = await c.come('coach1', `select togli_e_cancella_attivita($1,$2)`, [P.a1, S1]); prova('né cancella le attività', !!x.e, x)
+await c.root(`update impostazioni_squadra set permessi_coach='{}' where squadra_id=$1`, [S1])
+x = await c.come('coach1', `select togli_da_squadra($1)`, [P.a1]); prova('riaccese: può di nuovo', !x.e, x)
+
+x = await fa('coach1', `select attesi_importa($1,$2) n`, [S1, JSON.stringify([{ nome: 'Luca', cognome: 'Bianchi', email: 'mamma@prova.test' }, { nome: 'Sara', cognome: 'Bianchi', email: 'mamma@prova.test' }, { nome: 'LUCA', cognome: 'Bianchi', email: 'mamma@prova.test' }])])
+prova('due fratelli, una email: restano due, il doppione no', x.r?.[0].n === 2, x)
+await c.root(`insert into auth.users(id,email,email_confirmed_at) values($1,'mamma@prova.test',now())`, [U('72')])
+await c.root(`update profiles set role='atleta', nome='Sara', squadra_id=null where id=$1`, [U('72')])
+x = await c.come(U('72'), `select * from mi_aspettano()`)
+prova('un invito solo, quello con il suo nome', x.r?.length === 1 && (await c.root(`select nome from atleti_attesi where id=$1`, [x.r[0].id]))[0].nome === 'Sara', x)
+await fa(U('72'), `select entra_da_lista($1)`, [x.r?.[0]?.id])
+x = await c.come(U('72'), `select * from mi_aspettano()`); prova('dopo la richiesta non compare quello del fratello', x.r?.length === 0, x)
+
+await c.root(`update profiles set eliminato_il=null where id=$1`, [U('71')])
+const modulo = (n, ip, altro = {}) => conClaim({ role: 'anon' }, ip ? { 'x-forwarded-for': ip + ', 10.0.0.1' } : {}, `select modulo_invia($1,$2)`,
+  [chiave, JSON.stringify({ nome: 'Robot', cognome: 'Uno', data_nascita: '1990-01-01', email: `r${n}@prova.test`, consenso: true, ...altro })])
+let presi = 0
+for (let i = 0; i < 12; i++) if (!(await modulo(i, '1.2.3.4')).e) presi++
+prova('modulo: al massimo 8 l\'ora dallo stesso indirizzo', presi === 8, presi)
+x = await modulo(50, '5.6.7.8'); prova('un\'altra famiglia passa', !x.e, x)
+await modulo(60, '5.6.7.9', { sito: 'http://robot' })
+prova('casella nascosta piena: non si salva niente', (await c.root(`select 1 from iscrizioni where email='r60@prova.test'`)).length === 0)
+for (const f of ['troppo_spesso(\'x\',1,interval \'1 hour\')', 'impronta_indirizzo()', `gestisco_persone('${S1}')`]) prova(`non si chiama da fuori: ${f.split('(')[0]}`, !!(await c.come('a1', `select ${f}`)).e && !!(await c.come('anon', `select ${f}`)).e)
 
 console.log(`\nTOTALE ok ${ok}, buchi ${ko}`)
 await c.db.close()

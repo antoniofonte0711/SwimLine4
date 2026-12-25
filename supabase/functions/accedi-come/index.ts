@@ -33,7 +33,9 @@ Deno.serve(async (req) => {
   // 2) È davvero admin? (si controlla sul database, non su ciò che dice il browser)
   const admin = createClient(url, service)
   const { data: io } = await admin.from('profiles').select('role, eliminato_il').eq('id', user.id).maybeSingle()
-  if (io?.role !== 'admin' || io.eliminato_il) return risposta({ errore: 'Solo gli admin possono farlo' }, 403)
+  // is_admin() risponde con l'accesso di chi chiama: se ha attivato il codice dal telefono, la sola password non basta
+  const { data: conCodice } = await utente.rpc('is_admin')
+  if (conCodice !== true || io?.role !== 'admin' || io.eliminato_il) return risposta({ errore: 'Solo gli admin possono farlo' }, 403)
 
   const { target_id, redirect_to } = (await req.json().catch(() => null)) || {}
   if (!target_id) return risposta({ errore: 'Manca l\'account' }, 400)

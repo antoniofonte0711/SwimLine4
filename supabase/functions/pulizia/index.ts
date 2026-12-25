@@ -54,7 +54,9 @@ Deno.serve(async (req) => {
   const { data: { user } } = await utente.auth.getUser()
   if (!user) return risposta({ errore: 'Non autenticato' }, 401)
   const { data: io } = await admin.from('profiles').select('role, eliminato_il').eq('id', user.id).maybeSingle()
-  if (io?.role !== 'admin' || io.eliminato_il) return risposta({ errore: 'Solo l\'amministratore' }, 403)
+  // is_admin() risponde con l'accesso di chi chiama: se ha attivato il codice dal telefono, la sola password non basta
+  const { data: conCodice } = await utente.rpc('is_admin')
+  if (conCodice !== true || io?.role !== 'admin' || io.eliminato_il) return risposta({ errore: 'Solo l\'amministratore' }, 403)
   if (!corpo.persona) return risposta({ errore: 'Manca l\'account' }, 400)
   const { data: p } = await admin.from('profiles').select('id, eliminato_il').eq('id', corpo.persona).maybeSingle()
   if (!p?.eliminato_il) return risposta({ errore: 'Si cancellano per sempre solo gli account già eliminati' }, 400)

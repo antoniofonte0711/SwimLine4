@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabaseClient'
 import { svuotaCache } from '../lib/codaOffline'
 import { disattivaNotifiche } from '../lib/notifiche'
 import { privacyDaAccettare } from '../lib/privacy'
+import { serveCodice } from '../lib/dueFattori'
+import CodiceAccesso from '../components/CodiceAccesso'
 
 // Ruoli possibili: 'atleta' | 'coach' | 'genitore' | 'admin'
 // L'admin può anche "vedere come" un altro ruolo (coach, atleta, genitore):
@@ -25,6 +27,7 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [mancaPrivacy, setMancaPrivacy] = useState(false) // informativa da accettare (vedi ProtectedRoute)
+  const [mancaCodice, setMancaCodice] = useState(false) // account con il codice dal telefono, non ancora scritto
   const [vistaCome, setVistaCome] = useState(() => {
     try {
       // una vista non più esistente (es. "ospite", tolta il 12/10) riporta all'admin
@@ -44,6 +47,7 @@ export function AuthProvider({ children }) {
       return
     }
     supabase.auth.getSession().then(({ data: { session } }) => {
+      setMancaCodice(serveCodice(session))
       setUser(session?.user ?? null)
       if (session?.user) loadProfile(session.user.id)
       else setLoading(false)
@@ -61,6 +65,7 @@ export function AuthProvider({ children }) {
         svuotaCache()
         disattivaNotifiche().catch(() => {})
       }
+      setMancaCodice(serveCodice(session))
       setUser(session?.user ?? null)
       if (session?.user) loadProfile(session.user.id)
       else {
@@ -129,7 +134,7 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{ user, profile, loading, isAdmin, isCoach, ruolo, adminReale, staVedendoCome, cambiaVista, ricaricaProfilo, squadraGestita, entraInSquadra, mancaPrivacy, privacyFatta: () => setMancaPrivacy(false) }}
     >
-      {children}
+      {mancaCodice ? <CodiceAccesso /> : children}
     </AuthContext.Provider>
   )
 }

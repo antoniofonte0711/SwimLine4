@@ -75,6 +75,7 @@ async function prenota(d: Record<string, unknown>, req: Request) {
   const telefono = testo('telefono', 30), piano = testo('piano', 20)
   const giorno = testo('giorno', 10), ora = Number(d.ora)
   if (nome.length < 2 || squadra.length < 2 || !/^[^@\s,;:<>"\\]+@[^@\s,;:<>"\\]+\.[^@\s,;:<>"\\]+$/.test(email)) return rispondi({ errore: 'dati' }, 400)
+  if (testo('sito', 200)) return rispondi({ errore: 'dati' }, 400) // casella nascosta: la riempiono solo i robot
   // l'invito parte dal calendario di Antonio: niente link scritti da altri nel titolo
   if (/:\/\/|www\./i.test(`${nome} ${squadra} ${telefono} ${piano}`)) return rispondi({ errore: 'dati' }, 400)
   if (!d.scelta && !prenotabile(giorno, ora)) return rispondi({ errore: 'occupato' }, 409)

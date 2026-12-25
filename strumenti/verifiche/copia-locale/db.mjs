@@ -14,6 +14,7 @@ export const BASE=`
  grant usage on schema public,auth,storage,extensions,net to anon,authenticated,service_role;
  set search_path=public,extensions;
  create table auth.users(id uuid primary key default gen_random_uuid(), email text, encrypted_password text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}', email_confirmed_at timestamptz, confirmed_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz, recovery_sent_at timestamptz, recovery_token text, created_at timestamptz default now(), updated_at timestamptz default now(), aud text, role text, instance_id uuid, confirmation_token text,email_change text,email_change_token_new text);
+ create table auth.mfa_factors(id uuid default gen_random_uuid(), user_id uuid, status text);
  create table auth.sessions(id uuid, user_id uuid); create table auth.refresh_tokens(id bigint,user_id text); create table auth.identities(id uuid,user_id uuid,provider_id text,identity_data jsonb,provider text,last_sign_in_at timestamptz,created_at timestamptz,updated_at timestamptz);
  create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
  create function auth.uid() returns uuid language sql stable as $$select nullif(auth.jwt()->>'sub','')::uuid$$;

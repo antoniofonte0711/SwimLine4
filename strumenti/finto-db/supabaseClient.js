@@ -417,6 +417,7 @@ RPC.stato_privacy = () => ({ versione: null, chiedi: true })
 // per le prove: le tabelle si leggono dalla console con __fintoDb
 globalThis.__fintoDb = tabelle
 
+let fattori = []
 export const supabase = {
   from: query,
   rpc: async (nome, args) => ({ data: RPC[nome]?.(args) ?? null, error: null }),
@@ -428,6 +429,20 @@ export const supabase = {
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     signOut: async () => ({ error: null }),
     updateUser: async () => ({ data: { user: utente }, error: null }),
+    // codice dal telefono: quello giusto è 123456
+    mfa: {
+      listFactors: async () => ({ data: { all: fattori, totp: fattori.filter((f) => f.status === 'verified') }, error: null }),
+      enroll: async ({ friendlyName }) => {
+        fattori.push({ id: 'f' + fattori.length, status: 'unverified', factor_type: 'totp', friendly_name: friendlyName })
+        return { data: { id: fattori.at(-1).id, totp: { uri: 'otpauth://totp/SwimLine4:prova?secret=PROVAPROVAPROVA&issuer=SwimLine4', secret: 'PROVAPROVAPROVA' } }, error: null }
+      },
+      challengeAndVerify: async ({ factorId, code }) => {
+        if (code !== '123456') return { data: null, error: { code: 'mfa_verification_failed' } }
+        fattori.find((f) => f.id === factorId).status = 'verified'
+        return { data: {}, error: null }
+      },
+      unenroll: async ({ factorId }) => { fattori = fattori.filter((f) => f.id !== factorId); return { data: {}, error: null } },
+    },
     // registrazione e codici dell'email: il codice giusto è 123456
     signUp: async () => ({ data: { user: utente, session: null }, error: null }),
     signInWithPassword: async ({ email } = {}) => (String(email).startsWith('nonconfermato')
