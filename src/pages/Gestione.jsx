@@ -113,7 +113,7 @@ export default function Gestione() {
                 <p className="px-4 pt-4 pb-2 text-xs font-extrabold uppercase tracking-wide text-slate-500">{nome}</p>
                 {squadre.some((s) => s.capo && s.societa_id === id) && (
                   <button type="button" onClick={() => apriSocieta(id)} aria-current={societa?.id === id ? 'page' : undefined}
-                    className={`${VOCE} border-t border-slate-100 ${societa?.id === id ? 'bg-schiuma text-blue-600' : 'hover:bg-slate-50'}`}>Quadro, quote e messaggi</button>
+                    className={`${VOCE} border-t border-slate-100 ${societa?.id === id ? 'bg-schiuma text-blue-600' : 'hover:bg-slate-50'}`}>Quadro e messaggi</button>
                 )}
                 {squadre.filter((s) => (s.societa_id || '') === id).map((s) => (
                   <button key={s.id} type="button" onClick={() => apri(s.id)} aria-current={s.id === squadra?.id ? 'page' : undefined}

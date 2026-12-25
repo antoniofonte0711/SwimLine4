@@ -29,7 +29,6 @@ export default function TestoPrivacy() {
         <p>Solo se la tua squadra usa «Com'è andata?» e solo con un consenso a parte: quanta fatica hai fatto, come hai dormito e se hai dolori. Sono dati sulla salute: li vedete solo tu, i coach della tua squadra e l'amministratore, mai compagni e genitori.</p>
         <p>Tempi, serie, corsia e posto in classifica delle gare possono arrivare anche dai risultati pubblicati online (nuoto.ficr.it, Federazione Italiana Nuoto e UISP): l'app li cerca e li abbina alle tue gare.</p>
         <p>Per chi è della società ma non ha un account, l'app può conservare cognome, nome e tempi presi dai risultati UISP pubblici: li vede solo il coach (e l'amministratore). Per farli cancellare scrivi al contatto qui sopra.</p>
-        <p>Se la tua società usa il registro delle quote: per cosa, quanto, la scadenza e se risulta pagata. Lo gestisce il responsabile della società; le tue le vedete tu e i tuoi genitori. L'app non incassa soldi.</p>
         <p>I messaggi che coach e responsabile della società mandano alle squadre, con chi li ha scritti e quando.</p>
         <p>Le notifiche dell'app e, se le attivi, l'indirizzo tecnico del telefono per le notifiche push.</p>
         <p>Quanto tempo l'app resta aperta ogni giorno (solo i minuti totali, non le pagine che guardi). Lo vede l'amministratore per capire se l'app viene usata e come migliorarla.</p>

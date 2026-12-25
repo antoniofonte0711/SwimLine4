@@ -1,11 +1,11 @@
-import { csvQuadro, euro, quadroSocieta } from '../../lib/societa'
+import { csvQuadro, quadroSocieta } from '../../lib/societa'
 import { scaricaCsv } from '../../lib/csv'
 import { dataLocale } from '../../lib/lavori'
 import { BOTTONE, Scheda } from '../admin/ui'
 
 // Tutta la società a colpo d'occhio, squadra per squadra
-export default function Quadro({ societa, squadre, dati, quote, onApri }) {
-  const quadro = quadroSocieta(squadre, dati, quote)
+export default function Quadro({ societa, squadre, dati, onApri }) {
+  const quadro = quadroSocieta(squadre, dati)
   const { righe, totale } = quadro
   const celle = (r) => (
     <>
@@ -17,9 +17,6 @@ export default function Quadro({ societa, squadre, dati, quote, onApri }) {
         {r.scaduto > 0 && <span className="ml-2 text-red-700 font-bold">{r.scaduto} {r.scaduto === 1 ? 'scaduto' : 'scaduti'}</span>}
         {r.manca > 0 && <span className="ml-2 text-slate-600">{r.manca} {r.manca === 1 ? 'manca' : 'mancano'}</span>}
       </td>
-      <td className="text-right tabular-nums pr-4">{euro(r.da_incassare)}</td>
-      <td className={`text-right tabular-nums pr-4 ${r.soldi_scaduti ? 'text-red-700 font-bold' : ''}`}>{euro(r.soldi_scaduti)}</td>
-      <td className="text-right tabular-nums">{euro(r.incassato)}</td>
     </>
   )
   return (
@@ -34,7 +31,6 @@ export default function Quadro({ societa, squadre, dati, quote, onApri }) {
         <table className="w-full text-[15px] print:text-[11px]">
           <thead><tr className="text-left text-xs uppercase tracking-wide text-slate-500">
             <th className="py-2">Squadra</th><th className="text-right pr-4">Atleti</th><th className="text-right pr-4">Presenze</th><th>Certificati</th>
-            <th className="text-right pr-4">Da incassare</th><th className="text-right pr-4">Di cui scaduto</th><th className="text-right">Incassato</th>
           </tr></thead>
           <tbody>
             {righe.map((r) => (
