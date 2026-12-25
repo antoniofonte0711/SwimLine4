@@ -231,6 +231,7 @@ export const GUIDA = [
   {
     id: 'progressi', titolo: 'Progressi', pagine: ['/progressi'], per: ['atleta', 'genitore', 'admin'],
     passi: [
+      ['Passo CSS (atleta)', 'Il ritmo ogni 100 m che reggi a lungo. Toccalo per i passaggi e per inserire un test: 400 e 200 a tutta. Se hai gare di 400 e 200 vicine, si calcola da solo.'],
       ['Distanza e Stile', 'Quale prova guardare.'],
       ['Lavoro', 'Confronta i tempi dello stesso lavoro (A2, B1…) oppure solo le gare: un 100 in A2 e uno in B1 non si confrontano. "Tutto insieme" li mescola.'],
       ['Vasca delle gare', '25 m o 50 m: le gare si guardano una vasca alla volta.'],
@@ -244,6 +245,7 @@ export const GUIDA = [
     passi: [
       ['Atleti della squadra', 'Tocca la freccia › per aprire la scheda di un atleta.'],
       ['+ Aggiungi tempo a questo atleta', 'Scrivi tu un tempo di gara (con vasca) o di allenamento.'],
+      ['Passo CSS', 'Il ritmo ogni 100 m che l\'atleta regge a lungo: più piano è base aerobica, più forte è da ripetute. Si calcola da un test (400 e 200 a tutta) o dalle sue gare.'],
       ['Filtri e grafico', 'Come per l\'atleta: distanza, stile, cosa mostrare, vasca, date.'],
       ['Cestino', 'Elimina un tempo sbagliato.'],
       ['← Atleti', 'Torna all\'elenco.'],
