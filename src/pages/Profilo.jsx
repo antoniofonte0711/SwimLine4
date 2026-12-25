@@ -28,6 +28,7 @@ import { iMieiDati, scaricaJson } from '../lib/copiaDati'
 import { MESSAGGIO_RUBATA, volteRubata } from '../lib/passwordRubata'
 import { SESSI, categoriaFin } from '../lib/categorie'
 import { RitiraBenessere } from '../components/Benessere'
+import LeMieSegnalazioni from '../components/LeMieSegnalazioni'
 import ConEmoji from '../components/ConEmoji'
 
 const DISTANZE_GARA = ['50', '100', '200', '400', '800', '1500']
@@ -318,6 +319,7 @@ function Privacy() {
 
 function SegnalaProblema() {
   const { user } = useAuth()
+  const [mandate, setMandate] = useState(0)
   const [aperto, setAperto] = useState(false)
   const [testo, setTesto] = useState('')
   const [esito, setEsito] = useState({})
@@ -335,6 +337,7 @@ function SegnalaProblema() {
     if (error) return setEsito({ errore: 'Non sono riuscito a inviarla: ' + error.message })
     setTesto('')
     setAperto(false)
+    setMandate((n) => n + 1)
     setEsito({ ok: 'Grazie! La segnalazione è arrivata all\'amministratore.' })
   }
 
@@ -359,6 +362,7 @@ function SegnalaProblema() {
         </form>
       )}
       <Messaggio {...esito} />
+      <LeMieSegnalazioni versione={mandate} />
     </div>
   )
 }

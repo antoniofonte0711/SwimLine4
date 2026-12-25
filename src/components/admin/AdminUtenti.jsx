@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import { AreaChart, Area, Bar, BarChart, LabelList, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { supabase } from '../../lib/supabaseClient'
 import { BOTTONE, BOTTONE_PIENO, ChipRuolo, Salvato, Scheda, Scheletro, Vuoto } from './ui'
 import { OpzioniGruppi } from './AdminSquadre'
@@ -543,59 +543,68 @@ function InDiretta({ dati }) {
 }
 
 // Quanto usano l'app: minuti al giorno stimati (segnale ogni minuto ad app aperta), ultimi 7 o 30 giorni
-export function AttivitaUtenti({ dati }) {
-  const [giorni, setGiorni] = useState(7)
-  const [righe, setRighe] = useState(null)
+const MISURE = [['persone', 'Persone'], ['ore', 'Ore di utilizzo'], ['aperture', 'Aperture']]
+const meseDi = (m, stile = 'short') => new Date(m + '-15T12:00:00').toLocaleDateString('it-IT', { month: stile, year: stile === 'long' ? 'numeric' : '2-digit' })
+
+// Quanto si usa l'app, mese per mese negli ultimi 12 (migrazione 97): solo totali, senza nomi
+function UsoAnnuale() {
+  const [mesi, setMesi] = useState(null)
+  const [misura, setMisura] = useState('persone')
   const [errore, setErrore] = useState('')
   useEffect(() => {
-    setRighe(null)
-    supabase.rpc('admin_attivita', { p_giorni: giorni }).then(({ data, error }) => {
+    supabase.rpc('admin_uso_annuale').then(({ data, error }) => {
       if (error) setErrore(error.message)
-      else setRighe(data || [])
+      else setMesi((data || []).map((r) => ({ ...r, ore: Math.round(r.minuti / 6) / 10 })))
     })
-  }, [giorni])
-  const per = Object.fromEntries((righe || []).map((r) => [r.persona_id, r]))
-  const elenco = dati.persone
-    .filter((p) => !p.eliminato_il)
-    .map((p) => ({ p, r: per[p.id] }))
-    .sort((a, b) => (b.r?.minuti_totali || 0) - (a.r?.minuti_totali || 0))
-  const attivi = elenco.filter((x) => x.r)
-  const totMin = attivi.reduce((s, x) => s + x.r.minuti_totali, 0)
-  const fmt = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`)
+  }, [])
+  if (errore) return <p className="text-sm text-red-700">Errore: {errore}</p>
+  if (!mesi) return <Scheletro righe={5} />
+  const ora = mesi[mesi.length - 1] || { persone: 0, ore: 0, aperture: 0 }
+  const nome = MISURE.find(([k]) => k === misura)[1]
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[[ora.persone, 'persone hanno aperto l’app questo mese', 'text-blue-600'], [ora.ore.toLocaleString('it-IT'), 'ore di utilizzo questo mese', 'text-emerald-700'], [ora.aperture, 'aperture questo mese', 'text-amber-700']].map(([valore, testo, colore]) => (
+          <div key={testo} className="bg-white border border-slate-200 rounded-2xl px-5 py-4">
+            <b className={`block font-display text-[32px] leading-none ${colore}`}>{valore}</b>
+            <span className="text-sm text-slate-600">{testo}</span>
+          </div>
+        ))}
+      </div>
+      <Scheda titolo="Ultimi 12 mesi" nota="Solo totali, senza nomi. I mesi vuoti sono quelli in cui non si contava ancora."
+        azioni={
+          <div className="flex gap-1 rounded-full bg-slate-100 p-1">
+            {MISURE.map(([k, n]) => (
+              <button key={k} type="button" onClick={() => setMisura(k)} aria-pressed={misura === k}
+                className={`min-h-[36px] rounded-full px-4 text-sm font-bold ${misura === k ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{n}</button>
+            ))}
+          </div>
+        }>
+        <div className="h-80 -ml-2">
+          <ResponsiveContainer>
+            <BarChart data={mesi} margin={{ top: 24, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="#e2e8f0" strokeDasharray="4 6" />
+              <XAxis dataKey="mese" tickFormatter={(m) => meseDi(m)} tick={{ fontSize: 12, fill: '#64748b' }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
+              <YAxis allowDecimals={false} width={36} tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
+              <Tooltip labelFormatter={(m) => meseDi(m, 'long')} formatter={(v) => [v, nome]} cursor={{ fill: 'rgba(11,79,217,0.06)' }} />
+              <Bar dataKey={misura} fill="#0b4fd9" radius={[8, 8, 0, 0]} maxBarSize={48}>
+                <LabelList dataKey={misura} position="top" formatter={(v) => v || ''} style={{ fontSize: 12, fontWeight: 700, fill: '#0a1a2f' }} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Scheda>
+    </>
+  )
+}
+
+export function AttivitaUtenti({ dati }) {
   return (
     <>
       <h1 className="font-display text-[34px] font-extrabold leading-tight">Attività degli utenti</h1>
       <InDiretta dati={dati} />
-      <Scheda titolo="Quanto usano l'app"
-        nota="Minuti stimati: l'app manda un segnale ogni minuto mentre è aperta e in primo piano. Si parte a contare da oggi. Serve a capire quanto viene usata, non a controllare le persone.">
-        <div className="flex gap-2 mb-4">
-          {[7, 30].map((g) => (
-            <button key={g} type="button" onClick={() => setGiorni(g)} aria-pressed={giorni === g}
-              className={giorni === g ? BOTTONE_PIENO : BOTTONE}>Ultimi {g} giorni</button>
-          ))}
-        </div>
-        {errore && <p className="text-sm text-red-700">Errore: {errore}</p>}
-        {righe === null && !errore && <Scheletro righe={5} />}
-        {righe && (
-          <>
-            <p className="text-sm mb-3">
-              <b>{attivi.length}</b> persone su {elenco.length} hanno aperto l'app
-              {attivi.length > 0 && <> · in media <b>{fmt(Math.round(totMin / attivi.length / giorni))}</b> al giorno a testa</>}.
-            </p>
-            {elenco.map(({ p, r }) => (
-              <div key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 border-t border-slate-100 first-of-type:border-t-0 text-sm">
-                <span className="flex-1 min-w-[150px]"><b>{nomeDi(p)}</b> {p.role && <ChipRuolo ruolo={p.role} />}</span>
-                {r ? (
-                  <span className="text-slate-600">
-                    <b>{fmt(Math.round(r.minuti_totali / giorni))}</b> al giorno · {r.giorni_attivi} giorni attivo · {r.aperture} aperture
-                    · ultimo: {new Date(r.ultimo_segnale).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                ) : <span className="text-slate-400">mai aperta nel periodo</span>}
-              </div>
-            ))}
-          </>
-        )}
-      </Scheda>
+      <h2 className="font-display text-[24px] font-extrabold mt-2">Quanto usano l’app</h2>
+      <UsoAnnuale />
     </>
   )
 }
