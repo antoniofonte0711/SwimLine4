@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { caricaTutto } from './caricaTutto'
+import { testoCsv } from './csv'
 import { dataLocale } from './lavori'
 import { ordinaPersone } from './persone'
 import { addGiorni } from './pianoSquadra'
@@ -94,14 +95,9 @@ export function testoSquadra(r, titolo, maxRecord = 10) {
 
 // Tabella per Excel (punto e virgola e virgola decimale: è l'Excel italiano)
 export function tabellaCsv(r) {
-  const cella = (v) => {
-    const s = String(v ?? '')
-    const sicura = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s // un nome che inizia con = non deve diventare una formula
-    return /[";\n\r]/.test(sicura) ? `"${sicura.replace(/"/g, '""')}"` : sicura
-  }
   const righe = [['Atleta', 'Presenze', 'Assenze', 'Giustificate', 'Presenze %', 'Km', 'Gare', 'Record']]
   r.atleti.forEach((x) => righe.push([`${x.nome || ''} ${x.cognome || ''}`.trim(), x.presenti, x.assenti, x.giustificati, x.percentuale ?? '', km(x.metri), x.gare, x.record.length]))
-  return '\ufeff' + righe.map((l) => l.map(cella).join(';')).join('\r\n')
+  return testoCsv(righe)
 }
 
 // Legge tutto quello che serve per la squadra tra due date (i record guardano un anno prima).

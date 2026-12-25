@@ -25,10 +25,11 @@ export default function TestoPrivacy() {
       <Paragrafo titolo="Quali dati raccogliamo">
         <p>Nome, cognome, data di nascita, email e ruolo (atleta, genitore o coach); la squadra di cui fai parte.</p>
         <p>Per gli atleti, se lo indichi: se gareggi nelle gare maschili o femminili (serve solo a calcolare la categoria FIN).</p>
-        <p>Per gli atleti: tempi di allenamento e di gara, allenamenti fuori piano che proponi al coach, presenze, punti e premi, eventuali documenti caricati dal coach (tesserino e certificato medico: il certificato è un dato sulla salute, lo vedete solo tu, i coach della tua squadra e l'amministratore).</p>
+        <p>Per gli atleti: tempi di allenamento e di gara, allenamenti fuori piano che proponi al coach, presenze, punti e premi, eventuali documenti caricati dal coach (tesserino e certificato medico: il certificato è un dato sulla salute, lo vedete solo tu, i coach della tua squadra e l'amministratore; il responsabile della tua società vede solo la data di scadenza).</p>
         <p>Solo se la tua squadra usa «Com'è andata?» e solo con un consenso a parte: quanta fatica hai fatto, come hai dormito e se hai dolori. Sono dati sulla salute: li vedete solo tu, i coach della tua squadra e l'amministratore, mai compagni e genitori.</p>
         <p>Tempi, serie, corsia e posto in classifica delle gare possono arrivare anche dai risultati pubblicati online (nuoto.ficr.it, Federazione Italiana Nuoto e UISP): l'app li cerca e li abbina alle tue gare.</p>
         <p>Per chi è della società ma non ha un account, l'app può conservare cognome, nome e tempi presi dai risultati UISP pubblici: li vede solo il coach (e l'amministratore). Per farli cancellare scrivi al contatto qui sopra.</p>
+        <p>I messaggi che coach e responsabile della società mandano alle squadre, con chi li ha scritti e quando.</p>
         <p>Le notifiche dell'app e, se le attivi, l'indirizzo tecnico del telefono per le notifiche push.</p>
         <p>Quanto tempo l'app resta aperta ogni giorno (solo i minuti totali, non le pagine che guardi). Lo vede l'amministratore per capire se l'app viene usata e come migliorarla.</p>
       </Paragrafo>
@@ -41,6 +42,7 @@ export default function TestoPrivacy() {
 
       <Paragrafo titolo="Chi li vede">
         <p><b>I coach della tua squadra</b> vedono i dati dei loro atleti: tempi, gare, presenze, data di nascita e documenti.</p>
+        <p><b>Il responsabile della tua società</b> vede chi è in ogni squadra, le presenze e la data di scadenza del certificato medico, per avvisarti quando va rinnovato. Non vede il file del certificato, i tempi né «Com'è andata?».</p>
         <p><b>I genitori</b> vedono presenze, riscaldamenti di gara e tutte le gare del figlio solo dopo che l'atleta ha approvato la richiesta. Il programma di allenamento lo vedono solo se il coach lo permette, senza i tempi.</p>
         <p><b>La tua squadra</b> (compagni e loro genitori) vede il tuo nome e la tua categoria FIN (es. Ragazzi), mai la data o l'anno di nascita: quelli li vede solo il coach. Vede anche i tuoi risultati di gara, a meno che tu non li nasconda (Profilo › Privacy). I tempi di allenamento li vedete solo tu, i coach e l'amministratore.</p>
         <p><b>L'amministratore dell'app</b> può accedere ai dati per assistenza e sicurezza; ogni accesso a un altro account resta registrato.</p>
