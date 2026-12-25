@@ -107,7 +107,17 @@ export function Avatar({ p }) {
   )
 }
 
-export function TuttiUtenti({ dati, ricarica, io }) {
+// chi sta nei gruppi di una società, più il suo capo
+function personeDi(dati, societaId) {
+  const gruppi = new Map(dati.squadre.map((s) => [s.id, s.societa_id]))
+  const capoDi = (p) => dati.societa.filter((s) => s.capo_id === p.id).map((s) => s.id)
+  return dati.persone.filter((p) => (societaId
+    ? gruppi.get(p.squadra_id) === societaId || capoDi(p).includes(societaId)
+    : !gruppi.get(p.squadra_id) && !capoDi(p).length))
+}
+
+// Gli utenti di una società sola. societaId vuoto = chi non sta in nessuna società (da lì anche email da confermare e account eliminati)
+export function TuttiUtenti({ dati, ricarica, io, societaId }) {
   const [cerca, setCerca] = useState('')
   const [ruolo, setRuolo] = useState('tutti')
   const [pagina, setPagina] = useState(0)
@@ -128,7 +138,8 @@ export function TuttiUtenti({ dati, ricarica, io }) {
     return so ? `${so.nome} · ${s.nome}` : s.nome
   }
   const q = cerca.trim().toLowerCase()
-  const trovati = dati.persone.filter((p) => !q || `${nomeDi(p)} ${squadra(p.squadra_id)}`.toLowerCase().includes(q))
+  const societa = dati.societa.find((x) => x.id === societaId)
+  const trovati = personeDi(dati, societa?.id).filter((p) => !q || `${nomeDi(p)} ${squadra(p.squadra_id)}`.toLowerCase().includes(q))
   const quanti = (k) => (k === 'tutti' ? trovati.length : trovati.filter((p) => p.role === k).length)
   const elenco = trovati.filter((p) => ruolo === 'tutti' || p.role === ruolo).sort((a, b) => nomeDi(a).localeCompare(nomeDi(b)))
   const pagine = Math.max(1, Math.ceil(elenco.length / PER_PAGINA))
@@ -152,12 +163,12 @@ export function TuttiUtenti({ dati, ricarica, io }) {
 
   return (
     <>
-      <h1 className="font-display text-[34px] font-extrabold leading-tight">Tutti gli utenti</h1>
-      <EmailDaConfermare ricarica={ricarica} />
-      <AccountEliminati ricarica={ricarica} />
-      <Scheda nota="Ogni account dell'app, in tutte le società e i gruppi. Premi Modifica per cambiare ruolo o gruppo." azioni={<Salvato stato={esito} />}>
-        <input type="search" value={cerca} onChange={(e) => { setCerca(e.target.value); setPagina(0) }} aria-label="Cerca per nome, società o gruppo"
-          placeholder="Cerca per nome, società o gruppo…" className="w-full min-h-[46px] border border-slate-300 rounded-xl px-3.5 bg-slate-50 mb-3" />
+      <h1 className="font-display text-[34px] font-extrabold leading-tight">{societa ? `Utenti di ${societa.nome}` : 'Persone senza società'}</h1>
+      {!societa && <EmailDaConfermare ricarica={ricarica} />}
+      {!societa && <AccountEliminati ricarica={ricarica} />}
+      <Scheda nota="Premi Modifica per cambiare ruolo o gruppo." azioni={<Salvato stato={esito} />}>
+        <input type="search" value={cerca} onChange={(e) => { setCerca(e.target.value); setPagina(0) }} aria-label="Cerca per nome o gruppo"
+          placeholder="Cerca per nome o gruppo…" className="w-full min-h-[46px] border border-slate-300 rounded-xl px-3.5 bg-slate-50 mb-3" />
         <div className="flex flex-wrap gap-2 mb-2">
           {[['tutti', 'Tutti'], ['atleta', 'Atleti'], ['coach', 'Coach'], ['genitore', 'Genitori'], ['admin', 'Admin']].map(([k, n]) => (
             <button key={k} type="button" onClick={() => { setRuolo(k); setPagina(0) }} aria-pressed={ruolo === k}

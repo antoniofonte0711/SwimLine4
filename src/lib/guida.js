@@ -456,7 +456,7 @@ export const GUIDA = [
       ['Segnalazioni', 'Quello che scrivono gli utenti (per ognuna ti arriva una notifica) e, sotto, gli "Errori dell\'app" arrivati da soli dai telefoni: "Dettagli" per capire, "Risolto" per toglierli.'],
       ['Squadra › Lavori', 'I tipi di lavoro della squadra con la spunta e "+ Aggiungi lavoro nuovo": solo per quella squadra o nell\'elenco generale.'],
       ['Cosa fare?', 'Per le persone selezionate: Cambia ruolo, Sposta in un\'altra squadra, Togli dalla squadra.'],
-      ['Tutti gli utenti', '"Entra ›" apre l\'app come quella persona (link monouso, da aprire in una finestra privata). Ogni accesso resta nel Registro accessi.'],
+      ['Utenti di una società', 'In Società e gruppi premi "Utenti" sulla società. "Entra ›" apre l\'app come quella persona (link monouso, da aprire in una finestra privata). Ogni accesso resta nel Registro accessi.'],
       ['Account eliminati', 'Chi ha chiuso il proprio account: "Ripristina" se è stato uno sbaglio, "Cancella ora" per toglierlo subito. Dopo 30 giorni si cancellano da soli.'],
       ['Coach da approvare', 'Dal 12/10 i coach entrano subito con la loro squadra; qui restano solo eventuali richieste vecchie: "Approva" o "Rifiuta".'],
       ['Funzioni dell\'app', 'Accendi o spegni sezioni e notifiche per tutti.'],

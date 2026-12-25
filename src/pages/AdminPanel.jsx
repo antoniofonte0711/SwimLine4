@@ -9,13 +9,13 @@ import SegnalazioniAdmin from '../components/SegnalazioniAdmin'
 import { contaAllenamenti, DettaglioSquadra, ElencoSquadre, useDatiSquadre } from '../components/admin/AdminSquadre'
 import { AttivitaUtenti, CoachDaApprovare, RegistroAccessi, TuttiUtenti } from '../components/admin/AdminUtenti'
 import { FunzioniApp, NotificheApp, Sicurezza } from '../components/admin/AdminImpostazioni'
-import { Numero, plurale, Scheda, Scheletro } from '../components/admin/ui'
+import { Indietro, Numero, plurale, Scheda, Scheletro } from '../components/admin/ui'
 import { Marchio, Scritta } from '../components/Logo'
 
 const MENU = [
   ['squadre', 'Società e gruppi', 'onde'],
   ['dashboard', 'Dashboard', 'grafico'],
-  ['Amministrazione', 'gruppo', [['utenti', 'Tutti gli utenti'], ['approvazioni', 'Coach da approvare'], ['segnalazioni', 'Segnalazioni'], ['attivita', 'Attività degli utenti'], ['accessi', 'Registro accessi']]],
+  ['Amministrazione', 'gruppo', [['approvazioni', 'Coach da approvare'], ['segnalazioni', 'Segnalazioni'], ['attivita', 'Attività degli utenti'], ['accessi', 'Registro accessi']]],
   ['Impostazioni', 'regolazioni', [['funzioni', 'Funzioni dell\'app'], ['notifiche', 'Notifiche e avvisi'], ['sicurezza', 'Sicurezza e backup']]],
 ]
 
@@ -70,14 +70,16 @@ export default function AdminPanel() {
 
   // sul telefono il menu sta chiuso sotto un pulsante, così il contenuto si vede subito
   const [menuAperto, setMenuAperto] = useState(false)
-  const vai = (s, sq) => {
+  const societaUtenti = parametri.get('societa')
+  const vai = (s, sq, societa) => {
     const p = { sezione: s }
     if (sq) p.squadra = sq
+    if (societa) p.societa = societa
     setParametri(p)
     setMenuAperto(false)
     window.scrollTo(0, 0)
   }
-  const nomeSezione = MENU.flatMap((m) => (Array.isArray(m[2]) ? m[2] : [[m[0], m[1]]])).find(([id]) => id === sezione)?.[1] || 'Menu'
+  const nomeSezione = MENU.flatMap((m) => (Array.isArray(m[2]) ? m[2] : [[m[0], m[1]]])).find(([id]) => id === sezione)?.[1] || (sezione === 'utenti' ? 'Utenti' : 'Menu')
 
   const voce = (attiva) => `w-full flex items-center gap-3 min-h-[54px] px-4 border-b border-slate-100 text-left text-[15px] font-semibold ${attiva ? 'bg-schiuma text-blue-600' : 'text-abisso hover:bg-slate-50'}`
   const sottoVoce = (attiva) => `w-full min-h-[46px] pl-12 pr-4 border-b border-slate-100 text-left text-[15px] font-semibold ${attiva ? 'bg-schiuma text-blue-600' : 'bg-slate-50/60 text-slate-600'}`
@@ -136,14 +138,15 @@ export default function AdminPanel() {
         </nav>
 
         <main className="flex-[999_1_600px] min-w-0 flex flex-col gap-5">
-          {sezione === 'squadre' && !squadraId && <ElencoSquadre dati={dati} ricarica={ricarica} onApri={(id) => vai('squadre', id)} />}
+          {(sezione !== 'squadre' || squadraId) && <Indietro onClick={() => vai('squadre')} />}
+          {sezione === 'squadre' && !squadraId && <ElencoSquadre dati={dati} ricarica={ricarica} onApri={(id) => vai('squadre', id)} onUtenti={(id) => vai('utenti', null, id || 'senza')} />}
           {sezione === 'squadre' && squadraId && dati && (
             <DettaglioSquadra key={squadraId} dati={dati} ricarica={ricarica} squadraId={squadraId} onIndietro={() => vai('squadre')} />
           )}
           {sezione === 'dashboard' && <Dashboard dati={dati} vai={vai} />}
           {!dati && sezione === 'squadre' && squadraId && <Scheletro />}
           {!dati && ['utenti', 'accessi'].includes(sezione) && <Scheletro righe={6} />}
-          {sezione === 'utenti' && dati && <TuttiUtenti dati={dati} ricarica={ricarica} io={user?.id} />}
+          {sezione === 'utenti' && dati && <TuttiUtenti key={societaUtenti} dati={dati} ricarica={ricarica} io={user?.id} societaId={societaUtenti === 'senza' ? null : societaUtenti} />}
           {sezione === 'approvazioni' && <CoachDaApprovare ricarica={ricarica} />}
           {sezione === 'segnalazioni' && (
             <>

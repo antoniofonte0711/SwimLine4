@@ -115,3 +115,12 @@ export function Salvato({ stato }) {
     </span>
   )
 }
+
+// Back end da computer: dalle pagine interne si torna alla principale
+export function Indietro({ onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="print:hidden self-start min-h-[44px] rounded-xl px-4 bg-white border border-slate-200 text-blue-600 font-extrabold text-sm">
+      <span aria-hidden="true">← </span>Torna indietro
+    </button>
+  )
+}

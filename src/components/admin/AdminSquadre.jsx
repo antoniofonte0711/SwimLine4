@@ -5,12 +5,14 @@ import { useAuth } from '../../context/AuthContext'
 import { PERMESSI_SQUADRA, ricaricaRegole, DA_ACCENDERE, sceltaCoach } from '../../lib/regole'
 import GestioneLavori from '../GestioneLavori'
 import { dataLocale } from '../../lib/lavori'
+import { PIANI } from '../../lib/presentazione'
 import { BOTTONE_PIENO, ChipRuolo, Gruppo, Interruttore, Interruttori, Numero, plurale, Salvato, Scheda, Scheletro, Vuoto } from './ui'
 import ConEmoji from '../ConEmoji'
 import NuovaSocieta, { Copia, messaggioIngresso } from './NuovaSocieta'
 
 const COLORI = ['#0b4fd9', '#0f6b3f', '#b45309', '#6d28c9', '#c2309f', '#0a1a2f']
 const sigla = (nome = '') => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?'
+const nomePiano = (id) => PIANI.find((p) => p.id === id)?.nome || 'Nessun piano'
 const nomeDi = (p) => `${p?.nome || ''} ${p?.cognome || ''}`.trim() || 'Senza nome'
 
 // Tutto quello che serve al pannello sulle squadre, in una volta sola
@@ -158,7 +160,7 @@ function NuovaSquadra({ dati, societaId, onCreata, onAnnulla }) {
   )
 }
 
-export function ElencoSquadre({ dati, onApri, ricarica }) {
+export function ElencoSquadre({ dati, onApri, ricarica, onUtenti }) {
   const [cerca, setCerca] = useState('')
   // modulo aperto: { tipo: 'gruppo', societa } | { tipo: 'societa', societa }
   const [modulo, setModulo] = useState(null)
@@ -194,10 +196,10 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
     ricarica()
   }
 
-  async function omaggio(so, attivo) {
+  async function scegliPiano(so, piano) {
     setErrore('')
-    if (!window.confirm(attivo ? `Dare a ${so.nome} il piano Avanzato gratis (0 € l'anno)?` : `Togliere a ${so.nome} il piano gratis?`)) return
-    const { error } = await supabase.rpc('admin_societa_omaggio', { p_societa: so.id, p_attivo: attivo })
+    if (!window.confirm(piano ? `Dare a ${so.nome} il piano ${nomePiano(piano)}, qualunque cosa paghi?` : `Per ${so.nome} il piano torna a seguire il pagamento?`)) return
+    const { error } = await supabase.rpc('admin_societa_piano', { p_societa: so.id, p_piano: piano || null })
     if (error) return setErrore(error.message)
     ricarica()
   }
@@ -303,6 +305,7 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
                       {gruppi.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
                     </select>
                   )}
+                  <button type="button" onClick={() => onUtenti(so.id)} className={BOTTONE_PIENO}>Utenti</button>
                   <button type="button" onClick={() => setModulo({ tipo: 'gruppo', societa: so.id })} className="min-h-[40px] rounded-xl px-3 text-sm font-extrabold bg-schiuma text-blue-600">+ Gruppo</button>
                   <button type="button" onClick={() => setModulo({ tipo: 'societa', societa: so })} className="min-h-[40px] rounded-xl px-3 text-sm font-extrabold bg-slate-100 text-slate-600">Modifica</button>
                   <button type="button" onClick={() => eliminaSocieta(so)} className="min-h-[40px] rounded-xl px-3 text-sm font-extrabold text-red-700 bg-red-50">Elimina</button>
@@ -311,7 +314,6 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
             </div>
             {so && dati.codici?.[so.id] && (() => {
               const ab = dati.abbonamenti?.[so.id]
-              const gratis = !!ab?.omaggio_dal
               return (
                 <div className="grid gap-3 md:grid-cols-2">
                   <div className="bg-white border border-slate-200 rounded-2xl p-4">
@@ -324,13 +326,17 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
                   </div>
                   <div className="bg-white border border-slate-200 rounded-2xl p-4">
                     <p className="text-sm font-bold text-slate-600">Piano</p>
-                    <p className="font-display text-[24px] font-extrabold text-abisso">{gratis ? 'Avanzato gratis' : ab?.piano ? ab.piano[0].toUpperCase() + ab.piano.slice(1) : 'Nessun piano'}</p>
+                    <p className="font-display text-[24px] font-extrabold text-abisso">{nomePiano(ab?.manuale || ab?.pagato)}</p>
                     <p className="text-sm text-slate-600 mb-2">
-                      {gratis ? `0 € l'anno dal ${String(ab.omaggio_dal).slice(0, 10).split('-').reverse().join('/')}` : ab?.piano ? 'Pagato dalla società' : 'La società non ha ancora comprato niente'}
+                      {ab?.manuale ? `Scelto da te${ab.pagato ? ` · ha pagato ${nomePiano(ab.pagato)}` : ''}` : ab?.pagato ? 'Dal pagamento' : 'La società non ha ancora comprato niente'}
                     </p>
-                    <button type="button" onClick={() => omaggio(so, !gratis)} className="min-h-[44px] rounded-xl px-4 text-sm font-extrabold bg-schiuma text-blue-600">
-                      {gratis ? 'Togli il gratis' : 'Metti Avanzato gratis'}
-                    </button>
+                    <label className="text-xs font-extrabold text-slate-600 flex flex-col gap-1">
+                      Cambia piano
+                      <select value={ab?.manuale || ''} onChange={(e) => scegliPiano(so, e.target.value)} className="min-h-[44px] border border-slate-300 rounded-xl px-3 text-sm font-semibold bg-white text-abisso">
+                        <option value="">Automatico, dal pagamento</option>
+                        {PIANI.map((p) => <option key={p.id} value={p.id}>{p.nome}, scelto da me</option>)}
+                      </select>
+                    </label>
                   </div>
                 </div>
               )
@@ -340,6 +346,9 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
           </section>
         )
       })}
+      {dati && (
+        <button type="button" onClick={() => onUtenti(null)} className="self-start min-h-[44px] rounded-xl px-4 text-sm font-extrabold bg-white border border-slate-300 text-abisso">Persone senza società</button>
+      )}
     </>
   )
 }

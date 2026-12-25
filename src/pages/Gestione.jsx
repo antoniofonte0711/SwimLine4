@@ -7,7 +7,7 @@ import { dataLocale } from '../lib/lavori'
 import { stagione } from '../lib/previsioni'
 import { cosaDaFare } from '../lib/segreteria'
 import { Marchio, Scritta } from '../components/Logo'
-import { BOTTONE_PIENO, plurale, Scheletro } from '../components/admin/ui'
+import { BOTTONE_PIENO, Indietro, plurale, Scheletro } from '../components/admin/ui'
 import Atleti from '../components/gestione/Atleti'
 import Certificati from '../components/gestione/Certificati'
 import ConfrontoAtleti from '../components/gestione/ConfrontoAtleti'
@@ -133,6 +133,7 @@ export default function Gestione() {
           </nav>
 
           <main className="flex-1 min-w-0 flex flex-col gap-5">
+            {(squadra || societa) && <Indietro onClick={() => apri(null)} />}
             {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">{errore}</p>}
             {erroreDati && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2">Non riesco a leggere atleti e presenze: ricarica la pagina.</p>}
             {societa ? <Societa key={societa.id} societa={societa} squadre={sua} nomi={nomi} dati={dati} scheda={schedaSocieta} onApri={(k) => apriSocieta(societa.id, k)} onSquadra={(id) => apri(id, 'atleti')} />
