@@ -80,7 +80,6 @@ function Dashboard({ dati, vai }) {
           </button>
         ))}
       </div>
-      <CalendarioSocieta dati={dati} />
     </>
   )
 }

@@ -37,6 +37,7 @@ export default function CalendarioSocieta({ dati, societaId }) {
         <button type="button" onClick={() => sposta(-1)} aria-label="Mese prima" className="w-11 h-11 rounded-xl bg-slate-100 text-xl font-bold">‹</button>
         <button type="button" onClick={() => sposta(1)} aria-label="Mese dopo" className="w-11 h-11 rounded-xl bg-slate-100 text-xl font-bold">›</button>
       </div>
+      <p className="text-sm text-slate-500 mb-3">Le gare e gli allenamenti pubblicati dei gruppi. Tocca un giorno per i dettagli.</p>
       <div className="grid grid-cols-7 gap-1 text-center text-xs font-extrabold uppercase text-slate-500 mb-1">
         {['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'].map((g) => <span key={g}>{g}</span>)}
       </div>
@@ -50,7 +51,7 @@ export default function CalendarioSocieta({ dati, societaId }) {
               className={`min-h-[68px] rounded-xl p-1.5 text-left flex flex-col gap-1 border ${giorno === g ? 'border-blue-600 bg-schiuma' : 'border-slate-100 hover:bg-slate-50'}`}>
               <b className="text-sm">{Number(g.slice(8))}</b>
               {gare.length > 0 && <span className="rounded-md bg-blue-600 text-white text-[11px] font-bold px-1 truncate w-full">{gare.length === 1 ? gare[0].nome || 'Gara' : `${gare.length} gare`}</span>}
-              {allen.length > 0 && <span className="rounded-md bg-emerald-50 text-emerald-800 text-[11px] font-bold px-1 truncate w-full">{allen.length} all.</span>}
+              {allen.length > 0 && <span className="rounded-md bg-emerald-50 text-emerald-800 text-[11px] font-bold px-1 truncate w-full">{allen.length === 1 ? 'Allenamento' : `${allen.length} allenamenti`}</span>}
             </button>
           )
         })}
