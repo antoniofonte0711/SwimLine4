@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import Icona from './Icona'
+import CampoCodice from './CampoCodice'
 import FinestraAttesa from './FinestraAttesa'
 import ConEmoji from './ConEmoji'
 
@@ -57,18 +58,19 @@ export default function BoxSquadra() {
     return () => { attivo = false }
   }, [profile?.squadra_id, profile?.role, user.id, coach])
 
+  const [scelta, setScelta] = useState(null)
+
   async function salva() {
     setErrore('')
     setOk('')
     setInvio(true)
     // il coach rinomina la sua squadra; atleta e genitore chiedono di entrare (decide il coach)
-    const { data, error } = await supabase.rpc(coach ? 'imposta_nome_squadra' : 'chiedi_di_entrare', { p_nome: testo })
+    const { data, error } = coach
+      ? await supabase.rpc('imposta_nome_squadra', { p_nome: testo })
+      : await supabase.rpc('entra_con_codice', { p_codice: scelta.codice, p_squadra: scelta.squadraId })
     setInvio(false)
     if (error) {
-      setErrore(!coach && error.message.includes('Nessuna squadra')
-        ? 'Non trovo nessuna squadra con questo nome. Chiedi al coach il nome esatto.'
-        : /function|schema cache/i.test(error.message) ? 'Funzione mancante: esegui prima 14_migrazione_approvazioni.sql su Supabase.'
-        : error.message)
+      setErrore(/function|schema cache/i.test(error.message) ? 'Funzione mancante: esegui prima 90_squadre_nascoste.sql su Supabase.' : error.message)
       return
     }
     if (coach) {
@@ -90,14 +92,18 @@ export default function BoxSquadra() {
       <p className="text-xs text-slate-500 mb-3">
         {coach
           ? 'Il nome della tua squadra: gli atleti e i genitori lo useranno per chiedere di entrare.'
-          : 'Scrivi il nome della squadra (te lo dà il coach) per chiedere di entrare: il coach deve approvare.'}
+          : 'Scrivi il codice che ti dà il coach, scegli la squadra e chiedi di entrare: il coach deve approvare.'}
       </p>
       {vice ? <p className="text-sm text-slate-600">Sei secondo coach di <b>{attuale}</b>: il nome lo cambia il primo coach.</p> : <>
-      <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Nome squadra</ConEmoji></label>
-      <input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Es. Delfini Nuoto Club" className={CAMPO + ' mb-3'} />
+      {coach ? (
+        <>
+          <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Nome squadra</ConEmoji></label>
+          <input value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="Es. Delfini Nuoto Club" className={CAMPO + ' mb-3'} />
+        </>
+      ) : <div className="mb-3"><CampoCodice onScelta={setScelta} /></div>}
       {errore && <p className="text-sm text-white bg-red-600 rounded-lg px-3 py-2 mb-3">{errore}</p>}
       {ok && <p className="text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2 mb-3">{ok}</p>}
-      <button onClick={salva} disabled={invio || !testo.trim() || testo.trim() === attuale}
+      <button onClick={salva} disabled={invio || (coach ? !testo.trim() || testo.trim() === attuale : !scelta)}
         className="w-full font-bold text-white bg-blue-600 disabled:bg-gray-300 rounded-2xl py-3">
         {invio ? 'Salvo…' : coach ? 'Cambia nome' : 'Chiedi di entrare'}
       </button>

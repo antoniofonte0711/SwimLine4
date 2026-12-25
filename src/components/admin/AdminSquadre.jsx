@@ -25,8 +25,9 @@ export function useDatiSquadre() {
       supabase.from('impostazioni_squadra').select('*'),
       supabase.from('societa').select('id, nome, capo_id').order('nome'),
     ])
+    const { data: codici } = await supabase.rpc('admin_codici_societa')
     setDati({
-      squadre: sq.data || [], persone: pr.data || [], collegamenti: gf.data || [], societa: so.data || [],
+      squadre: sq.data || [], persone: pr.data || [], collegamenti: gf.data || [], societa: so.data || [], codici: Object.fromEntries((codici || []).map((c) => [c.societa_id, c.codice])),
       piani: al.data || [], permessi: Object.fromEntries((imp.data || []).map((r) => [r.squadra_id, r.permessi || {}])),
       scelteCoach: Object.fromEntries((imp.data || []).map((r) => [r.squadra_id, r.permessi_coach || {}])),
     })
@@ -183,6 +184,14 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
     ricarica()
   }
 
+  async function cambiaCodice(so) {
+    setErrore('')
+    if (!window.confirm(`Cambiare il codice di ${so.nome}? Quello di prima non vale più.`)) return
+    const { error } = await supabase.rpc('admin_nuovo_codice_societa', { p_societa: so.id })
+    if (error) return setErrore(error.message)
+    ricarica()
+  }
+
   async function eliminaGruppo(s) {
     setErrore('')
     if (s.atleti + s.genitori > 0 || dati.persone.some((p) => p.squadra_id === s.id)) {
@@ -265,6 +274,13 @@ export function ElencoSquadre({ dati, onApri, ricarica }) {
                 <p className="text-sm text-slate-600">
                   {so ? `Capo: ${capo ? nomeDi(capo) : 'nessuno'} · ` : ''}{plurale(gruppi.length, 'gruppo', 'gruppi')}
                 </p>
+                {so && dati.codici?.[so.id] && (
+                  <p className="flex items-center gap-2 flex-wrap mt-2">
+                    <span className="text-sm font-semibold text-slate-600">Codice per entrare</span>
+                    <span className="font-display text-xl font-extrabold tracking-widest text-abisso bg-schiuma rounded-xl px-3 py-1 select-all">{dati.codici[so.id]}</span>
+                    <button type="button" onClick={() => cambiaCodice(so)} className="min-h-[40px] px-2 text-xs font-extrabold text-blue-600">Cambia codice</button>
+                  </p>
+                )}
               </div>
               {so && (
                 <div className="flex gap-2 flex-wrap items-center">
