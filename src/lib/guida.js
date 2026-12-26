@@ -32,6 +32,7 @@ export const GUIDA = [
     passi: [
       ['SwimLine4 (in alto)', 'Tocca il nome dell\'app per tornare alla pagina principale, da qualsiasi pagina.'],
       ['? (punto di domanda)', 'Apre la guida della pagina in cui sei: spiega i tasti che hai davanti.'],
+      ['Orologio da vasca', 'L\'orologio a quattro lancette della piscina, a tutto schermo. Non si fa partire: segna i secondi dell\'ora del telefono, e lo schermo resta acceso.'],
       ['Campanella', 'Le notifiche: nuovi record, gare, richieste. Il numero rosso dice quante sono nuove.'],
       ['Cerchio con l\'iniziale', 'Porta al Profilo.'],
       ['Oggi · Riepilogo · Funzioni · Profilo', 'Il menu in basso (sul computer è a sinistra): la giornata, la settimana, tutte le sezioni, i tuoi dati.'],
