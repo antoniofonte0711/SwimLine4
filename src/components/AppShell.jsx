@@ -6,6 +6,7 @@ import Quadratini, { useEtichette } from './Quadratini'
 import Icona from './Icona'
 import GuidaPagina from './GuidaPagina'
 import Calcolatrice, { IconaCalcolatrice } from './Calcolatrice'
+import OrologioVasca, { IconaOrologio } from './OrologioVasca'
 import { useNonLette } from '../lib/notificheApp'
 import { useAuth } from '../context/AuthContext'
 import { dataLocale } from '../lib/lavori'
@@ -73,6 +74,8 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
   const chiudiGuida = useCallback(() => setGuidaAperta(false), [])
   const [calcAperta, setCalcAperta] = useState(false)
   const chiudiCalc = useCallback(() => setCalcAperta(false), [])
+  const [orologioAperto, setOrologioAperto] = useState(false)
+  const chiudiOrologio = useCallback(() => setOrologioAperto(false), [])
   const nonLette = useNonLette()
   const natale = useNatale()
   const navigate = useNavigate()
@@ -125,18 +128,23 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
         <div className="max-w-md sm:max-w-2xl lg:max-w-[1120px] mx-auto grid grid-cols-[minmax(0,1fr)_auto] items-center lg:items-start gap-x-3">
           {/* il nome dell'app riporta sempre alla pagina principale, come nelle altre app */}
           <Link to="/dashboard" aria-label="SwimLine4, pagina principale"
-            className="col-start-1 row-start-1 justify-self-start inline-flex items-center gap-1.5 lg:hidden py-1"><Marchio className="w-6 h-6" /><Scritta className="h-[20px]" /></Link>
+            className="col-start-1 row-start-1 justify-self-start max-w-full inline-flex items-center gap-1.5 lg:hidden py-1"><Marchio className="w-6 h-6" />{/* sui telefoni stretti si rimpicciolisce, non va sotto i pulsanti */}<Scritta className="h-[20px] !shrink min-w-0 object-contain object-left" /></Link>
           <div className="min-w-0 col-span-2 row-start-2 lg:col-span-1 lg:row-start-1">
             <h1 className="font-display text-[28px] lg:text-[40px] font-extrabold leading-tight text-abisso truncate">{titolo}</h1>
             {onGiorno && <p className="text-sm lg:text-[15px] text-slate-500 first-letter:uppercase">{dataTesto}</p>}
           </div>
-          <div className="col-start-2 row-start-1 flex items-center gap-2 shrink-0">
-            {/* "?": la guida dei tasti di questa pagina */}
+          <div className="col-start-2 row-start-1 flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* orologio da vasca: stessa spunta della calcolatrice nelle regole della squadra */}
+            {vede('calcolatrice') && <button type="button" onClick={() => setOrologioAperto(true)} aria-label="Orologio da vasca"
+              className="cliccabile w-11 h-11 rounded-full bg-white border border-linea text-blue-600 flex items-center justify-center shadow-card">
+              <IconaOrologio />
+            </button>}
             {/* calcolatrice dei tempi, sempre a portata di mano */}
             {vede('calcolatrice') && <button type="button" onClick={() => setCalcAperta(true)} aria-label="Calcolatrice dei tempi"
               className="cliccabile w-11 h-11 rounded-full bg-white border border-linea text-blue-600 flex items-center justify-center shadow-card">
               <IconaCalcolatrice />
             </button>}
+            {/* "?": la guida dei tasti di questa pagina */}
             <button type="button" onClick={() => setGuidaAperta(true)} aria-label="Come si usa questa pagina"
               className="cliccabile w-11 h-11 rounded-full bg-white border border-linea text-blue-600 font-display text-xl font-extrabold flex items-center justify-center shadow-card">
               ?
@@ -168,6 +176,7 @@ export default function AppShell({ titolo, attiva, indietro, giorno, onGiorno, v
 
       {calAperto && <CalendarioFoglio valore={giorno} squadraEtichette={squadraEtichette} onScegli={onGiorno} onChiudi={() => setCalAperto(false)} />}
       {guidaAperta && <GuidaPagina onChiudi={chiudiGuida} />}
+      {orologioAperto && <OrologioVasca onChiudi={chiudiOrologio} />}
       {calcAperta && <Calcolatrice onChiudi={chiudiCalc} />}
 
       {/* in fondo spazio per la barra flottante (altezza + margine + zona sicura), che così non copre nulla */}

@@ -40,7 +40,7 @@ export const PERMESSI_SQUADRA = [
     ['c_riepilogo', 'La settimana (riepilogo)', true], ['c_calendario', 'Calendario', true],
     ['c_progressi', 'Progressi', true], ['c_previsioni', 'Previsioni', true], ['c_record', 'Record', true],
     ['c_punti', 'Punti e premi', true], ['c_lavori', 'Tipi di lavoro', true],
-    ['c_calcolatrice', 'Calcolatrice dei tempi', true],
+    ['c_calcolatrice', 'Calcolatrice dei tempi e orologio da vasca', true],
     ['c_difficolta', 'Difficoltà automatica (la vede tutta la squadra)', true],
     // spento ovunque: lo accende solo l'admin, squadra per squadra
     ['c_analisi_video', 'Analisi video (in prova)', false]]],
@@ -56,7 +56,7 @@ export const PERMESSI_SQUADRA = [
     ['a_progressi', 'I miei tempi (grafici)', true], ['a_record', 'Record della squadra', true],
     ['a_riepilogo', 'La settimana', true], ['a_calendario', 'Calendario', true],
     ['a_squadra', 'Pagina Compagni', true], ['a_compagni', 'Gare dei compagni', true],
-    ['a_punti', 'Punti e premi', true], ['a_calcolatrice', 'Calcolatrice dei tempi', true]]],
+    ['a_punti', 'Punti e premi', true], ['a_calcolatrice', 'Calcolatrice dei tempi e orologio da vasca', true]]],
   ['Il genitore può', 'Solo sui figli che lo hanno approvato.', [
     ['g_allenamento', 'Vedere gli allenamenti del figlio', false],
     ['g_recap', 'Presenza e gare del giorno in Oggi', true], ['g_orgoglio', 'Progressi del figlio in Oggi', true],
@@ -64,7 +64,7 @@ export const PERMESSI_SQUADRA = [
     ['g_riepilogo', 'Pagina Presenze', true], ['g_pagina_gare', 'Pagina Gare', true],
     ['g_condividi', 'Condividere le gare', true], ['g_progressi', 'Progressi', true],
     ['g_record', 'Record', true], ['g_calendario', 'Calendario', true],
-    ['g_squadra', 'Pagina Compagni', true], ['g_calcolatrice', 'Calcolatrice dei tempi', true]]],
+    ['g_squadra', 'Pagina Compagni', true], ['g_calcolatrice', 'Calcolatrice dei tempi e orologio da vasca', true]]],
   ['Permessi speciali', 'Blocchi per tutta la squadra.', [
     ['s_iscrizioni', 'Blocca nuove iscrizioni', false], ['s_genitori', 'Blocca nuovi collegamenti genitori', false],
     ['s_sola', 'Sola lettura (stagione chiusa)', false]]],
