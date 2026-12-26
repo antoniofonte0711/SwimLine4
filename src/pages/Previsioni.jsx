@@ -21,7 +21,7 @@ const CARD = 'bg-white rounded-3xl p-5 mb-3 shadow-card'
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const FONTI = ['Gare', 'Allenamenti']
 const AFFIDABILITA = {
-  alta: ['bg-green-500', 'Stima solida: tanti tempi su un periodo lungo'],
+  alta: ['bg-green-500', 'Tanti tempi su un periodo lungo: più dati, ma resta una stima'],
   media: ['bg-amber-400', 'Stima indicativa: pochi tempi o periodo breve'],
   bassa: ['bg-slate-300', 'Pochi dati: si usa un miglioramento tipico'],
 }
@@ -88,6 +88,16 @@ export function SchedaPrevisioni({ atletaId }) {
         <p className={`${CARD} text-sm text-slate-500 text-center`}>
           Nessun tempo {fonte === 'Gare' ? 'di gara' : 'di allenamento'} ancora: le previsioni arrivano con i primi tempi.
         </p>
+      )}
+
+      {perStile.length > 0 && (
+        <div role="note" className="bg-schiuma rounded-3xl p-5 mb-3">
+          <p className="font-bold text-abisso">Sono ipotesi, non certezze</p>
+          <p className="text-sm text-slate-600 mt-1">
+            L'app guarda l'andamento dei tempi durante l'anno e prova a immaginare dove si può arrivare.
+            Il tempo vero può essere più veloce o più lento, ed è normale: ognuno migliora con i suoi tempi.
+          </p>
+        </div>
       )}
 
       {perStile.map(([st, righe]) => (
