@@ -12,6 +12,28 @@ export function IconaOrologio({ className = 'w-5 h-5' }) {
   )
 }
 
+// Un azzurro pieno, senza sfumatura: lo stesso colore riempie anche le fasce ai lati che il telefono lascia fuori
+const AZZURRO = '#0b5fe0'
+
+// In orizzontale l'iPhone lascia ai lati due fasce col colore di fondo della pagina (chiaro): finché l'orologio è
+// aperto si colora di azzurro il fondo e si chiede al telefono di usare tutto lo schermo. Alla chiusura torna com'era.
+function tuttoAzzurro() {
+  const fondi = [document.documentElement, document.body].map((el) => [el, el.style.backgroundColor])
+  fondi.forEach(([el]) => { el.style.backgroundColor = AZZURRO })
+  const meta = [['meta[name="viewport"]', (v) => `${v}, viewport-fit=cover`], ['meta[name="theme-color"]', () => AZZURRO]]
+    .flatMap(([cerca, nuovo]) => {
+      const el = document.querySelector(cerca)
+      if (!el) return []
+      const prima = el.getAttribute('content')
+      el.setAttribute('content', nuovo(prima))
+      return [[el, prima]]
+    })
+  return () => {
+    fondi.forEach(([el, prima]) => { el.style.backgroundColor = prima })
+    meta.forEach(([el, prima]) => el.setAttribute('content', prima))
+  }
+}
+
 const TACCHE = Array.from({ length: 60 }, (_, i) => i)
 const NUMERI = [0, 10, 20, 30, 40, 50]
 
@@ -57,6 +79,8 @@ export default function OrologioVasca({ onChiudi }) {
     }
   }, [pref.schermoAcceso])
 
+  useEffect(tuttoAzzurro, [])
+
   useEffect(() => {
     const prima = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -71,7 +95,7 @@ export default function OrologioVasca({ onChiudi }) {
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Orologio da vasca"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-[linear-gradient(180deg,#1aa3e8_0%,#0b5fe0_28%,#0a3fbf_55%,#06286f_100%)]">
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0b5fe0]">
       <svg viewBox="0 0 400 400" role="img" aria-label="Orologio con quattro lancette, una ogni 15 secondi"
         className="w-[min(96vw,96dvh)] h-[min(96vw,96dvh)] landscape:w-[min(96dvh,calc(100vw-9rem))] landscape:h-[min(96dvh,calc(100vw-9rem))]">
         <rect width="400" height="400" rx="5" fill="#00007a" />
