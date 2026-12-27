@@ -71,9 +71,18 @@ export default function Riferimenti({ atletaId }) {
     const { error } = await supabase.storage.from(BUCKET).upload(percorso, file)
     if (error) return setErrore('Caricamento non riuscito: ' + error.message)
     const chiave = tipo === 'certificato' ? 'certificato_path' : 'tesserino_path'
-    setR((x) => ({ ...x, [chiave]: percorso }))
+    const prima = r[chiave]
     const { error: e2 } = await supabase.from('atleta_riferimenti').upsert({ atleta_id: atletaId, [chiave]: percorso, updated_at: new Date().toISOString() }, { onConflict: 'atleta_id' })
-    if (e2) return setErrore('File caricato ma non collegato: ' + e2.message)
+    if (e2) {
+      await supabase.storage.from(BUCKET).remove([percorso])
+      return setErrore('Non sono riuscito a salvare il file: ' + e2.message)
+    }
+    setR((x) => ({ ...x, [chiave]: percorso }))
+    // il documento vecchio non serve più: non si tiene
+    if (prima && prima !== percorso) {
+      const { data: tolti, error: e3 } = await supabase.storage.from(BUCKET).remove([prima])
+      if (e3 || !tolti?.length) return setOk('File caricato, ma quello vecchio non si è cancellato.')
+    }
     setOk('File caricato.')
   }
 

@@ -4,7 +4,7 @@
 // POST { interno }   -> dal database ogni notte (pg_cron, chiama_pulizia): gli account chiusi da più di 30 giorni
 // POST { persona }   -> dall'admin nel Pannello, con il suo accesso: quell'account subito
 // Pubblicata con verify_jwt = false: il database la chiama senza utente; ogni strada controlla da sé chi chiama.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.2'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -22,8 +22,14 @@ const SPAZI = ['documenti-atleti', 'video-allenamenti']
 async function cancella(id: string) {
   // prima i file (cartella con l'id della persona), poi l'account: i dati nel database si cancellano a cascata
   for (const spazio of SPAZI) {
-    const { data: file } = await admin.storage.from(spazio).list(id, { limit: 1000 })
-    if (file?.length) await admin.storage.from(spazio).remove(file.map((f) => `${id}/${f.name}`))
+    // se un file non si riesce a togliere l'account resta, e si riprova la notte dopo: niente documenti orfani
+    for (;;) {
+      const { data: file, error: e1 } = await admin.storage.from(spazio).list(id, { limit: 1000 })
+      if (e1) return false
+      if (!file.length) break
+      const { data: tolti, error: e2 } = await admin.storage.from(spazio).remove(file.map((f) => `${id}/${f.name}`))
+      if (e2 || !tolti?.length) return false
+    }
   }
   const { error } = await admin.auth.admin.deleteUser(id)
   return !error
@@ -47,8 +53,10 @@ Deno.serve(async (req) => {
   const utente = createClient(url, anon, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
   const { data: { user } } = await utente.auth.getUser()
   if (!user) return risposta({ errore: 'Non autenticato' }, 401)
-  const { data: io } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (io?.role !== 'admin') return risposta({ errore: 'Solo l\'amministratore' }, 403)
+  const { data: io } = await admin.from('profiles').select('role, eliminato_il').eq('id', user.id).maybeSingle()
+  // is_admin() risponde con l'accesso di chi chiama: se ha attivato il codice dal telefono, la sola password non basta
+  const { data: conCodice } = await utente.rpc('is_admin')
+  if (conCodice !== true || io?.role !== 'admin' || io.eliminato_il) return risposta({ errore: 'Solo l\'amministratore' }, 403)
   if (!corpo.persona) return risposta({ errore: 'Manca l\'account' }, 400)
   const { data: p } = await admin.from('profiles').select('id, eliminato_il').eq('id', corpo.persona).maybeSingle()
   if (!p?.eliminato_il) return risposta({ errore: 'Si cancellano per sempre solo gli account già eliminati' }, 400)

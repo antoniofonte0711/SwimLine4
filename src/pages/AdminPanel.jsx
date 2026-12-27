@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import AddobbiNatale, { useNatale } from '../components/AddobbiNatale'
 import { useAuth } from '../context/AuthContext'
+import { codiciAttivi } from '../lib/dueFattori'
 import Icona from '../components/Icona'
 import GuidaPagina from '../components/GuidaPagina'
 import Assistenza from '../components/admin/Assistenza'
@@ -34,12 +35,15 @@ const VETRO = 'rounded-2xl bg-white/10 px-5 py-4 text-left hover:bg-white/20 tra
 function Dashboard({ dati, vai }) {
   const [stat, setStat] = useState(null)
   useEffect(() => { supabase.rpc('admin_statistiche').then(({ data }) => setStat(data || {})) }, [])
+  const [codice, setCodice] = useState(true)
+  useEffect(() => { codiciAttivi().then((c) => setCodice(!c || c.length > 0)) }, [])
   if (!dati) return <Scheletro schede={4} righe={3} />
   const genitoriSoli = dati.persone.filter((p) => p.role === 'genitore' && !dati.collegamenti.some((c) => c.genitore_id === p.id && c.stato === 'approvato'))
   const controlli = [
     [!stat?.coach_in_attesa, 'Coach da approvare', stat?.coach_in_attesa ? `${stat.coach_in_attesa} in attesa` : 'Nessuno in attesa', 'approvazioni', 'persona'],
     [!stat?.segnalazioni, 'Assistenza', stat?.segnalazioni ? `${stat.segnalazioni} da risolvere` : 'Nessun problema aperto', 'segnalazioni', 'busta'],
     [genitoriSoli.length === 0, 'Genitori collegati ai figli', genitoriSoli.length ? `${plurale(genitoriSoli.length, 'genitore', 'genitori')} senza figli collegati` : 'Tutti collegati', 'squadre', 'gruppo'],
+    [codice, 'Codice dal telefono', codice ? 'Attivo: la sola password non apre il Pannello' : 'Spento: chi scopre la password entra nel Pannello', 'sicurezza', 'persona'],
     // il controllo lo fa l'app con lib/passwordRubata.js (gratis), non il piano Pro di Supabase
     [true, 'Protezione password rubate', 'Attiva: le password già finite online vengono rifiutate', 'sicurezza', 'spunta'],
   ]

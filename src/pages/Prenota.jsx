@@ -4,7 +4,7 @@ import PrenotaCall from '../components/PrenotaCall'
 import SchermataPubblica from '../components/SchermataPubblica'
 import { useAuth } from '../context/AuthContext'
 import { emailCall, orariChiusi, prenotaCall } from '../lib/call'
-import { gruppiConsulenza, linkPagamento, ricordaPrenotazione } from '../lib/acquisti'
+import { gruppiConsulenza, linkPagamento, prenotazioneFatta, ricordaPrenotazione } from '../lib/acquisti'
 import { CONSULENZA, dataItaliana, PIANI, PIU_CALL, PROVA_PAGAMENTI, URL_CALL } from '../lib/presentazione'
 
 export default function Prenota({ consulenza = CONSULENZA, piuCall = PIU_CALL }) {
@@ -32,7 +32,7 @@ export default function Prenota({ consulenza = CONSULENZA, piuCall = PIU_CALL })
   // tiene gli orari mezz'ora e manda a pagare: la call si conferma quando Stripe dice che il pagamento è arrivato
   const paga = async (dati) => {
     try {
-      const id = await prenotaCall({ ...dati, scelta: voce.id })
+      const id = await prenotaCall({ ...dati, scelta: voce.id, prima: prenotazioneFatta() })
       ricordaPrenotazione(id)
       window.location.assign(linkPagamento(voce.link, { id, email: dati.email.trim() }))
     } catch (problema) {

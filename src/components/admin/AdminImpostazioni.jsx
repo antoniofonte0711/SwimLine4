@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CodiceTelefono from './CodiceTelefono'
 import { supabase } from '../../lib/supabaseClient'
 import { leggiTutto, scaricaJson } from '../../lib/copiaDati'
 import { FUNZIONI_APP, NOTIFICHE_APP, ricaricaRegole } from '../../lib/regole'
@@ -109,7 +110,7 @@ export function NotificheApp({ dati }) {
 const TABELLE_COPIA = ['societa', 'squadre', 'profiles', 'registro_modifiche', 'allenamenti_squadra', 'presenze', 'allenamenti', 'gare', 'punti_movimenti',
   'punti_config', 'premi_catalogo', 'premi_atleta', 'genitori_figli', 'incoraggiamenti', 'notifiche', 'atleta_riferimenti',
   'richieste_squadra', 'segnalazioni', 'accessi_admin', 'tipi_lavoro', 'tipi_lavoro_squadra', 'impostazioni_app', 'impostazioni_squadra', 'allenamenti_extra',
-  'punti_voci', 'riscaldamenti', 'manifestazioni_fin', 'iscrizioni_fin', 'gare_commenti', 'gare_squadra', 'privacy_accettazioni']
+  'punti_voci', 'riscaldamenti', 'manifestazioni_fin', 'iscrizioni_fin', 'gare_commenti', 'gare_squadra', 'privacy_accettazioni', 'acquisti', 'partecipazioni_fin']
 
 export function Sicurezza() {
   const [stato, setStato] = useState('')
@@ -145,6 +146,7 @@ export function Sicurezza() {
   return (
     <>
       <h1 className="font-display text-[34px] font-extrabold leading-tight">Sicurezza e backup</h1>
+      <CodiceTelefono />
       <Scheda nota="Lo stato di oggi. Le voci in rosso sono da sistemare." azioni={<Salvato stato={stato} />}>
         {voci.map(([nome, dettaglio, ok]) => (
           <div key={nome} className="flex items-center gap-3 py-3 border-t border-slate-100 first:border-t-0">

@@ -154,7 +154,7 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
         setErrore('Quell\'orario è appena stato preso. Scegline un altro: i tuoi dati restano qui.')
       } else {
         setErrore(problema.message === 'troppe'
-          ? 'Hai già delle call in programma con questa email.'
+          ? 'Troppe richieste con questa email o da questo collegamento. Riprova tra un\'ora.'
           : 'Non riesco a salvare la prenotazione. Riprova tra poco: i tuoi dati restano qui.')
       }
     } finally {
@@ -256,6 +256,8 @@ export default function PrenotaCall({ piano = '', onConferma, chiusi, avvisoOrar
               </Campo>
             </div>}
           </div>
+          {/* invisibile alle persone: se è piena è un robot */}
+          <input type="text" name="sito" value={dati.sito || ''} onChange={scrivi} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] w-px h-px opacity-0" />
           <p className="mt-4 text-sm text-slate-500">Questi dati servono solo per organizzare la call e risponderti.</p>
           {consulenza && <p className="mt-2 text-sm font-semibold">{diProva ? 'Pagamento di prova: non si paga niente davvero. ' : ''}{quante > 1 ? 'Le call si prenotano' : 'La call si prenota'} quando il pagamento è confermato: intanto ti teniamo l'orario per 30 minuti.</p>}
           {errore && <p role="alert" className="mt-3 text-stato-errore">{errore}</p>}

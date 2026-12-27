@@ -8,11 +8,13 @@ import path from 'node:path'
 const BUILD_ID = String(Date.now())
 
 function versioneApp() {
+  let cartella = path.resolve('dist')
   return {
     name: 'versione-app',
+    configResolved(c) { cartella = path.resolve(c.root, c.build.outDir) },
     apply: 'build',
     closeBundle() {
-      const dist = path.resolve('dist')
+      const dist = cartella
       fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ build: BUILD_ID }))
       // sw.js cambia a ogni rilascio, così il telefono lo scarica e svuota la cache vecchia
       const sw = path.join(dist, 'sw.js')

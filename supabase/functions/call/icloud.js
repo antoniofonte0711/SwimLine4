@@ -12,6 +12,8 @@ export function eventiDaIcs(ICAL, ics, da, a, io = '') {
   for (const zona of radice.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(zona)
   const vevent = radice.getAllSubcomponents('vevent')
   const eccezioni = vevent.filter((v) => v.hasProperty('recurrence-id'))
+  // le voci X- arrivano così come sono scritte nel file: si toglie la protezione messa da pulito()
+  const nostra = (v, nome) => String(v.getFirstPropertyValue(`x-swimline-${nome}`) || '').replace(/\\([\\;,nN])/g, (_, c) => (/n/i.test(c) ? '\n' : c))
   const uno = (v, inizio, fine) => {
     const tempo = (t) => (t.isDate ? { date: t.toString() } : { dateTime: t.toJSDate().toISOString() })
     const rifiutato = v.getAllProperties('attendee').some((p) => String(p.getFirstValue()).toLowerCase() === `mailto:${io}` && p.getParameter('partstat') === 'DECLINED')
@@ -20,15 +22,15 @@ export function eventiDaIcs(ICAL, ics, da, a, io = '') {
       status: String(v.getFirstPropertyValue('status') || '').toLowerCase(),
       transparency: String(v.getFirstPropertyValue('transp') || '').toLowerCase(),
       attendees: rifiutato ? [{ self: true, responseStatus: 'declined' }] : [],
-      email: v.getFirstPropertyValue('x-swimline-email') || '',
+      email: nostra(v, 'email'),
       da: inizio.toJSDate().getTime(), a: fine.toJSDate().getTime(),
       // consulenza (consulenza.js): prenotazione, scelta e, finché non è pagata, la scadenza
       ...(v.getFirstPropertyValue('x-swimline-pren') ? {
         pren: String(v.getFirstPropertyValue('x-swimline-pren')),
         scelta: String(v.getFirstPropertyValue('x-swimline-scelta')),
-        nome: String(v.getFirstPropertyValue('x-swimline-nome') || ''),
-        squadra: String(v.getFirstPropertyValue('x-swimline-squadra') || ''),
-        telefono: String(v.getFirstPropertyValue('x-swimline-telefono') || ''),
+        nome: nostra(v, 'nome'),
+        squadra: nostra(v, 'squadra'),
+        telefono: nostra(v, 'telefono'),
         giorno: String(v.getFirstPropertyValue('x-swimline-giorno')),
         ora: Number(v.getFirstPropertyValue('x-swimline-ora')),
         n: Number(v.getFirstPropertyValue('x-swimline-n')),

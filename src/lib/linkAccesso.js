@@ -19,8 +19,17 @@ function dentroAdesso() {
   }
 }
 
+// Le chiavi d'accesso del link non devono restare nella cronologia: Supabase le toglie dall'indirizzo aggiungendo
+// una voce nuova, e con "Indietro" ricompaiono. Qui si riscrive la voce stessa, prima che lo faccia lui.
+function togliDallIndirizzo() {
+  try {
+    if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+  } catch { /* fuori dal browser */ }
+}
+
 export function accettaLink(_url, parametri, dentro = dentroAdesso(), chiedi = (t) => window.confirm(t), vai = (p) => window.location.replace(p)) {
   if (!parametri.access_token) return Boolean(parametri.error || parametri.error_description || parametri.error_code)
+  togliDallIndirizzo()
   if (!dentro || chiE(parametri.access_token) === dentro) return true
   if (chiedi('Questo link apre un altro account SwimLine, non quello aperto adesso. Vuoi uscire dal tuo ed entrare in quello del link?')) return true
   vai('/dashboard')

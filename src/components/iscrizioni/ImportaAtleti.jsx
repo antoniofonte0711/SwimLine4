@@ -61,7 +61,7 @@ export default function ImportaAtleti({ squadre }) {
     <section aria-label="Importa atleti" className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col gap-3">
       <div>
         <h2 className="font-display text-[22px] font-extrabold">Importa atleti da Excel</h2>
-        <p className="text-sm text-slate-500">Servono nome ed email. Ognuno si registra con quella email e il codice, poi entra nel gruppo con un tocco.</p>
+        <p className="text-sm text-slate-500">Servono nome ed email. Ognuno si registra con quella email e il codice, poi chiede di entrare con un tocco e il coach approva.</p>
       </div>
       {squadre.length > 1 && (
         <label className="text-sm font-bold text-slate-600 max-w-sm">Gruppo

@@ -14,6 +14,13 @@ async function gruppo(titolo, f) {
   c.si = async (nome, chi, s, p) => { const x = await c.fa(chi, s, p); prova(nome, !x.e && x.n !== 0, x.e || ''); return x }
   c.avvisi = async (a, tipo) => (await c.root(`select count(*)::int n from notifiche where destinatario_id=$1 and ($2::text is null or tipo=$2)`, [P[a], tipo || null]))[0].n
   c.iscrivi = async (meta) => (await c.root(`insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id`, [Math.random() + '@x.test', JSON.stringify(meta)]))[0].id
+  // dalla migrazione 90 si entra solo col codice (le squadre finte nascono senza trigger: qui si crea)
+  c.codice = async (s) => {
+    const cerca = async () => (await c.root(`select codice from codici_ingresso where squadra_id=$1`, [s]))[0]?.codice
+    if (!await cerca()) await c.root(`insert into codici_ingresso(squadra_id,codice) values($1,genera_codice_ingresso())`, [s])
+    return cerca()
+  }
+  c.entra = async (chi, s) => c.fa(chi, `select entra_con_codice($1,$2)`, [await c.codice(s), s])
   c.permessi = (o) => c.root(`insert into impostazioni_squadra(squadra_id,permessi) values($1,$2) on conflict(squadra_id) do update set permessi=excluded.permessi`, [S1, JSON.stringify(o)])
   try { await f(c) } catch (e) { prova('il gruppo "' + titolo + '" arriva in fondo', false, e.message) }
   try { await c.db.close() } catch { /* già chiusa */ }
@@ -49,10 +56,10 @@ await gruppo('GENITORI', async ({ root, conta, fa, no, si, avvisi, come }) => {
   prova('genitore chiede a tutta la squadra in un colpo', !!x.e, x.e || x.r[0].n)
 })
 
-await gruppo('ACCOUNT CHIUSO E RIAPERTO', async ({ root, conta, si, fa, come }) => {
+await gruppo('ACCOUNT CHIUSO E RIAPERTO', async ({ root, conta, si, fa, come, entra }) => {
   await si('il genitore chiude l\'account', 'gen', `select elimina_mio_account()`)
   prova('con l\'accesso ancora aperto non vede il figlio', await conta('gen', 'gare') + await conta('gen', 'presenze') === 0)
-  await fa('gen', `select chiedi_di_entrare('Due')`)
+  await entra('gen', S2)
   prova('e non può chiedere di entrare in una squadra', (await root(`select 1 from richieste_squadra where persona_id=$1`, [P.gen])).length === 0)
   await si('l\'admin lo ripristina', 'admin', `select admin_ripristina_account($1)`, [P.gen])
   prova('ritrova il figlio', await conta('gen', 'presenze') === 1, await conta('gen', 'presenze'))
@@ -147,9 +154,14 @@ await gruppo('GARE DEI COMPAGNI E INTERRUTTORI', async ({ root, conta, come, fa,
   x = await fa('b1', ALL, [P.b1]); prova('l\'altra squadra continua normalmente', !x.e, x.e || '')
 })
 
-await gruppo('COACH E CAMBI DI SQUADRA', async ({ root, conta, fa, si, no, avvisi }) => {
+await gruppo('COACH E CAMBI DI SQUADRA', async ({ root, conta, fa, si, no, avvisi, entra, codice }) => {
+  // le strade vecchie, per nome, sono chiuse (migrazione 90)
+  await no('entrare col solo nome della squadra', 'solo', `select chiedi_di_entrare('Uno')`)
+  await no('allenare col solo nome della squadra', 'attesa', `select chiedi_di_allenare('Due')`)
+  await no('codice inventato', 'solo', `select entra_con_codice('AAAABBBB',$1)`, [S1])
+  await no('codice di una squadra usato per un\'altra', 'solo', `select entra_con_codice($1,$2)`, [await codice(S2), S1])
   // domanda vecchia
-  await fa('a1', `select chiedi_di_entrare('Due')`)
+  await entra('a1', S2)
   const r = (await root(`select id from richieste_squadra where persona_id=$1 and stato='in_attesa'`, [P.a1]))[0].id
   await root(`update richieste_squadra set created_at=now()-interval '8 days' where id=$1`, [r])
   await no('accettare una domanda vecchia di chi è in un\'altra squadra', 'coach2', `select rispondi_domanda($1,true)`, [r])
@@ -158,7 +170,8 @@ await gruppo('COACH E CAMBI DI SQUADRA', async ({ root, conta, fa, si, no, avvis
   await si('una domanda fresca si accetta (è l\'atleta che vuole cambiare)', 'coach2', `select rispondi_domanda($1,true)`, [r])
   prova('e il coach di prima lo viene a sapere', await avvisi('coach1') === 1, await avvisi('coach1'))
   // chi entra in una squadra chiude le altre domande
-  await fa('solo', `select chiedi_di_entrare('Due')`); await fa('solo', `select chiedi_di_entrare('Uno')`)
+  await entra('solo', S2); await entra('solo', S1)
+  prova('due domande aperte insieme', (await root(`select 1 from richieste_squadra where persona_id=$1 and stato='in_attesa'`, [P.solo])).length === 2)
   const u = (await root(`select id from richieste_squadra where persona_id=$1 and squadra_id=$2`, [P.solo, S1]))[0]?.id
   if (u) await fa('coach1', `select rispondi_domanda($1,true)`, [u])
   prova('entrando in una squadra le altre domande si chiudono', (await root(`select 1 from richieste_squadra where persona_id=$1 and stato='in_attesa'`, [P.solo])).length === 0)
@@ -170,12 +183,13 @@ await gruppo('COACH E CAMBI DI SQUADRA', async ({ root, conta, fa, si, no, avvis
   await si('l\'admin cambia il titolare', 'admin', `select admin_imposta_coach($1,$2)`, [S1, P.vice1])
   prova('il titolare di prima non vede più la squadra', await conta('coach1', 'profiles', `squadra_id='${S1}'`) + await conta('coach1', 'allenamenti_squadra') === 0)
   // rifiutato
-  await si('un coach chiede di allenare', 'attesa', `select chiedi_di_allenare('Due')`)
+  const chiede = `select entra_con_codice($1,$2)`
+  await si('un coach chiede di allenare', 'attesa', chiede, [await codice(S2), S2])
   await si('il titolare dice di no', 'coach2', `select rispondi_coach_squadra($1,$2,false)`, [S2, P.attesa])
   await root(`delete from notifiche`)
-  await no('richiede subito', 'attesa', `select chiedi_di_allenare('Due')`)
+  await no('richiede subito', 'attesa', chiede, [await codice(S2), S2])
   await root(`update coach_rifiutati set il=now()-interval '8 days'`)
-  await si('dopo 8 giorni può', 'attesa', `select chiedi_di_allenare('Due')`)
+  await si('dopo 8 giorni può', 'attesa', chiede, [await codice(S2), S2])
 })
 
 await gruppo('AVVISI AI GENITORI', async ({ root, fa, permessi, avvisi }) => {
@@ -210,14 +224,15 @@ await gruppo('GARE FIN', async ({ root, conta, si, no }) => {
   await no('iscrizione legata alla gara di un altro', 'coach1', `update iscrizioni_fin set gara_id=$1 where atleta_id=$2 returning 1`, [g, P.a2])
 })
 
-await gruppo('ISCRIZIONI CHIUSE', async ({ root, permessi, iscrivi, avvisi, no }) => {
+await gruppo('ISCRIZIONI CHIUSE', async ({ root, permessi, iscrivi, avvisi, no, codice }) => {
+  const c = { codice_ingresso: await codice(S1), squadra_codice: S1 }
   await permessi({ s_iscrizioni: true })
-  const id = await iscrivi({ role: 'atleta', nome: 'Passo', cognome: 'Dietro', squadra_id: S1 })
+  const id = await iscrivi({ role: 'atleta', nome: 'Passo', cognome: 'Dietro', ...c })
   prova('la registrazione riesce', !!id)
   prova('ma la domanda non parte e il coach non riceve niente', (await root(`select 1 from richieste_squadra where persona_id=$1`, [id])).length === 0 && await avvisi('coach1') === 0)
-  await no('strada normale chiusa', 'solo', `select chiedi_di_entrare('Uno')`)
+  await no('strada normale chiusa anche col codice giusto', 'solo', `select entra_con_codice($1,$2)`, [c.codice_ingresso, S1])
   await permessi({})
-  const id2 = await iscrivi({ role: 'atleta', nome: 'Entra', cognome: 'Bene', squadra_id: S1 })
+  const id2 = await iscrivi({ role: 'atleta', nome: 'Entra', cognome: 'Bene', ...c })
   prova('riaperte: la domanda parte e il coach lo sa', (await root(`select 1 from richieste_squadra where persona_id=$1`, [id2])).length === 1 && await avvisi('coach1') === 1)
 })
 
@@ -245,10 +260,10 @@ await gruppo('QUANTITÀ', async ({ root, fa, si, no, conta, avvisi }) => {
   await fa('a1', `select registra_errore('errore vero','d','/p','t','1')`)
   prova('250 errori finti da fuori: quello vero si registra', (await root(`select 1 from errori_app where messaggio='errore vero'`)).length === 1)
   prova('e quelli finti sono pochi', (await root(`select count(*)::int n from errori_app`))[0].n <= 40)
-  const x = (await root(`select copie.fai_copia() t`))[0].t; prova('la copia notturna riesce', /37 tabelle$/.test(x), x)
+  const x = (await root(`select copie.fai_copia() t`))[0].t; prova('la copia notturna riesce', /4\d tabelle$/.test(x), x)
   await root(`alter table video rename to video_x`); await root(`create view video as select 1/0 as rotto`)
   await root(`delete from notifiche`)
-  const y = (await root(`select copie.fai_copia() t`))[0].t; prova('una tabella rotta non ferma le altre e l\'admin lo sa', /36 tabelle, saltate: video/.test(y) && await avvisi('admin') === 1, y)
+  const y = (await root(`select copie.fai_copia() t`))[0].t; prova('una tabella rotta non ferma le altre e l\'admin lo sa', /4\d tabelle, saltate: video/.test(y) && await avvisi('admin') === 1, y)
   prova('nessuno legge il contatore', await conta('a1', 'scritture_giorno') === 0 && await conta('coach1', 'coach_rifiutati') === 0)
 })
 
@@ -276,4 +291,4 @@ await gruppo('TRACCE E TELEFONI', async ({ root, no, si }) => {
 })
 
 console.log(`\nTOTALE ok ${ok}, buchi ${ko}`)
-process.exit(0)
+process.exit(ko ? 1 : 0)

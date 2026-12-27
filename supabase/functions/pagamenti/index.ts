@@ -4,7 +4,7 @@
 // customer.subscription.deleted
 // Segreti: STRIPE_FIRMA (account vero) e STRIPE_FIRMA_PROVA (sandbox), i "whsec_..." di Stripe. Nessuna chiave di Stripe.
 // Pubblicare senza verifica JWT: la chiama Stripe, e si controlla la sua firma.
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.117.2'
 import { acquisto, firmaValida } from './stripe.js'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -46,7 +46,14 @@ Deno.serve(async (req) => {
       headers: { 'Content-Type': 'application/json', authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
       body: JSON.stringify({ conferma: prenotata.prenotazione, ore: prenotata.ore, prova: prenotata.prova }),
     })
-    // prenotazione sparita o importo diverso: riprovare non serve, resta l'acquisto registrato
+    // prenotazione sparita, orario ormai preso o importo diverso: riprovare non serve. L'acquisto resta e Antonio lo sa
+    if (!prenotata.prova && (r.status === 404 || r.status === 409)) {
+      await db.rpc('avvisa_admin_acquisto', {
+        p_titolo: 'Consulenza pagata, call da fissare a mano',
+        p_testo: `${prenotata.email || 'Un cliente'} ha pagato ma l'orario non è più libero o non si trova: scrivigli per fissare la call.`,
+        p_chiave: `call_a_mano:${prenotata.sessione}`,
+      })
+    }
     if (!r.ok && r.status !== 404 && r.status !== 409) {
       console.error(evento.id, 'conferma', r.status)
       return new Response('errore', { status: 500 })

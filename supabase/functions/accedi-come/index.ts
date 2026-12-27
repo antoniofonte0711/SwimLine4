@@ -1,6 +1,6 @@
 // Edge Function "accedi-come": solo un admin può chiedere un link di accesso per un altro account.
 // La chiave service_role resta sul server di Supabase e non arriva mai al browser.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.2'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -9,7 +9,7 @@ const cors = {
 const risposta = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-const SITI = ['https://swimline4.swimline.workers.dev', 'http://localhost:5173']
+const SITI = ['https://swimline4.swimline.workers.dev']
 function nostro(indirizzo: unknown) {
   try {
     const u = new URL(String(indirizzo))
@@ -32,8 +32,10 @@ Deno.serve(async (req) => {
 
   // 2) È davvero admin? (si controlla sul database, non su ciò che dice il browser)
   const admin = createClient(url, service)
-  const { data: io } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  if (io?.role !== 'admin') return risposta({ errore: 'Solo gli admin possono farlo' }, 403)
+  const { data: io } = await admin.from('profiles').select('role, eliminato_il').eq('id', user.id).maybeSingle()
+  // is_admin() risponde con l'accesso di chi chiama: se ha attivato il codice dal telefono, la sola password non basta
+  const { data: conCodice } = await utente.rpc('is_admin')
+  if (conCodice !== true || io?.role !== 'admin' || io.eliminato_il) return risposta({ errore: 'Solo gli admin possono farlo' }, 403)
 
   const { target_id, redirect_to } = (await req.json().catch(() => null)) || {}
   if (!target_id) return risposta({ errore: 'Manca l\'account' }, 400)

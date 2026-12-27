@@ -33,7 +33,7 @@ export default function PerTe() {
       {inviti.map((i) => (
         <section key={i.id} className="bg-white text-abisso rounded-3xl p-4 shadow-card">
           <p className="font-bold">{i.societa || 'La squadra'} ti aspetta nel gruppo {i.squadra}</p>
-          <button type="button" onClick={() => entra(i)} className="mt-2 w-full min-h-[46px] rounded-xl bg-blue-600 text-white font-extrabold">Entra nel gruppo</button>
+          <button type="button" onClick={() => entra(i)} className="mt-2 w-full min-h-[46px] rounded-xl bg-blue-600 text-white font-extrabold">Chiedi di entrare</button>
         </section>
       ))}
       {gare.map((g) => (
