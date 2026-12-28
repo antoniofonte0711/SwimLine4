@@ -20,23 +20,23 @@ export const PIANI = [
 export const IN_VENDITA = ['base', 'intermedio']
 export const URL_COMPRA = 'https://zhzgajmjoxcqvtjxzqkz.supabase.co/functions/v1/compra'
 
-// true = Stripe di prova, nessun soldo vero (chiesto da Antonio il 25/12 per vedere i pulsanti online).
+// true = Stripe di prova, nessun soldo vero. Dal 28/12/2026 si incassa davvero.
 // Vale per i piani e per i Payment Link della consulenza qui sotto, che di prova cominciano con /test_.
-export const PROVA_PAGAMENTI = true
+export const PROVA_PAGAMENTI = false
 
 // Consulenza a ore, venduta a parte dai piani: 49 € la prima ora (deciso da Antonio il 25/12/2026), 30 € ognuna delle successive.
 // Un Payment Link per riga, con prezzo pagato una volta sola. Compaiono solo le righe che hanno il link.
 export const CONSULENZA = [
-  { ore: 1, prezzo: 49, link: 'https://buy.stripe.com/test_3cI8wP3k1duDaX0gXgfUQ07' },
-  { ore: 2, prezzo: 79, link: 'https://buy.stripe.com/test_4gM28rf2J9enaX07mGfUQ08' },
-  { ore: 3, prezzo: 109, link: 'https://buy.stripe.com/test_7sY8wPf2J9en6GK5eyfUQ09' },
+  { ore: 1, prezzo: 49, link: 'https://buy.stripe.com/aFa28rcVBd8U7xw6lZ28805' },
+  { ore: 2, prezzo: 79, link: 'https://buy.stripe.com/5kQbJ13l11qcg428u728804' },
+  { ore: 3, prezzo: 109, link: 'https://buy.stripe.com/fZu4gz6xdgl619839N28803' },
 ]
 
 // Più call da 1 ora nella stessa settimana
 export const PIU_CALL = [
-  { call: 2, prezzo: 79, link: 'https://buy.stripe.com/test_00wdR94o5bmvghk4aufUQ0a' },
-  { call: 3, prezzo: 109, link: 'https://buy.stripe.com/test_fZueVd9IpeyHc145eyfUQ0b' },
-  { call: 4, prezzo: 139, link: 'https://buy.stripe.com/test_4gM5kD8El76f6GKcH0fUQ0c' },
+  { call: 2, prezzo: 79, link: 'https://buy.stripe.com/bJeaEX7Bh0m84lk11F28802' },
+  { call: 3, prezzo: 109, link: 'https://buy.stripe.com/3cIdR9g7N5Gs5pobGj28801' },
+  { call: 4, prezzo: 139, link: 'https://buy.stripe.com/7sY28r5t9ecYcRQ11F28800' },
 ]
 
 // Cosa fa l'app. Il numero è il primo piano che comprende la funzione: 0 Free, 1 Base, 2 Intermedio, 3 Avanzato
