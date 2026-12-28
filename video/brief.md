@@ -4,7 +4,7 @@
 - **Nome:** SwimLine4 (nel video: "SwimLine", il 4 è la corsia).
 - **In una frase:** l'app della squadra di nuoto: il coach prepara l'allenamento, l'atleta lo trova sul telefono, segna i tempi e vede quanto migliora.
 - **Problema che risolve:** i tempi degli allenamenti finiscono su fogli, chat e memoria; nessuno vede davvero i progressi. SwimLine tiene tutto in un posto, per atleta, coach e genitori.
-- **Dove gira:** web app per telefono (PWA), https://swim-line4.vercel.app.
+- **Dove gira:** web app per telefono (PWA), https://swimline4.swimline.workers.dev.
 
 ## Utente del video
 L'**atleta** (ragazzi 8–20 anni della C.S.D.C), non coach o admin.

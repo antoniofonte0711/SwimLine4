@@ -79,7 +79,7 @@ export const SCENE: Scena[] = [
       { da: 5.6, testo: 'Scrivi il tempo e premi “Salva gara”' },
     ],
   },
-  { id: 'outro', tipo: 'outro', durata: 6, parole: ['Registrati', 'Allenati', 'Migliora'], invito: 'Chiedi il link al tuo coach', link: 'swim-line4.vercel.app' },
+  { id: 'outro', tipo: 'outro', durata: 6, parole: ['Registrati', 'Allenati', 'Migliora'], invito: 'Chiedi il link al tuo coach', link: 'swimline4.swimline.workers.dev' },
 ]
 
 export const CATTURE = catture as Record<string, { foto: number; fps: number }>

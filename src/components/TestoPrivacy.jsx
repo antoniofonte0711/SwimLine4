@@ -52,7 +52,7 @@ export default function TestoPrivacy() {
         <p>Per far funzionare l'app alcuni dati passano da questi servizi, ognuno solo per la sua parte:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li><b>Supabase</b>: conserva i dati e gestisce gli accessi.</li>
-          <li><b>Cloudflare</b> (e Vercel, al vecchio indirizzo): consegna le pagine dell'app.</li>
+          <li><b>Cloudflare</b>: consegna le pagine dell'app.</li>
           <li><b>Brevo</b>: spedisce le email dell'app, per esempio per cambiare la password.</li>
           <li><b>Apple, Google, Mozilla o Microsoft</b>, secondo il telefono: recapitano le notifiche, se le attivi.</li>
           <li><b>Google Fonts</b>: fornisce i caratteri di scrittura; riceve l'indirizzo internet del tuo apparecchio.</li>
@@ -63,7 +63,7 @@ export default function TestoPrivacy() {
       </Paragrafo>
 
       <Paragrafo titolo="Dove sono e per quanto">
-        <p>I dati stanno su server nell'Unione Europea (Supabase, Irlanda); l'app è servita da Cloudflare (e da Vercel al vecchio indirizzo, finché resta attivo). Restano finché l'account è attivo.</p>
+        <p>I dati stanno su server nell'Unione Europea (Supabase, Irlanda); l'app è servita da Cloudflare. Restano finché l'account è attivo.</p>
         <p>Ogni notte si fa una copia di sicurezza dei dati, nello stesso posto; si tengono le ultime 14, quindi un dato cancellato può restare nelle copie ancora per 14 giorni.</p>
         <p>Le risposte a «Com'è andata?» si tengono 12 mesi. Il consenso si ritira quando vuoi (Profilo › Privacy, oppure Profilo › I miei figli per il genitore): le risposte si cancellano subito. Si cancellano anche se cambi squadra.</p>
         <p>Quando accetti questa informativa l'app conserva la versione e la data, e per chi ha meno di 14 anni che ha accettato un genitore. Se il testo cambia te lo chiede di nuovo.</p>

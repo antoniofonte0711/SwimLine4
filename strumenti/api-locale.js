@@ -1,4 +1,4 @@
-// Sul PC (npm run dev o finto-db) Vite non esegue le funzioni di /api come fa Vercel:
+// Sul PC (npm run dev o finto-db) Vite non esegue le funzioni di /api come fa Cloudflare:
 // questo plugin fa rispondere /api/fin con lo stesso codice. Solo in sviluppo, senza controllo del login.
 export default function apiLocale() {
   return {

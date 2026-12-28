@@ -41,7 +41,7 @@ Utenti di prova dell'anteprima (dati inventati, `@swimline4.test`): coach `…00
 - **Librerie**: `npm audit --omit=dev` = 0 problemi (react-router portato alla 7). I 14 avvisi rimasti sono solo negli strumenti
   di sviluppo (Vite 5, Tailwind 3, Vitest 2): non finiscono nell'app; aggiornarli è un lavoro a parte.
 - **Supabase gratuito**: database 13 MB su 500, 14 connessioni su 60, 12 utenti. Contro la pausa dopo 7 giorni senza uso:
-  `api/sveglia.js` chiamata ogni mattina da Cloudflare (crons in `wrangler.jsonc`; su Cloudflare non ha un indirizzo pubblico) e, finché resta acceso, da Vercel.
+  `api/sveglia.js` chiamata ogni mattina da Cloudflare (crons in `wrangler.jsonc`; su Cloudflare non ha un indirizzo pubblico).
 - **Velocità database**: migrazione 24 (regole con `(select auth.uid())`, indici sui collegamenti); isolamento ricontrollato (02) identico.
 - **Carico**: 320 tempi salvati di fila in 0,33 s (1 ms l'uno) con regole e punti attivi.
 - **Primo avvio**: ~180 KB compressi (~2 s su 4G lento), poi dalla cache; grafici (104 KB) solo quando servono.
@@ -52,7 +52,7 @@ Utenti di prova dell'anteprima (dati inventati, `@swimline4.test`): coach `…00
 - **Date**: certificato e "In programma" usavano l'ora UTC (sbagliati tra mezzanotte e le 2): corretti; test su ora legale e 29 febbraio.
 - **Numeri**: difficoltà dell'allenamento vero del 9/10 rifatta a mano = 4,8 Moderato, uguale all'app (test fisso).
 - **Leggibilità**: messaggi d'errore, tinta "acqua" e testi grigi chiari portati sopra il contrasto 4,5:1.
-- **Sito**: intestazioni di sicurezza su Vercel (niente incorporamento in altri siti, niente fotocamera/microfono/posizione).
+- **Sito**: intestazioni di sicurezza in `public/_headers` (niente incorporamento in altri siti, niente fotocamera/microfono/posizione).
 
 ### Aggiunte dell'11/10/2026 (tutte gratis)
 

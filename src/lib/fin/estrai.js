@@ -1,7 +1,7 @@
 // Dai byte di un PDF ai pezzi di testo con posizione ({ str, x, y, pagina }) per leggi.js.
 // Usato dal server (api/fin.js) e dalle prove: pdfjs in versione "legacy", che gira anche in Node.
-// Il "worker" si carica qui con un import vero (pdfjs lo cerca in globalThis.pdfjsWorker): così Vercel
-// lo mette nel pacchetto della funzione e pdfjs non deve cercare il file da solo.
+// Il "worker" si carica qui con un import vero (pdfjs lo cerca in globalThis.pdfjsWorker): così
+// finisce nel pacchetto del server e pdfjs non deve cercare il file da solo.
 export async function pezziDaPdf(byte) {
   if (!globalThis.pdfjsWorker) globalThis.pdfjsWorker = await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
