@@ -1,6 +1,6 @@
-// Acquisti e ingresso gratis (migrazione 88): chi attiva cosa. Solo persone finte, solo la copia locale.
+// Acquisti e ingresso gratis (migrazioni 88 e 102): chi attiva cosa. Solo persone finte, solo la copia locale.
 // Uso: node strumenti/verifiche/copia-locale/acquisti.mjs
-import { campo, P, S1 } from './campo.mjs'
+import { campo, P, S1, S2 } from './campo.mjs'
 
 let ok = 0, ko = 0
 const prova = (nome, vero, det = '') => { vero ? ok++ : ko++; console.log((vero ? '  ok   ' : '  BUCO ') + nome + (det !== '' ? ' -> ' + String(det).slice(0, 150) : '')) }
@@ -93,6 +93,102 @@ prova('nome già preso, anche per chi non ha account', (await come('anon', `sele
 await paga(8, { piano: 'intermedio', importo: 4900 })
 await si('dal gratis passa a Intermedio', n5, ATTIVA, [cs(8), null, 'Pinguini SSD'])
 prova('con la stessa squadra', (await come(n5, 'select mia_societa() s')).r?.[0].s?.squadre?.[0].nome === 'Pinguini')
+
+console.log('== PIANI (102)')
+const [n6, n7, n8, n9] = await Promise.all([16, 17, 18, 19].map(nuovo))
+const puo = async (squadra, k) => (await root('select regola_squadra($1,$2) v', [squadra, k]))[0].v
+const spenti = async (squadra) => (await root('select f.chiave from funzioni_dei_piani() f where not regola_squadra($1,f.chiave) order by 1', [squadra])).map((r) => r.chiave).join()
+const tutte = 11, quanteSpente = async (sq) => (await spenti(sq)).split(',').filter(Boolean).length
+await si('un coach parte gratis', n6, `select inizia_gratis('Trote')`)
+const T = (await profilo(n6)).squadra_id
+prova('nel Free le funzioni a pagamento sono spente', await quanteSpente(T) === tutte, await spenti(T))
+await fa(n6, 'select coach_imposta_interruttore($1,$2,true)', [T, 'a_progressi'])
+prova('e il coach non se le riaccende da solo', await puo(T, 'a_progressi') === false)
+await paga(20, { cliente: 'cus_t', abbonamento: 'sub_t', condizioni: '2026-12-28' })
+await si('compra Base', n6, ATTIVA, [cs(20), null, null])
+prova('Base accende i progressi per tutti', await puo(T, 'c_progressi') && await puo(T, 'a_progressi') && await puo(T, 'g_progressi') && await puo(T, 'a_fuori_piano'))
+prova('ma non previsioni e record', !(await puo(T, 'c_previsioni')) && !(await puo(T, 'c_record')))
+prova('le condizioni accettate restano scritte', (await root('select condizioni from acquisti where sessione=$1', [cs(20)]))[0].condizioni === '2026-12-28')
+await fa(n6, 'select coach_imposta_interruttore($1,$2,false)', [T, 'a_progressi'])
+prova('il coach può ancora spegnere', await puo(T, 'a_progressi') === false)
+await fa(n6, 'select coach_imposta_interruttore($1,$2,true)', [T, 'a_progressi'])
+await paga(21, { piano: 'intermedio', importo: 4900, cliente: 'cus_t2', abbonamento: 'sub_t2' })
+await si('passa a Intermedio', n6, ATTIVA, [cs(21), null, 'Trote SSD'])
+prova('Intermedio aggiunge previsioni e record, non i lavori su misura', await spenti(T) === 'c_lavori', await spenti(T))
+await fa(n6, `select capo_crea_squadra('Trote due')`)
+const T2 = (await root(`select id from squadre where nome='Trote due'`))[0].id
+prova('anche la seconda squadra della società', await spenti(T2) === 'c_lavori', await spenti(T2))
+
+console.log('== RIMBORSO (102)')
+await no('nessuno si rimborsa da solo', n6, `select * from rimborsa_acquisto('cus_t2', false)`)
+await no('né segna una riga come non rimborsata', n6, `update acquisti set attivo=true`)
+await no('un altro non chiede il mio rimborso', n7, 'select chiedi_rimborso($1)', [cs(21)])
+await si('chi ha comprato lo chiede', n6, 'select chiedi_rimborso($1)', [cs(21)])
+await fa(n6, 'select chiedi_rimborso($1)', [cs(21)])
+prova('l\'admin riceve un avviso solo', (await root(`select count(*)::int n from notifiche where titolo='Rimborso da fare'`))[0].n === 1)
+prova('e il coach la ricevuta', (await root(`select count(*)::int n from notifiche where destinatario_id=$1 and titolo like 'Richiesta di rimborso%'`, [n6]))[0].n === 1)
+prova('chiederlo non spegne ancora niente', await puo(T, 'c_record'))
+prova('un rimborso di prova non tocca un acquisto vero', (await root(`select * from rimborsa_acquisto('cus_t2', true)`)).length === 0 && await puo(T, 'c_record'))
+prova('un cliente sconosciuto non fa niente', (await root(`select * from rimborsa_acquisto('cus_fonte', false)`)).length === 0)
+prova('rimborsato: torna l\'abbonamento da chiudere', (await root(`select * from rimborsa_acquisto('cus_t2', false) x`))[0]?.x === 'sub_t2')
+prova('lo stesso avviso due volte lo ripete, senza altri danni', (await root(`select * from rimborsa_acquisto('cus_t2', false) x`))[0]?.x === 'sub_t2')
+prova('Intermedio spento: resta il Base ancora pagato', !(await puo(T, 'c_record')) && await puo(T, 'c_progressi'), await spenti(T))
+await no('e niente squadre nuove', n6, `select capo_crea_squadra('Trote tre')`).catch(() => {})
+await root(`select fine_abbonamento('sub_t')`)
+prova('finito anche il Base: si torna al Free', await quanteSpente(T) === tutte && await quanteSpente(T2) === tutte)
+await paga(22, { cliente: 'cus_v', abbonamento: 'sub_v' })
+await root(`select * from rimborsa_acquisto('cus_v', false)`)
+await no('un acquisto rimborsato prima di usarlo non attiva nulla', n7, ATTIVA, [cs(22), 'Carpe', null])
+prova('e la pagina lo dice', (await come('anon', 'select stato_acquisto($1) s', [cs(22)])).r[0].s.rimborsato === true)
+await paga(23)
+await si('acquisto vecchio', n7, ATTIVA, [cs(23), 'Carpe', null])
+await root(`update acquisti set creato_il = now() - interval '15 days' where sessione=$1`, [cs(23)])
+await no('dopo 14 giorni niente recesso', n7, 'select chiedi_rimborso($1)', [cs(23)])
+
+console.log('== SQUADRE DI PRIMA (102)')
+prova('una squadra dell\'admin senza piano non cambia', (await root('select count(*)::int n from piani_squadra where squadra_id=$1', [S2]))[0].n === 0)
+const prima = await spenti(S1)
+prova('S1 ha comprato Base e non ha perso niente', prima === '', prima)
+await root('update acquisti set attivo=false where squadra_id=$1', [S1])
+prova('finito il piano torna com\'era, non al Free', await spenti(S1) === '')
+await root(`insert into societa(id, nome, capo_id) values('c0000000-0000-4000-8000-000000000001','Vecchia',$1)`, [n8])
+await fa('admin', `insert into squadre(id, nome, societa_id) values('c0000000-0000-4000-8000-000000000002','Vecchia uno','c0000000-0000-4000-8000-000000000001')`)
+await root(`insert into squadre(id, nome, societa_id) values('c0000000-0000-4000-8000-000000000002','Vecchia uno','c0000000-0000-4000-8000-000000000001') on conflict do nothing`)
+await root(`update impostazioni_squadra set permessi=permessi || '{"c_lavori":false,"c_record":true}' where squadra_id='c0000000-0000-4000-8000-000000000002'`)
+const V = 'c0000000-0000-4000-8000-000000000002'
+await si('l\'admin sceglie Avanzato', 'admin', `select admin_societa_piano('c0000000-0000-4000-8000-000000000001','avanzato')`)
+prova('accende tutto', await spenti(V) === '')
+prova('tranne l\'analisi video, che resta all\'admin', (await root(`select permessi ? 'c_analisi_video' v from impostazioni_squadra where squadra_id=$1`, [V]))[0].v === false)
+await si('poi torna automatico', 'admin', `select admin_societa_piano('c0000000-0000-4000-8000-000000000001',null)`)
+prova('e la squadra riprende le scelte di prima', !(await puo(V, 'c_lavori')) && await puo(V, 'c_record'), await spenti(V))
+await root(`select rinnova_omaggi('2028-01-01')`)
+
+console.log('== POSTI (102)')
+await si('squadra gratis nuova', n9, `select inizia_gratis('Lucci')`)
+const L = (await profilo(n9)).squadra_id
+const atleta = async (i) => {
+  const id = `d0000000-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`
+  await root('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)', [id, `at${i}@prova.test`, JSON.stringify({ role: 'atleta', nome: 'At', cognome: String(i), data_nascita: '2008-01-01' })])
+  return root('update profiles set squadra_id=$1 where id=$2', [L, id]).then(() => true, (e) => e.message)
+}
+let entrati = 0, ultimo
+for (let i = 1; i <= 16; i++) { ultimo = await atleta(i); if (ultimo === true) entrati++ }
+prova('nel Free entrano 15 atleti e non il sedicesimo', entrati === 15 && ultimo !== true, ultimo)
+await paga(24, { cliente: 'cus_l' })
+await si('con Base', n9, ATTIVA, [cs(24), null, null])
+prova('il sedicesimo entra', await root('update profiles set squadra_id=$1 where id=$2', [L, 'd0000000-0000-4000-8000-000000000016']).then(() => true, (e) => e.message) === true)
+await root(`select * from rimborsa_acquisto('cus_l', false)`)
+prova('rimborsato: nessuno viene tolto', (await root(`select count(*)::int n from profiles where squadra_id=$1 and role='atleta'`, [L]))[0].n === 16)
+prova('si può ancora cambiare il resto del profilo', await root(`update profiles set nome='Altro' where id='d0000000-0000-4000-8000-000000000016'`).then(() => true, (e) => e.message) === true)
+
+console.log('== FRENO E VERIFICA (102)')
+await no('nessuno usa il freno da fuori', n1, `select posso_comprare('x')`)
+let passate = 0
+for (let i = 0; i < 12; i++) if ((await root(`select posso_comprare('1.2.3.4') v`))[0].v) passate++
+prova('dieci pagamenti aperti l\'ora, non di più', passate === 10, passate)
+await paga(25, { tipo: 'verifica', piano: null, importo: 50, cliente: 'cus_50' })
+prova('i 0,50 € si scrivono giusti', (await root(`select count(*)::int n from notifiche where testo like 'Pagamento di verifica · 0,50 €%'`).catch((e) => [{ n: e.message }]))[0].n === 1)
+await no('e non attivano niente', n1, ATTIVA, [cs(25), 'X', null])
 
 console.log(`\n${ok} ok, ${ko} da guardare`)
 await db.close()

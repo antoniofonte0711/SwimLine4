@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CONSULENZA, PIANI as PIANI_APP, PIU_CALL } from '../../../src/lib/presentazione'
-import { acquisto, firma, firmaValida, ORE, PIANI } from './stripe.js'
+import { acquisto, firma, firmaValida, ORE, PIANI, rimborso } from './stripe.js'
 
 const evento = (s = {}, resto = {}) => ({
   id: 'evt_1', type: 'checkout.session.completed', livemode: true, ...resto,
@@ -45,5 +45,15 @@ describe('acquisto', () => {
     for (const [centesimi, id] of Object.entries(PIANI)) expect(PIANI_APP.find((p) => p.id === id).prezzo).toBe(`${centesimi / 100} €`)
     for (const { ore, call, prezzo } of [...CONSULENZA, ...PIU_CALL]) expect(ORE[prezzo * 100]).toBe(ore || call)
     expect(Object.keys(ORE)).toHaveLength(new Set([...CONSULENZA, ...PIU_CALL].map((c) => c.prezzo)).size)
+  })
+})
+
+describe('rimborso', () => {
+  const r = (o, type = 'charge.refunded') => rimborso({ type, data: { object: { customer: 'cus_1', refunded: true, ...o } } })
+  it('solo di tutto l\'importo e di un cliente conosciuto', () => {
+    expect(r({})).toBe('cus_1')
+    expect(r({ refunded: false, amount_refunded: 100 })).toBeNull()
+    expect(r({ customer: null })).toBeNull()
+    expect(r({}, 'charge.succeeded')).toBeNull()
   })
 })

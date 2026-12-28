@@ -19,6 +19,7 @@ import InputPassword from '../components/InputPassword'
 import BarraPassword from '../components/BarraPassword'
 import FigliGenitore from '../components/FigliGenitore'
 import GenitoriAtleta from '../components/GenitoriAtleta'
+import IlTuoPiano from '../components/IlTuoPiano'
 import { CAMPO, Interruttore, Riga, Scelta, Sezione } from '../components/Impostazione'
 import { version } from '../../package.json'
 import { useRegole } from '../lib/regole'
@@ -471,6 +472,7 @@ export default function Profilo() {
       {adminReale && ruolo === 'coach' && <SquadreAdmin comeCoach />}
 
       {profile?.role !== 'genitore' && <ApriGestionale />}
+      {profile?.role === 'coach' && ruolo === 'coach' && <IlTuoPiano />}
       {profile?.role === 'coach' && ruolo === 'coach' && <MiaSocieta />}
       {['atleta', 'genitore', 'coach'].includes(profile?.role) && <BoxSquadra />}
       {(profile?.role === 'coach' || (adminReale && ruolo === 'coach')) && <AllenatoriSquadra />}

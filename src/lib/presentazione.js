@@ -7,7 +7,7 @@ import { festivo } from '../../supabase/functions/call/orari'
 export const BOZZA = false
 
 // Prezzi (Base 25, Intermedio 49, Avanzato su richiesta) e contenuto dei piani decisi da Antonio il 23/12/2026.
-// I limiti sono solo mostrati: l'app non li applica ancora.
+// Funzioni accese e numero di atleti li applica la migrazione 102. Storico, foto e periodo dei grafici sono ancora solo mostrati.
 export const PIANI = [
   { id: 'free', nome: 'Free', perChi: 'Per provare la tua squadra', prezzo: '0 €', squadre: '1', atleti: '15', storico: '30 giorni', foto: '1 a settimana', grafici: '—' },
   { id: 'base', nome: 'Base', perChi: 'Per una squadra', prezzo: '25 €', periodo: 'all\'anno', squadre: '1', atleti: '25', storico: 'Stagione', foto: '3 a settimana', grafici: 'Ultimi 30 giorni' },
@@ -15,14 +15,14 @@ export const PIANI = [
   { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società: tutto illimitato', prezzo: null, squadre: 'Illimitate', atleti: 'Illimitati', storico: 'Illimitato', foto: 'Illimitate', grafici: 'Stagione e carriera', tutto: true },
 ]
 
-// Pagamento online senza passare da Antonio: i Payment Link di Stripe (https://buy.stripe.com/...), uno per prodotto.
-// Vuoto = il pulsante del piano porta alla call, come prima. I link di prova di Stripe cominciano con /test_.
-// Base e Intermedio: prezzo ricorrente ogni anno.
-// PROVA_PAGAMENTI: chiesto da Antonio il 25/12 per vedere i pulsanti online, poi si tolgono.
-// Con true i link sono quelli di prova (nessun soldo vero). Per toglierli: false e link vuoti.
-export const PROVA_PAGAMENTI = true
+// Piani che si comprano online: il pagamento lo crea il server (supabase/functions/compra, dove sta anche il prezzo).
+// Un piano che qui non c'è porta alla call. Base e Intermedio si rinnovano ogni anno.
+export const IN_VENDITA = ['base', 'intermedio']
+export const URL_COMPRA = 'https://zhzgajmjoxcqvtjxzqkz.supabase.co/functions/v1/compra'
 
-export const PAGAMENTI = { base: 'https://buy.stripe.com/test_00w5kD8ElcqzaX00YifUQ05', intermedio: 'https://buy.stripe.com/test_14AaEX1bTcqz9SW9uOfUQ06' }
+// true = Stripe di prova, nessun soldo vero (chiesto da Antonio il 25/12 per vedere i pulsanti online).
+// Vale per i piani e per i Payment Link della consulenza qui sotto, che di prova cominciano con /test_.
+export const PROVA_PAGAMENTI = true
 
 // Consulenza a ore, venduta a parte dai piani: 49 € la prima ora (deciso da Antonio il 25/12/2026), 30 € ognuna delle successive.
 // Un Payment Link per riga, con prezzo pagato una volta sola. Compaiono solo le righe che hanno il link.

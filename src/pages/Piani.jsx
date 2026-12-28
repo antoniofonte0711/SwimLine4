@@ -9,7 +9,7 @@ export default function Piani() {
   return (
     <SchermataPubblica titolo="I piani" sotto="Si parte gratis. L'Avanzato ha tutto, senza limiti." larghezza="max-w-6xl">
       {/* il Free non passa dalla call: ci si registra e si comincia */}
-      <PianiSwimline utente={user} scegli={(id) => navigate(id !== 'free' ? `/prenota?piano=${id}` : user ? '/dashboard' : '/registrati?coach=gratis')} />
+      <PianiSwimline scegli={(id) => navigate(id !== 'free' ? `/prenota?piano=${id}` : user ? '/dashboard' : '/registrati?coach=gratis')} />
     </SchermataPubblica>
   )
 }

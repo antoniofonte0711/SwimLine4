@@ -1,11 +1,12 @@
-// SwimLine4 — riceve gli avvisi di pagamento di Stripe e li salva in "acquisti" (migrazione 88).
+// SwimLine4 — riceve gli avvisi di pagamento di Stripe e li salva in "acquisti" (migrazioni 88 e 102).
 //
 // Eventi da scegliere in Stripe: checkout.session.completed, checkout.session.async_payment_succeeded,
-// customer.subscription.deleted
-// Segreti: STRIPE_FIRMA (account vero) e STRIPE_FIRMA_PROVA (sandbox), i "whsec_..." di Stripe. Nessuna chiave di Stripe.
+// customer.subscription.deleted, charge.refunded
+// Segreti: STRIPE_FIRMA (account vero) e STRIPE_FIRMA_PROVA (sandbox), i "whsec_..." di Stripe.
+// STRIPE_CHIAVE e STRIPE_CHIAVE_PROVA (le stesse di "compra"): servono solo a chiudere l'abbonamento di chi è stato rimborsato.
 // Pubblicare senza verifica JWT: la chiama Stripe, e si controlla la sua firma.
 import { createClient } from 'npm:@supabase/supabase-js@2.117.2'
-import { acquisto, firmaValida } from './stripe.js'
+import { acquisto, chiudiAbbonamento, firmaValida, rimborso } from './stripe.js'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
@@ -25,6 +26,19 @@ Deno.serve(async (req) => {
   let esito
   if (evento.type === 'customer.subscription.deleted') {
     esito = await db.rpc('fine_abbonamento', { p_abbonamento: evento.data.object.id })
+  } else if (evento.type === 'charge.refunded') {
+    const cliente = rimborso(evento)
+    if (!cliente) return new Response('ignorato')
+    esito = await db.rpc('rimborsa_acquisto', { p_cliente: cliente, p_prova: !evento.livemode })
+    if (!esito.error) {
+      try {
+        for (const a of esito.data || []) await chiudiAbbonamento(Deno.env.get(evento.livemode ? 'STRIPE_CHIAVE' : 'STRIPE_CHIAVE_PROVA'), a)
+      } catch (e) {
+        // il piano è già spento; si riprova finché anche l'abbonamento è chiuso
+        console.error(evento.id, (e as Error).message)
+        return new Response('errore', { status: 500 })
+      }
+    }
   } else {
     const dati = acquisto(evento)
     if (!dati) {

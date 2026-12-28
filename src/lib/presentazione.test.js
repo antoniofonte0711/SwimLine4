@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { adessoRoma, CONSULENZA, FUNZIONI, giorniPrenotabili, oraLibera, PAGAMENTI, PIANI, PIU_CALL, PROVA_PAGAMENTI } from './presentazione'
+import { PRODOTTI } from '../../supabase/functions/compra/checkout'
+import { adessoRoma, CONSULENZA, FUNZIONI, giorniPrenotabili, IN_VENDITA, oraLibera, PIANI, PIU_CALL, PROVA_PAGAMENTI } from './presentazione'
 
 describe('orari della call', () => {
   it('usa l\'ora italiana, d\'inverno e d\'estate', () => {
@@ -31,5 +32,10 @@ it('ogni funzione parte da un piano che esiste, e l\'Avanzato le ha tutte senza 
 
 it('i link di pagamento sono vuoti oppure di Stripe, e di prova solo se PROVA_PAGAMENTI lo dice', () => {
   const forma = PROVA_PAGAMENTI ? /^(https:\/\/buy\.stripe\.com\/test_\w+)?$/ : /^(https:\/\/buy\.stripe\.com\/(?!test_)\w+)?$/
-  for (const link of [...Object.values(PAGAMENTI), ...[...CONSULENZA, ...PIU_CALL].map((c) => c.link)]) expect(link).toMatch(forma)
+  for (const link of [...CONSULENZA, ...PIU_CALL].map((c) => c.link)) expect(link).toMatch(forma)
+})
+
+it('i piani in vendita hanno sul server lo stesso prezzo scritto nella pagina', () => {
+  expect(Object.keys(PRODOTTI)).toEqual(IN_VENDITA)
+  for (const id of IN_VENDITA) expect(PIANI.find((p) => p.id === id).prezzo).toBe(`${PRODOTTI[id].centesimi / 100} €`)
 })
