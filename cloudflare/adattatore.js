@@ -1,6 +1,6 @@
-// Le funzioni di api/ sono scritte come le vuole Vercel: handler(req, res).
+// Le funzioni di api/ sono scritte nella forma handler(req, res).
 // Qui si trasforma una richiesta di Cloudflare in quel formato, e la risposta indietro.
-const MAX_CORPO = 4 * 1024 * 1024 // come Vercel (4,5 MB circa)
+const MAX_CORPO = 4 * 1024 * 1024
 
 // Il corpo si legge a pezzi e ci si ferma appena è troppo grande (non si tiene tutto in memoria)
 async function leggiCorpo(richiesta) {

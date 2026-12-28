@@ -57,8 +57,6 @@ self.addEventListener('notificationclick', (event) => {
     const u = new URL(event.notification.data?.url || url, self.location.origin)
     if (u.origin === self.location.origin) url = u.pathname + u.search + u.hash
   } catch { /* indirizzo non valido: si apre la Home */ }
-  // Chi ha ancora l'app installata dal vecchio indirizzo (Vercel): la notifica apre il sito nuovo (Cloudflare)
-  if (self.location.hostname === 'swim-line4.vercel.app' && url.startsWith('/')) url = 'https://swimline4.swimline.workers.dev' + url
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((finestre) => {
       const aperta = finestre.find((f) => new URL(f.url).origin === self.location.origin)

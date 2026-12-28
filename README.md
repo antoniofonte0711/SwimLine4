@@ -4,7 +4,7 @@ App (PWA) per nuotatori, coach e genitori: piani di allenamento della squadra, t
 presenze, gare, record, progressi e punti. Funziona anche offline: i tempi inseriti senza rete
 partono appena torna la connessione.
 
-Tecnologie: React 18 + Vite 5 + Tailwind, Supabase (database, login, storage), Vercel.
+Tecnologie: React 18 + Vite 5 + Tailwind, Supabase (database, login, storage), Cloudflare Workers.
 
 ## Ruoli
 - **admin**: vede tutto, può "vedere l'app come" un altro ruolo ed entrare in una squadra
@@ -19,7 +19,7 @@ Chi vede cosa è deciso in un unico file: `src/lib/permessi.js`.
 | Progetto Supabase | Chi lo usa | Dati |
 |---|---|---|
 | `antoniofonte0711's Project` (produzione) | sito vero (`main`) | veri: non si fanno prove qui |
-| `swimline4-anteprima` | anteprima Vercel (`anteprima`) e `npm run dev` | di prova |
+| `swimline4-anteprima` | `npm run dev` | di prova |
 
 Hanno la **stessa struttura**: i dati non passano mai da uno all'altro.
 Una modifica alla struttura si scrive in un nuovo file `supabase/NN_descrizione.sql` (numero successivo),
@@ -53,10 +53,7 @@ Poi:
 | `npm run lint` | controllo automatico del codice |
 
 ## Pubblicazione
-- Branch `anteprima` → anteprima su Vercel (in alto compare la scritta ANTEPRIMA), database di prova
-- Branch `main` → sito vero, database vero
+Il sito vero sta su Cloudflare Workers: https://swimline4.swimline.workers.dev
+Si pubblica a mano dal PC, dal branch `main`: i passi sono in `cloudflare/LEGGIMI.md`.
 
-Su Vercel > Settings > Environment Variables, `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` hanno
-valori diversi per **Production** (database vero) e **Preview** (database anteprima).
-
-Le sezioni ancora "in arrivo" (Video, Archivio gare) si vedono solo in locale e in anteprima.
+Le sezioni ancora "in arrivo" (Video, Archivio gare) si vedono solo in locale.

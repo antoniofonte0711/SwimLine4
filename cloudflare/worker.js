@@ -1,5 +1,5 @@
 // SwimLine4 su Cloudflare. I file dell'app (dist/) li serve Cloudflare da solo; qui passano soltanto
-// gli indirizzi /api/... (stesso codice di api/, usato anche da Vercel) e la sveglia di ogni mattina.
+// gli indirizzi /api/... (codice in api/) e la sveglia di ogni mattina.
 import { DurableObject } from 'cloudflare:workers'
 import calendario from '../api/calendario.js'
 import fin, { ammesso } from '../api/fin.js'
@@ -41,15 +41,12 @@ export default {
         ok = await ammesso({ query: Object.fromEntries(url.searchParams), headers: Object.fromEntries(richiesta.headers) })
       } catch { /* Supabase non risponde: non si entra */ }
       if (!ok) return Response.json({ errore: 'Accedi all\'app per leggere le gare FIN.' }, { status: 401 })
-      // Piano di riserva: se Cloudflare non riesce a leggere i PDF, con la variabile FIN_ESTERNO
-      // (indirizzo di un altro server) la richiesta viene girata lì.
-      if (env.FIN_ESTERNO) return fetch(new Request(new URL(url.pathname + url.search, env.FIN_ESTERNO), richiesta))
       return env.LETTORE_FIN.get(env.LETTORE_FIN.idFromName('fin')).fetch(richiesta)
     }
     return chiama(handler, richiesta)
   },
 
-  // Sveglia di Supabase (prima era il "cron" di Vercel)
+  // Sveglia di Supabase
   async scheduled() {
     const r = await chiama(sveglia, new Request('https://sveglia.interna/api/sveglia'))
     if (!r.ok) throw new Error(`Sveglia fallita: ${r.status} ${await r.text()}`)
