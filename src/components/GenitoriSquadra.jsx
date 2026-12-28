@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import DalPiano from './DalPiano'
+import { useRegole } from '../lib/regole'
 import { supabase } from '../lib/supabaseClient'
 
 // Il coach controlla quali genitori seguono i suoi atleti (anche chi non è più in squadra) e li può scollegare
 export default function GenitoriSquadra({ squadra, versione }) {
+  const { puo } = useRegole()
   const [righe, setRighe] = useState(null)
   const [errore, setErrore] = useState('')
 
@@ -22,6 +25,7 @@ export default function GenitoriSquadra({ squadra, versione }) {
     carica()
   }
 
+  if (!puo('p_genitori')) return <DalPiano piano="Base">L'accesso per i genitori: vedono gare e presenze dei figli.</DalPiano>
   if (!errore && !righe?.length) return null
   return (
     <div className="bg-white rounded-3xl p-5 shadow-card mb-3">

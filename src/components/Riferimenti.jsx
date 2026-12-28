@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabaseClient'
 import { riepilogoPresenze } from '../lib/presenze'
 import { dataLocale } from '../lib/lavori'
 import { SESSI, categoriaFin } from '../lib/categorie'
+import { useRegole } from '../lib/regole'
+import DalPiano from './DalPiano'
 import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
@@ -12,6 +14,8 @@ const dataIt = (s) => (s ? new Date(s + 'T12:00:00').toLocaleDateString('it-IT')
 
 // Scheda completa dell'atleta (solo coach/admin): anagrafica, tesserini con QR, certificato medico, assenze
 export default function Riferimenti({ atletaId }) {
+  const { puo } = useRegole()
+  const certificati = puo('p_certificati')
   const [profilo, setProfilo] = useState(null)
   const [r, setR] = useState({})
   const [assenze, setAssenze] = useState([])
@@ -50,12 +54,14 @@ export default function Riferimenti({ atletaId }) {
     const { error } = await supabase.from('atleta_riferimenti').upsert({
       atleta_id: atletaId,
       categoria: r.categoria || null,
-      id_fin: r.id_fin || null,
-      id_uisp: r.id_uisp || null,
-      certificato_scadenza: r.certificato_scadenza || null,
       note: r.note || null,
-      certificato_path: r.certificato_path || null,
-      tesserino_path: r.tesserino_path || null,
+      ...(certificati && {
+        id_fin: r.id_fin || null,
+        id_uisp: r.id_uisp || null,
+        certificato_scadenza: r.certificato_scadenza || null,
+        certificato_path: r.certificato_path || null,
+        tesserino_path: r.tesserino_path || null,
+      }),
       updated_at: new Date().toISOString(),
     }, { onConflict: 'atleta_id' })
     setInvio(false)
@@ -115,6 +121,7 @@ export default function Riferimenti({ atletaId }) {
         <p className="text-xs text-slate-500 mt-1">I compagni vedono solo la categoria, mai la data di nascita.</p>
       </div>
 
+      {!certificati ? <DalPiano piano="Intermedio">Certificati medici e tesserini con le scadenze.</DalPiano> : <>
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
         <p className="font-bold mb-2">Tesserini</p>
         <div className="grid grid-cols-2 gap-3">
@@ -141,6 +148,7 @@ export default function Riferimenti({ atletaId }) {
         {r.certificato_path && <button onClick={() => apri(r.certificato_path)} className="text-xs font-semibold text-blue-600 mt-2">Apri certificato</button>}
         <p className="text-xs text-slate-500 mt-3">I documenti sono privati: li vedono solo l'atleta e i coach della squadra.</p>
       </div>
+      </>}
 
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
         <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Altre informazioni</ConEmoji></label>

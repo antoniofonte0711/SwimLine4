@@ -137,7 +137,7 @@ export default function Benvenuto() {
       if (!attivo) return
       if (data) {
         // resta da attivare anche dopo la registrazione e l'email di conferma
-        if (data.tipo === 'piano' && !data.usato) ricordaAcquisto(sessione)
+        if (data.tipo === 'piano' && !data.usato && data.attivo) ricordaAcquisto(sessione)
         else dimenticaAcquisto()
         return setAcquisto(data)
       }
@@ -164,6 +164,9 @@ export default function Benvenuto() {
   } else if (acquisto.tipo === 'consulenza') {
     titolo = 'Consulenza pagata: ci siamo'
     corpo = <Call user={user} />
+  } else if (acquisto.rimborsato || !acquisto.attivo) {
+    titolo = acquisto.rimborsato ? 'Pagamento rimborsato' : 'Abbonamento finito'
+    corpo = <><p className="text-slate-600">Questo acquisto non attiva più il piano {nome}.</p><Link to="/piani" className={BLU}>Vedi i piani</Link></>
   } else if (acquisto.usato) {
     titolo = `Il piano ${nome} è attivo`
     corpo = <Link to={user ? '/dashboard' : '/login'} className={BLU}>{user ? 'Vai alla tua squadra' : 'Accedi'}</Link>
@@ -187,7 +190,7 @@ export default function Benvenuto() {
   return (
     <SchermataPubblica larghezza="max-w-md">
       <section className="rounded-card bg-white p-6 shadow-card">
-        {acquisto && (
+        {acquisto?.attivo && (
           <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white"><Icona nome="spunta" className="h-8 w-8" /></span>
         )}
         <h1 className="mb-3 font-display text-[28px] font-extrabold leading-tight">{titolo}</h1>

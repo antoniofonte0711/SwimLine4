@@ -603,8 +603,8 @@ function SerieGiri({ chiave, serie, righe, annulli, cambiaSerie, cambiaGiri, cam
 }
 
 // I modi per aggiungere lavori, in una card sola: quello di tutti i giorni in evidenza, gli altri tre sotto, più leggeri.
-function AggiungiLavori({ vuoto, onLavoro, onSerie, onTesto, onFoto }) {
-  const altri = [['giri', 'Serie a giri', onSerie], ['matita', 'Incolla o detta', onTesto], ['fotocamera', 'Foto del foglio', onFoto]]
+function AggiungiLavori({ incolla, vuoto, onLavoro, onSerie, onTesto, onFoto }) {
+  const altri = [['giri', 'Serie a giri', onSerie], incolla && ['matita', incolla, onTesto], ['fotocamera', 'Foto del foglio', onFoto]].filter(Boolean)
   return (
     <div className="bg-white rounded-3xl p-4 pb-2 shadow-card">
       {vuoto && (
@@ -618,7 +618,7 @@ function AggiungiLavori({ vuoto, onLavoro, onSerie, onTesto, onFoto }) {
         <Icona nome="piu" className="w-5 h-5" spessore={2.2} />
         Aggiungi lavoro
       </button>
-      <div className="grid grid-cols-3 gap-1 mt-2">
+      <div className={`grid ${incolla ? 'grid-cols-3' : 'grid-cols-2'} gap-1 mt-2`}>
         {altri.map(([icona, nome, onTocca]) => (
           <button key={nome} type="button" onClick={onTocca}
             className="cliccabile min-h-[60px] px-1 flex flex-col items-center justify-center gap-1 text-[13px] leading-tight font-semibold text-slate-600">
@@ -1112,13 +1112,13 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         <button onClick={esci} className="cliccabile shrink-0 min-h-[44px] px-4 rounded-full bg-white text-sm font-bold text-slate-600 shadow-card">Chiudi</button>
       </div>
 
-      <div className="bg-white rounded-3xl p-4 mb-3 shadow-card flex items-center justify-between gap-3 flex-wrap">
+      {puo('p_periodi') && <div className="bg-white rounded-3xl p-4 mb-3 shadow-card flex items-center justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <p className="font-display text-lg font-extrabold text-abisso leading-tight">Settimana</p>
           <p className="text-xs text-slate-500">Carico, scarico o preparazione gara: si salva da solo</p>
         </div>
         <PeriodoSettimana squadraId={squadra.id} giorno={giorno} />
-      </div>
+      </div>}
       <CategoriaGiorno scelte={categorie} onCambia={cambiaCategorie} />
       {/* la categoria si salva da sola: chi vuole solo cambiare quella torna indietro senza pubblicare */}
       <button type="button" onClick={tornaIndietro} className="cliccabile w-full min-h-[44px] mb-3 text-sm font-semibold text-slate-600 rounded-2xl">
@@ -1137,8 +1137,8 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         </AnimatePresence>
       </Reorder.Group>
 
-      <IncollaAllenamento onAggiungi={(nuove) => setRighe((rr) => [...rr, ...nuove.map((r) => nuovaRiga(r))])}>
-        {(apri) => <AggiungiLavori vuoto={righe.length === 0} onLavoro={aggiungiLavoro} onSerie={aggiungiSerie} onTesto={() => apri('testo')} onFoto={() => apri('foto')} />}
+      <IncollaAllenamento squadraId={squadra.id} onAggiungi={(nuove) => setRighe((rr) => [...rr, ...nuove.map((r) => nuovaRiga(r))])}>
+        {(apri) => <AggiungiLavori incolla={puo('p_incolla') && (puo('p_voce') ? 'Incolla o detta' : 'Incolla il testo')} vuoto={righe.length === 0} onLavoro={aggiungiLavoro} onSerie={aggiungiSerie} onTesto={() => apri('testo')} onFoto={() => apri('foto')} />}
       </IncollaAllenamento>
 
       <div className="bg-white rounded-3xl p-4 mb-3 shadow-card">

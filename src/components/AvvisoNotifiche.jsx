@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { attivaNotifiche, notificheAttive, notificheSupportate, serveHome } from '../lib/notifiche'
+import { useRegole } from '../lib/regole'
 import Icona from './Icona'
 
 // Oggi: invito ad attivare le notifiche. L'interruttore nel Profilo da solo non lo trovava nessuno.
@@ -14,6 +15,7 @@ const rimandato = () => {
 
 export default function AvvisoNotifiche() {
   const { user, staVedendoCome } = useAuth()
+  const { puo } = useRegole()
   const [tipo, setTipo] = useState(null) // 'attiva' | 'home' | null
   const [invio, setInvio] = useState(false)
   const [errore, setErrore] = useState('')
@@ -44,7 +46,7 @@ export default function AvvisoNotifiche() {
     setInvio(false)
   }
 
-  if (!tipo || staVedendoCome) return null
+  if (!tipo || staVedendoCome || !puo('p_notifiche')) return null
   return (
     <section aria-label="Notifiche sul telefono" className="lg:hidden bg-white rounded-3xl p-4 mt-3 mb-3 shadow-card">
       <p className="font-bold text-abisso flex items-center gap-2"><Icona nome="campanella" className="w-5 h-5 text-blue-600" />Attiva le notifiche</p>

@@ -80,14 +80,15 @@ export function csvMese(atleti, giorni, segni) {
 const plurale = (n, uno, molti) => `${n} ${n === 1 ? uno : molti}`
 
 // squadra: quella di gestione_dati; dati: la stessa squadra in gestione_segreteria (può mancare)
-export function cosaDaFare(squadra, dati, oggi = dataLocale()) {
+// certificati: false se il piano della squadra non li comprende
+export function cosaDaFare(squadra, dati, oggi = dataLocale(), conCertificati = true) {
   const cose = []
   const richieste = squadra.persone_si ? squadra.richieste.length + squadra.coach.filter((c) => c.stato === 'in_attesa').length : 0
   if (richieste) cose.push({ id: 'richieste', scheda: 'persone', titolo: plurale(richieste, 'persona da approvare', 'persone da approvare') })
   if (!dati) return cose
   const nomi = (stato) => dati.atleti.filter((a) => statoCertificato(a.certificato, oggi) === stato).map((a) => `${a.nome || ''} ${a.cognome || ''}`.trim())
   const certificati = (stato, uno, molti, urgente) => {
-    const chi = nomi(stato)
+    const chi = conCertificati ? nomi(stato) : []
     if (chi.length) cose.push({ id: stato, scheda: 'certificati', urgente, titolo: plurale(chi.length, uno, molti), sotto: chi.slice(0, 4).join(', ') + (chi.length > 4 ? ` e altri ${chi.length - 4}` : '') })
   }
   certificati('scaduto', 'certificato scaduto', 'certificati scaduti', true)

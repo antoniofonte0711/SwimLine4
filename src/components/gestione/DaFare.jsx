@@ -1,9 +1,11 @@
+import { useRegole } from '../../lib/regole'
 import { cosaDaFare } from '../../lib/segreteria'
 import { Scheda, Vuoto } from '../admin/ui'
 
 // La pagina iniziale del gestionale: cosa resta in sospeso, squadra per squadra
 export default function DaFare({ squadre, dati, onApri }) {
-  const elenco = squadre.map((s) => ({ s, cose: cosaDaFare(s, dati[s.id]) })).filter((x) => x.cose.length > 0)
+  const { puo } = useRegole()
+  const elenco = squadre.map((s) => ({ s, cose: cosaDaFare(s, dati[s.id], undefined, puo('p_certificati')) })).filter((x) => x.cose.length > 0)
   return (
     <>
       <div>

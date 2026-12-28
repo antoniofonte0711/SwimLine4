@@ -8,6 +8,8 @@ import PianoCard, { SenzaSquadra } from '../components/PianoCard'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { dataLocale, formattaGiorno } from '../lib/lavori'
+import { storicoDal, useRegole } from '../lib/regole'
+import { FinoAQui } from '../components/DalPiano'
 import { useMiaSquadra } from '../lib/pianoSquadra'
 
 // Coach: l'allenamento di oggi e tutti quelli già svolti, dal più recente
@@ -52,11 +54,13 @@ function StoricoAtleta() {
 
 export default function Storico() {
   const { ruolo } = useAuth()
+  const { puo } = useRegole()
   const shell = useShellTempi('Storico')
   return (
     <AppShell {...shell}>
       <SchedeTempi />
       {ruolo === 'coach' ? <StoricoCoach /> : <StoricoAtleta />}
+      <FinoAQui dal={storicoDal(puo)} className="mt-3" />
     </AppShell>
   )
 }

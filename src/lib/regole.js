@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { useAuth } from '../context/AuthContext'
+import { dataLocale } from './lavori'
+import { stagione } from './previsioni'
 
 // Interruttori del Pannello di controllo (admin). Valori salvati nel database:
 // impostazioni_app (per tutta l'app) e impostazioni_squadra (per ogni squadra).
@@ -68,6 +70,16 @@ export const PERMESSI_SQUADRA = [
   ['Permessi speciali', 'Blocchi per tutta la squadra.', [
     ['s_iscrizioni', 'Blocca nuove iscrizioni', false], ['s_genitori', 'Blocca nuovi collegamenti genitori', false],
     ['s_sola', 'Sola lettura (stagione chiusa)', false]]],
+  // li spegne il piano della squadra (funzioni_dei_piani, migrazione 102). Accesi per le squadre nate prima dei piani
+  ['Compreso nel piano', 'Cambiano da soli quando la squadra cambia piano.', [
+    ['p_notifiche', 'Notifiche sul telefono', true], ['p_genitori', 'Accesso per i genitori', true],
+    ['p_periodi', 'Carico e scarico nel calendario', true], ['p_incolla', 'Allenamento incollando il testo', true],
+    ['p_voce', 'Allenamento dettato a voce', true], ['p_calendario', 'Calendario Apple o Google', true],
+    ['p_gare_auto', 'Gare inserite in automatico', true], ['p_risultati', 'Risultati automatici FIN e UISP', true],
+    ['p_riscaldamenti', 'Riscaldamenti di gara senza limite (spento: 3)', true],
+    ['p_certificati', 'Certificati medici e tesserini', true], ['p_video', 'Caricare i video', true],
+    ['p_foto', 'Foto del foglio, 3 a settimana (spento: 1)', true], ['p_foto_tutte', 'Foto del foglio senza limite', true],
+    ['p_storico', 'Storico della stagione (spento: 30 giorni)', true], ['p_storico_tutto', 'Storico e grafici di sempre', true]]],
 ]
 
 const base = Object.fromEntries([
@@ -88,7 +100,7 @@ export function creaPuo(valori = {}) {
   const v = (k) => {
     if (k.startsWith('n_')) return valori.notifiche?.[k.slice(2)] ?? base[k]
     if (/^[ag]_/.test(k)) return (valori.squadra?.[k] ?? (DA_ACCENDERE.includes(k) || base[k])) && sceltaCoach(valori.coach, k)
-    if (/^[cs]_/.test(k)) return valori.squadra?.[k] ?? base[k]
+    if (/^[csp]_/.test(k)) return valori.squadra?.[k] ?? base[k]
     return valori.funzioni?.[k] ?? base[k]
   }
   return (k) => {
@@ -101,6 +113,13 @@ export function creaPuo(valori = {}) {
     return v(k) !== false
   }
 }
+
+const giorniFa = (oggi, n) => { const d = new Date(oggi + 'T12:00:00'); d.setDate(d.getDate() - n); return dataLocale(d) }
+// Da che giorno si vedono presenze e allenamenti con il piano della squadra (null = da sempre).
+// Gli stessi conti di mio_storico_dal, migrazione 102: è il database a non mandare il resto
+export const storicoDal = (puo, oggi = dataLocale()) => (puo('p_storico_tutto') ? null : puo('p_storico') ? stagione(oggi).inizio : giorniFa(oggi, 30))
+// I grafici: gli ultimi 30 giorni nel Base, tutto dall'Intermedio
+export const graficiDal = (puo, oggi = dataLocale()) => (puo('p_storico_tutto') ? null : giorniFa(oggi, 30))
 
 // Cache condivisa: si legge una volta, si ricarica dopo un salvataggio dal Pannello
 let cache = { chiave: null, promessa: null }

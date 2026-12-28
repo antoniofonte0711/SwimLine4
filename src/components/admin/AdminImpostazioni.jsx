@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PagamentoVerifica from './PagamentoVerifica'
 import CodiceTelefono from './CodiceTelefono'
 import { supabase } from '../../lib/supabaseClient'
 import { leggiTutto, scaricaJson } from '../../lib/copiaDati'
@@ -147,6 +148,7 @@ export function Sicurezza() {
     <>
       <h1 className="font-display text-[34px] font-extrabold leading-tight">Sicurezza e backup</h1>
       <CodiceTelefono />
+      <PagamentoVerifica />
       <Scheda nota="Lo stato di oggi. Le voci in rosso sono da sistemare." azioni={<Salvato stato={stato} />}>
         {voci.map(([nome, dettaglio, ok]) => (
           <div key={nome} className="flex items-center gap-3 py-3 border-t border-slate-100 first:border-t-0">

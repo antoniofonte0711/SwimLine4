@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
+import { useRegole } from './regole'
 import { useAuth } from '../context/AuthContext'
 
 // Collegamenti genitore → figlio. Il genitore sceglie i figli dall'elenco della squadra, l'atleta approva.
@@ -10,6 +11,7 @@ const CHIAVE_FIGLIO = 'swimline4:figlioScelto'
 // Genitore: i suoi collegamenti, con il nome dell'atleta (preso dall'elenco della squadra)
 export function useFigli() {
   const { user } = useAuth()
+  const { puo } = useRegole()
   const [figli, setFigli] = useState([])
   const [pronto, setPronto] = useState(false)
 
@@ -25,7 +27,7 @@ export function useFigli() {
   }, [user])
 
   useEffect(() => { carica() }, [carica])
-  return { figli, approvati: figli.filter((f) => f.stato === 'approvato'), pronto, ricarica: carica }
+  return { figli, approvati: puo('p_genitori') ? figli.filter((f) => f.stato === 'approvato') : [], pronto, ricarica: carica }
 }
 
 // Quale figlio sta guardando il genitore (se ne ha più di uno), ricordato su questo telefono

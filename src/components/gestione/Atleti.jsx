@@ -5,6 +5,7 @@ import { scaricaCsv } from '../../lib/csv'
 import { dataLocale } from '../../lib/lavori'
 import { CERTIFICATI, categoriaDi, csvAtleti, dataIt, nomeIntero, perCognome, percentualePresenze, statoCertificato } from '../../lib/segreteria'
 import { BOTTONE, BOTTONE_PIENO, plurale, Scheda } from '../admin/ui'
+import { useRegole } from '../../lib/regole'
 import ChipCertificato from './ChipCertificato'
 
 const CAMPO = 'min-h-[40px] w-full border border-slate-300 bg-white rounded-xl px-2.5 text-sm font-semibold'
@@ -34,6 +35,8 @@ function ordina(atleti, chiave, verso) {
 
 // Tutti gli atleti della squadra in una tabella: si cerca, si filtra, si ordina, si corregge e si scarica
 export default function Atleti({ squadra, dati, onCambiato }) {
+  const { puo } = useRegole()
+  const conCertificati = puo('p_certificati') // certificati e tessere: dal piano Intermedio
   const [cerca, setCerca] = useState('')
   const [categoria, setCategoria] = useState('')
   const [certificato, setCertificato] = useState('')
@@ -42,7 +45,7 @@ export default function Atleti({ squadra, dati, onCambiato }) {
   const [invio, setInvio] = useState(false)
   const [errore, setErrore] = useState('')
 
-  const colonne = COLONNE.filter(([, , , soloCoach]) => !soloCoach || dati.schede)
+  const colonne = COLONNE.filter(([k, , , soloCoach]) => (!soloCoach || dati.schede) && (conCertificati || !['id_fin', 'id_uisp', 'certificato'].includes(k)))
   const categorie = [...new Set(dati.atleti.map((a) => categoriaDi(a)).filter(Boolean))].sort()
   const visti = ordina(dati.atleti.filter((a) => `${a.nome || ''} ${nomeIntero(a)}`.toLowerCase().includes(cerca.trim().toLowerCase())
     && (!categoria || categoriaDi(a) === categoria) && (!certificato || statoCertificato(a.certificato) === certificato)), ...ordine)
@@ -54,8 +57,9 @@ export default function Atleti({ squadra, dati, onCambiato }) {
     const prima = dati.atleti.find((a) => a.id === bozza.id)
     const pulito = (v) => v?.trim() || null
     let { error } = await supabase.from('atleta_riferimenti').upsert({
-      atleta_id: bozza.id, categoria: pulito(bozza.categoria), id_fin: pulito(bozza.id_fin), id_uisp: pulito(bozza.id_uisp),
-      certificato_scadenza: bozza.certificato || null, updated_at: new Date().toISOString(),
+      atleta_id: bozza.id, categoria: pulito(bozza.categoria),
+      ...(conCertificati && { id_fin: pulito(bozza.id_fin), id_uisp: pulito(bozza.id_uisp), certificato_scadenza: bozza.certificato || null }),
+      updated_at: new Date().toISOString(),
     }, { onConflict: 'atleta_id' })
     if (!error && (bozza.sesso || null) !== (prima.sesso || null)) {
       ;({ error } = await supabase.rpc('imposta_sesso', { p_persona: bozza.id, p_sesso: bozza.sesso || null }))
@@ -77,10 +81,10 @@ export default function Atleti({ squadra, dati, onCambiato }) {
             {categorie.map((c) => <option key={c}>{c}</option>)}
           </select>
         )}
-        <select value={certificato} onChange={(e) => setCertificato(e.target.value)} aria-label="Certificato" className={FILTRO}>
+        {conCertificati && <select value={certificato} onChange={(e) => setCertificato(e.target.value)} aria-label="Certificato" className={FILTRO}>
           <option value="">Tutti i certificati</option>
           {Object.entries(CERTIFICATI).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-        </select>
+        </select>}
       </div>
       {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-xl px-3 py-2 mb-3">{errore}</p>}
       {visti.length === 0 ? <p className="text-sm text-slate-500">{dati.atleti.length ? 'Nessun atleta con questi filtri.' : 'Ancora nessun atleta in questa squadra.'}</p> : (
@@ -113,9 +117,11 @@ export default function Atleti({ squadra, dati, onCambiato }) {
                       <label className="text-xs font-semibold text-slate-600">Categoria
                         <input {...campo('categoria')} maxLength={60} placeholder={categoriaDi({ ...bozza, categoria: null }) || 'Calcolata'} className={CAMPO} />
                       </label>
+                      {conCertificati && <>
                       <label className="text-xs font-semibold text-slate-600">Tessera FIN<input {...campo('id_fin')} maxLength={40} className={CAMPO} /></label>
                       <label className="text-xs font-semibold text-slate-600">Tessera UISP<input {...campo('id_uisp')} maxLength={40} className={CAMPO} /></label>
                       <label className="text-xs font-semibold text-slate-600">Scadenza certificato<input type="date" {...campo('certificato')} className={CAMPO} /></label>
+                      </>}
                     </div>
                   </td>
                   <td className="py-2">
@@ -132,11 +138,11 @@ export default function Atleti({ squadra, dati, onCambiato }) {
                     <>
                       <td className="pr-3 tabular-nums">{a.anno || '—'}</td>
                       <td className="pr-3">{categoriaDi(a) || '—'}</td>
-                      <td className="pr-3 tabular-nums">{a.id_fin || '—'}</td>
-                      <td className="pr-3 tabular-nums">{a.id_uisp || '—'}</td>
+                      {conCertificati && <td className="pr-3 tabular-nums">{a.id_fin || '—'}</td>}
+                      {conCertificati && <td className="pr-3 tabular-nums">{a.id_uisp || '—'}</td>}
                     </>
                   )}
-                  <td className="pr-3 whitespace-nowrap"><ChipCertificato scadenza={a.certificato} /> <span className="text-sm text-slate-500 tabular-nums">{dataIt(a.certificato)}</span></td>
+                  {conCertificati && <td className="pr-3 whitespace-nowrap"><ChipCertificato scadenza={a.certificato} /> <span className="text-sm text-slate-500 tabular-nums">{dataIt(a.certificato)}</span></td>}
                   <td className="pr-3 whitespace-nowrap tabular-nums">{percentualePresenze(a) === null ? '—' : <><b>{percentualePresenze(a)}%</b> <span className="text-sm text-slate-500">{a.presenti} su {a.presenti + a.assenti}</span></>}</td>
                   {dati.modifica && (
                     <td className="text-right"><button type="button" aria-label={`Modifica ${nomeIntero(a)}`} onClick={() => { setErrore(''); setBozza(a) }} className="min-h-[40px] rounded-xl px-3 text-sm font-extrabold text-blue-600 hover:bg-schiuma">Modifica</button></td>

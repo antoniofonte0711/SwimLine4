@@ -37,16 +37,34 @@ export function acquisto(evento) {
   const s = evento.data.object
   // no_payment_required: sconto del 100%
   if (!['paid', 'no_payment_required'].includes(s.payment_status) || s.currency !== 'eur') return null
-  const piano = s.mode === 'subscription' ? PIANI[s.amount_subtotal] : undefined
-  const ore = s.mode === 'payment' ? ORE[s.amount_subtotal] : undefined
-  if (!piano && !ore) return null
+  // i pagamenti creati da "compra" dicono da soli cosa sono; i vecchi link si riconoscono dal prezzo
+  const m = s.metadata?.app === 'swimline' ? s.metadata : null
+  const piano = s.mode !== 'subscription' ? undefined : m ? Object.values(PIANI).find((x) => x === m.piano) : PIANI[s.amount_subtotal]
+  const verifica = m?.tipo === 'verifica' && s.mode === 'payment'
+  const ore = s.mode === 'payment' && !m ? ORE[s.amount_subtotal] : undefined
+  if (!piano && !ore && !verifica) return null
   // consulenza prenotata prima di pagare: al posto della persona Stripe riporta il numero della prenotazione
   const riferimento = s.client_reference_id || ''
   const prenotazione = ore && riferimento.startsWith('pren_') ? riferimento : null
   return {
     ...(prenotazione ? { prenotazione } : {}),
-    sessione: s.id, tipo: piano ? 'piano' : 'consulenza', piano: piano || null, ore: ore || null,
+    sessione: s.id, tipo: piano ? 'piano' : verifica ? 'verifica' : 'consulenza', piano: piano || null, ore: ore || null,
     importo: s.amount_total, email: s.customer_details?.email || null, abbonamento: s.subscription || null,
     persona: prenotazione ? null : riferimento || null, prova: evento.livemode !== true,
+    cliente: s.customer || null, condizioni: m?.condizioni || null,
   }
+}
+
+// Rimborso di tutto l'importo → il cliente di Stripe che lo ha ricevuto. Con un rimborso parziale il piano resta acceso
+export function rimborso(evento) {
+  const c = evento.data.object
+  return evento.type === 'charge.refunded' && c.refunded === true && typeof c.customer === 'string' ? c.customer : null
+}
+
+// Chiude subito l'abbonamento rimborsato: non si rinnova. Già chiuso = va bene così
+export async function chiudiAbbonamento(chiave, abbonamento) {
+  const r = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(abbonamento)}`, { method: 'DELETE', headers: { authorization: `Bearer ${(chiave || '').trim()}` } })
+  if (r.ok) return
+  const { error } = await r.json().catch(() => ({}))
+  if (error?.code !== 'resource_missing') throw new Error(`Stripe ${r.status} ${error?.message || ''}`)
 }

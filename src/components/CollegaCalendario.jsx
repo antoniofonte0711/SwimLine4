@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import Icona from './Icona'
+import { useRegole } from '../lib/regole'
+import DalPiano from './DalPiano'
 import { collegamenti } from '../lib/calendarioPersonale'
 
 // Coach: collega una volta sola il calendario del telefono (Apple o Google). L'indirizzo è segreto.
 export default function CollegaCalendario({ squadraId }) {
+  const { puo } = useRegole()
   const [chiave, setChiave] = useState('')
   const [invio, setInvio] = useState(false)
   const [errore, setErrore] = useState('')
@@ -34,7 +37,7 @@ export default function CollegaCalendario({ squadraId }) {
     <section aria-label="Calendario del telefono" className="bg-white rounded-3xl p-4 mb-3 shadow-card">
       <p className="font-display text-lg font-extrabold text-abisso">Il tuo calendario</p>
       <p className="text-sm text-slate-500 mb-3">Categorie, allenamenti e gare nel calendario del telefono. Si collega una volta sola.</p>
-      {!c ? (
+      {!puo('p_calendario') ? <DalPiano piano="Base" className="">Collegare il calendario Apple o Google.</DalPiano> : !c ? (
         <button type="button" onClick={() => leggi()} disabled={invio} className={grande + ' w-full gap-2 disabled:opacity-60'}>
           <Icona nome="calendario" className="w-5 h-5" /> {invio ? 'Preparo…' : 'Collega il calendario'}
         </button>

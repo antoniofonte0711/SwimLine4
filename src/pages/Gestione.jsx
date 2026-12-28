@@ -68,7 +68,7 @@ export default function Gestione() {
   const inCampo = allena(squadra) && squadra.id === (squadraGestita?.id || profile?.squadra_id)
   const visibili = [
     ...(inCampo ? CAMPO.filter(([, , regola]) => puo('c_' + regola)) : []),
-    ...SCHEDE.filter(([k]) => ['persone', 'messaggi', 'convocazioni', 'importa'].includes(k) || !miei || (k === 'presenze' ? miei.atleti.length > 0 || miei.presenze : miei.vede)),
+    ...SCHEDE.filter(([k]) => k !== 'certificati' || puo('p_certificati')).filter(([k]) => ['persone', 'messaggi', 'convocazioni', 'importa'].includes(k) || !miei || (k === 'presenze' ? miei.atleti.length > 0 || miei.presenze : miei.vede)),
   ]
   const scheda = visibili.some(([k]) => k === parametri.get('scheda')) ? parametri.get('scheda') : visibili[0][0]
   const mese = /^\d{4}-(0[1-9]|1[0-2])$/.test(parametri.get('mese') || '') ? parametri.get('mese') : dataLocale().slice(0, 7)
@@ -89,7 +89,7 @@ export default function Gestione() {
   const gruppi = [...new Map((squadre || []).map((s) => [s.societa_id || '', s.societa || 'Le mie squadre'])).entries()]
   const capo = squadre?.some((s) => s.capo)
   const atleti = squadra?.persone.filter((p) => p.ruolo !== 'genitore').length || 0
-  const daFare = (s) => cosaDaFare(s, dati?.[s.id]).length
+  const daFare = (s) => cosaDaFare(s, dati?.[s.id], undefined, puo('p_certificati')).length
   const VOCE = 'w-full flex items-center gap-2 min-h-[52px] px-4 text-left font-semibold'
   const pallino = (n) => n > 0 && <span className="min-w-[24px] h-6 px-1.5 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center" aria-label={`${n} da fare`}>{n}</span>
 

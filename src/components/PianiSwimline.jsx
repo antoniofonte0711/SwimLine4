@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom'
-import { gruppiConsulenza, linkPagamento } from '../lib/acquisti'
-import { CONSULENZA, FUNZIONI, PAGAMENTI, PIANI, PIU_CALL, PROVA_PAGAMENTI } from '../lib/presentazione'
+import { gruppiConsulenza } from '../lib/acquisti'
+import { CONSULENZA, FUNZIONI, IN_VENDITA, PIANI, PIU_CALL, PROVA_PAGAMENTI } from '../lib/presentazione'
 
 // I 4 piani in una riga sola e sotto tutte le funzioni: usati dalla schermata "Piani" e dalla pagina di presentazione.
-// scegli(id): il piano toccato, se non ha ancora un link di pagamento.
-// utente: chi è già nell'app compra con il suo account.
-// pagamenti, consulenza e piuCall si passano solo per l'anteprima: i valori veri stanno in src/lib/presentazione.js.
+// scegli(id): il piano toccato, se non si compra online.
+// consulenza e piuCall si passano solo per l'anteprima: i valori veri stanno in src/lib/presentazione.js.
 
 // telefono: il nome della funzione sta sopra le quattro colonne; da md in poi ha la sua colonna
 const RIGA = 'grid grid-cols-4 md:grid-cols-[minmax(0,1.7fr)_repeat(4,minmax(0,1fr))]'
@@ -50,7 +49,7 @@ function Consulenza({ gruppi }) {
   )
 }
 
-function Intestazione({ piano, scegli, link }) {
+function Intestazione({ piano, scegli }) {
   const { nome, perChi, prezzo, periodo, tutto } = piano
   return (
     <th scope="col" className={`flex flex-col items-center rounded-2xl px-1 py-3 text-center sm:px-2 ${tutto ? 'bg-abisso text-white' : ''}`}>
@@ -58,8 +57,8 @@ function Intestazione({ piano, scegli, link }) {
       <span className={`hidden min-h-[40px] text-sm font-normal leading-5 md:block ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{perChi}</span>
       <span className={`mt-2 font-display font-extrabold leading-8 ${prezzo ? 'text-2xl sm:text-3xl' : 'text-[13px] sm:text-lg'}`}>{prezzo || 'Su richiesta'}</span>
       <span className={`mb-3 min-h-[20px] text-xs font-normal sm:text-sm ${tutto ? 'text-blue-200' : 'text-slate-500'}`}>{periodo}</span>
-      {link
-        ? <a href={link} aria-label={`Abbonati a ${nome}`} className={`${PULSANTE} ${BLU} mt-auto w-full`}>Abbonati</a>
+      {IN_VENDITA.includes(piano.id)
+        ? <Link to={`/acquista?piano=${piano.id}`} aria-label={`Abbonati a ${nome}`} className={`${PULSANTE} ${BLU} mt-auto w-full`}>Abbonati</Link>
         : (
           <button type="button" onClick={() => scegli(piano.id)} aria-label={prezzo ? `Scegli ${nome}` : `Richiedi la call per ${nome}`}
             className={`${PULSANTE} mt-auto w-full ${tutto ? 'bg-white text-blue-600 hover:bg-blue-50' : BLU}`}>
@@ -72,7 +71,7 @@ function Intestazione({ piano, scegli, link }) {
 
 const LIMITI = [['Squadre', 'squadre'], ['Atleti', 'atleti'], ['Storico', 'storico'], ['Foto del foglio', 'foto'], ['Grafici dei progressi', 'grafici']]
 
-export default function PianiSwimline({ scegli, utente = null, className = '', pagamenti = PAGAMENTI, consulenza = CONSULENZA, piuCall = PIU_CALL }) {
+export default function PianiSwimline({ scegli, className = '', consulenza = CONSULENZA, piuCall = PIU_CALL }) {
   const gruppi = gruppiConsulenza(consulenza, piuCall)
   return (
     <table className={`block w-full rounded-card bg-white p-2 text-abisso shadow-card sm:p-5 ${className}`}>
@@ -81,7 +80,7 @@ export default function PianiSwimline({ scegli, utente = null, className = '', p
         {PROVA_PAGAMENTI && <tr className="block"><td className="block pb-2 text-center text-sm font-semibold text-slate-600">Pagamenti di prova: non si paga niente davvero.</td></tr>}
         <tr className={`${RIGA} items-stretch`}>
           <td className="hidden md:block" />
-          {PIANI.map((p) => <Intestazione key={p.id} piano={p} scegli={scegli} link={linkPagamento(pagamenti[p.id], utente)} />)}
+          {PIANI.map((p) => <Intestazione key={p.id} piano={p} scegli={scegli} />)}
         </tr>
       </thead>
       <tbody className="block">

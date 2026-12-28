@@ -48,3 +48,15 @@ export function prenotazioneFatta() {
 export function convenienza({ ore, prezzo }, unaOra) {
   return { alOra: prezzo / ore, risparmio: unaOra * ore - prezzo }
 }
+
+// Si va solo sulla pagina di Stripe
+export const paginaStripe = (url) => (/^https:\/\/checkout\.stripe\.com\//.test(url || '') ? url : '')
+
+// Quando si rinnova (o finisce, se il rinnovo è spento): lo stesso giorno di ogni anno
+export function prossimoRinnovo(creatoIl, adesso = new Date()) {
+  const d = new Date(creatoIl)
+  do d.setFullYear(d.getFullYear() + 1)
+  while (d <= adesso)
+  return d
+}
+export const ultimoGiornoRimborso = (creatoIl, giorni) => new Date(new Date(creatoIl).getTime() + giorni * 864e5)

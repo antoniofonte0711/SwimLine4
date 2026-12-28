@@ -11,6 +11,8 @@ import { dataLocale } from '../lib/lavori'
 import { STATI_BREVI } from '../lib/presenze'
 import { tipoGiorno, useGiorniSquadra } from '../lib/giorni'
 import { addGiorni, useMiaSquadra } from '../lib/pianoSquadra'
+import { storicoDal, useRegole } from '../lib/regole'
+import { FinoAQui } from '../components/DalPiano'
 import { ordinaPersone } from '../lib/persone'
 
 const COLORI = {
@@ -25,6 +27,8 @@ const VISTE = ['Giorno', 'Settimana']
 export default function Presenze() {
   const { user, ruolo } = useAuth()
   const { squadra, pronto } = useMiaSquadra()
+  const { puo } = useRegole()
+  const dal = storicoDal(puo)
   const giorniSquadra = useGiorniSquadra(squadra?.id)
   const [params] = useSearchParams()
   const [giorno, setGiorno] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get('giorno') || '') ? params.get('giorno') : dataLocale()))
@@ -81,6 +85,7 @@ export default function Presenze() {
     setStati((s) => ({ ...s, ...Object.fromEntries(mancanti.map((a) => [a.id, 'presente'])) }))
   }
 
+  const nascosto = !!dal && giorno < dal // fuori dallo storico del piano: il database non manda le presenze
   const tipo = tipoGiorno(giorniSquadra, giorno)
   const conta = (s) => atleti.filter((a) => stati[a.id] === s).length
   const daSegnare = atleti.filter((a) => !stati[a.id]).length
@@ -116,7 +121,7 @@ export default function Presenze() {
           )}
           {errore && <p role="alert" className="text-sm text-white bg-red-600 rounded-lg px-3 py-2 mb-3">{errore}</p>}
 
-          {atleti.length === 0 ? (
+          {nascosto ? <FinoAQui dal={dal} /> : atleti.length === 0 ? (
             <p className="text-sm text-slate-500 text-center py-8">
               Nessun atleta nella tua squadra: compaiono qui quando scelgono la tua squadra in registrazione.
             </p>
