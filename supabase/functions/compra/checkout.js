@@ -10,7 +10,7 @@ export const GIORNI_RIMBORSO = 14
 
 export const PRODOTTI = {
   base: { nome: 'SwimLine4 Base', centesimi: 2500 },
-  intermedio: { nome: 'SwimLine4 Intermedio', centesimi: 50 },
+  intermedio: { nome: 'SwimLine4 Intermedio', centesimi: 4900 },
 }
 // 0,50 € è il minimo di Stripe: serve solo all'admin per provare che i soldi veri arrivano
 export const VERIFICA = { nome: 'SwimLine4, pagamento di verifica', centesimi: 50 }

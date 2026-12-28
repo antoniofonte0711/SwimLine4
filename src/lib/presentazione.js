@@ -11,7 +11,7 @@ export const BOZZA = false
 export const PIANI = [
   { id: 'free', nome: 'Free', perChi: 'Per provare la tua squadra', prezzo: '0 €', squadre: '1', atleti: '15', storico: '30 giorni', foto: '1 a settimana', grafici: '—' },
   { id: 'base', nome: 'Base', perChi: 'Per una squadra', prezzo: '25 €', periodo: 'all\'anno', squadre: '1', atleti: '25', storico: 'Stagione', foto: '3 a settimana', grafici: 'Ultimi 30 giorni' },
-  { id: 'intermedio', nome: 'Intermedio', perChi: 'Per chi segue più squadre', prezzo: '0,50 €', periodo: 'all\'anno', squadre: '3', atleti: '25 a squadra', storico: 'Tutto', foto: 'Illimitate', grafici: 'Stagione e carriera' },
+  { id: 'intermedio', nome: 'Intermedio', perChi: 'Per chi segue più squadre', prezzo: '49 €', periodo: 'all\'anno', squadre: '3', atleti: '25 a squadra', storico: 'Tutto', foto: 'Illimitate', grafici: 'Stagione e carriera' },
   { id: 'avanzato', nome: 'Avanzato', perChi: 'Per la società: tutto illimitato', prezzo: null, squadre: 'Illimitate', atleti: 'Illimitati', storico: 'Illimitato', foto: 'Illimitate', grafici: 'Stagione e carriera', tutto: true },
 ]
 
