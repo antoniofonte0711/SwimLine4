@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { supabase } from '../lib/supabaseClient'
 import AppShell from '../components/AppShell'
+import { FinoAQui } from '../components/DalPiano'
+import { storicoDal, useRegole } from '../lib/regole'
 import { riepilogoPresenze, STATI } from '../lib/presenze'
 
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
@@ -10,6 +12,8 @@ const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ot
 // Coach: presenze complete di un atleta, con percentuale totale e per mese
 export default function PresenzeAtleta() {
   const { id } = useParams()
+  const { puo } = useRegole()
+  const dal = storicoDal(puo)
   const [nome, setNome] = useState('')
   const [righe, setRighe] = useState([])
 
@@ -32,6 +36,7 @@ export default function PresenzeAtleta() {
 
   return (
     <AppShell titolo="Presenze" attiva="funzioni" indietro="/squadra">
+      <FinoAQui dal={dal} />
       <div className="bg-blue-600 text-white rounded-3xl p-5 mb-3 shadow-lg shadow-blue-200">
         <p className="text-sm text-blue-100">{nome}</p>
         <p className="text-4xl font-extrabold mt-1">{tot.percentuale === null ? '—' : `${tot.percentuale}%`}</p>

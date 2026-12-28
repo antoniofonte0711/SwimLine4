@@ -20,6 +20,11 @@ Deno.serve(async (req) => {
   const { data: s } = await admin.from('segreti').select('valore').eq('chiave', 'chiave_interna').maybeSingle()
   if (!s?.valore || s.valore !== corpo.interno) return risposta({ errore: 'Non autorizzato' }, 403)
 
+  // le squadre con un piano che non comprende i risultati automatici (migrazione 102). Se la lettura non riesce si riprova fra 30 minuti
+  const { data: senza, error: e0 } = await admin.from('impostazioni_squadra').select('squadra_id').eq('permessi->>p_risultati', 'false')
+  if (e0) return risposta({ errore: e0.message }, 500)
+  const escluse = new Set((senza || []).map((x) => x.squadra_id))
+
   // a pagine e in ordine, solo chi è in una squadra, al massimo 40 gare a persona:
   // chi scrive centinaia di gare inventate non toglie il posto a quelle vere degli altri
   // deno-lint-ignore no-explicit-any
@@ -32,7 +37,9 @@ Deno.serve(async (req) => {
       .not('atleta.squadra_id', 'is', null).is('atleta.eliminato_il', null)
       .order('data_gara', { ascending: false }).order('id').range(da, da + 999)
     if (error) return risposta({ errore: error.message }, 500)
-    for (const g of gare || []) {
+    // deno-lint-ignore no-explicit-any
+    for (const g of (gare || []) as any[]) {
+      if (escluse.has(g.atleta.squadra_id)) continue
       quante[g.atleta_id] = (quante[g.atleta_id] || 0) + 1
       if (quante[g.atleta_id] <= 40) daCercare.push(g)
     }

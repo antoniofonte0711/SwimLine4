@@ -4,6 +4,9 @@ import { leggiAllenamento } from '../lib/leggiAllenamento'
 import { giriSerie } from '../lib/pianoSquadra'
 import { lavoriDaScegliere } from '../lib/tipiLavoro'
 import { correggiLettura, ripartenzaStrana } from '../lib/letturaFoto/correggi'
+import { useRegole } from '../lib/regole'
+import { supabase } from '../lib/supabaseClient'
+import DalPiano from './DalPiano'
 import EtichettaRip from './EtichettaRip'
 import { NotaCoach } from './PianoCard'
 
@@ -44,7 +47,7 @@ function ScegliFoto({ onFoto, rifai }) {
 
 // Il coach incolla, detta o fotografa l'allenamento e vede subito i lavori riconosciuti; niente si aggiunge finché non lo dice lui.
 // A riposo mostra i figli: una funzione che riceve apri('testo' | 'foto') e disegna i pulsanti.
-export default function IncollaAllenamento({ onAggiungi, children }) {
+export default function IncollaAllenamento({ squadraId, onAggiungi, children }) {
   const [modo, setModo] = useState(null) // null | 'testo' | 'foto'
   const [testo, setTesto] = useState('')
   const [foto, setFoto] = useState(null) // { url, fase, quanto, dubbi, errore }
@@ -53,6 +56,23 @@ export default function IncollaAllenamento({ onAggiungi, children }) {
   const [aggiunti, setAggiunti] = useState(0)
   const { righe: lette, avvisi, mancano, nonCapite } = useMemo(() => leggiAllenamento(testo), [testo])
   const daFoto = modo === 'foto'
+  const { puo } = useRegole()
+  // foto rimaste questa settimana con il piano della squadra (null = quante ne vuole). Senza rete non si ferma nessuno
+  const [restano, setRestano] = useState(null)
+  const contate = !puo('p_foto_tutte')
+  const finite = daFoto && contate && restano === 0
+  useEffect(() => {
+    if (daFoto && contate) supabase.rpc('foto_rimaste', { p_squadra: squadraId }).then(({ data }) => setRestano(data ?? null))
+  }, [daFoto, contate, squadraId])
+
+  async function conferma() {
+    onAggiungi(righe)
+    if (daFoto) {
+      setAggiunti(righe.length)
+      if (contate) await supabase.rpc('foto_rimaste', { p_squadra: squadraId, p_usa: true })
+    }
+    chiudi()
+  }
 
   useEffect(() => () => { if (foto?.url) URL.revokeObjectURL(foto.url) }, [foto?.url])
 
@@ -106,7 +126,7 @@ export default function IncollaAllenamento({ onAggiungi, children }) {
   }
 
   const leggendo = !!foto?.fase
-  const titolo = daFoto ? 'Foto del foglio' : 'Incolla o detta'
+  const titolo = daFoto ? 'Foto del foglio' : puo('p_voce') ? 'Incolla o detta' : 'Incolla il testo'
   const mostraTesto = !daFoto || (foto && !leggendo)
   return (
     <section aria-label={daFoto ? 'Allenamento dalla foto del foglio' : "Incolla o detta l'allenamento"} className="bg-white rounded-3xl p-4 mb-3 shadow-card">
@@ -114,8 +134,10 @@ export default function IncollaAllenamento({ onAggiungi, children }) {
         ? <h3 className="font-display text-lg font-extrabold text-abisso leading-tight mb-2">{titolo}</h3>
         : <label htmlFor="testo-allenamento" className="block font-display text-lg font-extrabold text-abisso leading-tight">{titolo}</label>}
 
-      {daFoto && !foto && <CosaScrivere />}
-      {daFoto && !foto && <p className="text-xs text-slate-500 mt-2">La foto resta sul telefono. La prima volta si scarica il lettore (circa 40 MB).</p>}
+      {finite && <DalPiano piano={puo('p_foto') ? 'Intermedio' : 'Base'} limite className="">{puo('p_foto') ? 'Le 3 foto di questa settimana sono finite.' : 'La foto di questa settimana è già stata usata.'}</DalPiano>}
+      {daFoto && !foto && !finite && <CosaScrivere />}
+      {daFoto && contate && restano > 0 && <p className="text-xs font-semibold text-slate-600 mt-2">{restano === 1 ? 'Ti resta 1 foto' : `Ti restano ${restano} foto`} questa settimana.</p>}
+      {daFoto && !foto && !finite && <p className="text-xs text-slate-500 mt-2">La foto resta sul telefono. La prima volta si scarica il lettore (circa 40 MB).</p>}
       {daFoto && foto && (
         <a href={foto.url} target="_blank" rel="noreferrer" aria-label="Apri la foto grande">
           <img src={foto.url} alt="Il foglio fotografato" className="w-full max-h-72 object-contain rounded-2xl bg-bordo" />
@@ -128,13 +150,13 @@ export default function IncollaAllenamento({ onAggiungi, children }) {
         </div>
       )}
       {foto?.errore && <p role="alert" className="mt-3 text-[13px] font-semibold text-amber-900 bg-amber-100 rounded-2xl px-3 py-2">{foto.errore}</p>}
-      {daFoto && !leggendo && <ScegliFoto onFoto={leggi} rifai={!!foto} />}
+      {daFoto && !leggendo && !finite && <ScegliFoto onFoto={leggi} rifai={!!foto} />}
 
       {mostraTesto && (
         <>
           {daFoto
             ? <label htmlFor="testo-allenamento" className="block text-xs text-slate-500 mt-3 mb-2">Controlla con la foto e correggi qui.</label>
-            : <p className="text-xs text-slate-500 mb-2">Una riga per lavoro. Per dettare tocca il microfono della tastiera.</p>}
+            : <p className="text-xs text-slate-500 mb-2">Una riga per lavoro.{puo('p_voce') && ' Per dettare tocca il microfono della tastiera.'}</p>}
           <textarea id="testo-allenamento" value={testo} onChange={(e) => setTesto(e.target.value)} placeholder={ESEMPIO}
             rows={daFoto ? Math.min(14, Math.max(6, testo.split('\n').length + 1)) : 6} maxLength={4000}
             autoFocus={!daFoto} autoCapitalize="off" autoCorrect="off" spellCheck={false}
@@ -198,7 +220,7 @@ export default function IncollaAllenamento({ onAggiungi, children }) {
 
       <div className="flex gap-2 mt-3">
         <button type="button" onClick={chiudi} className="cliccabile min-h-[48px] px-4 rounded-2xl font-bold text-slate-600 bg-bordo">Annulla</button>
-        <button type="button" disabled={!righe.length || leggendo} onClick={() => { onAggiungi(righe); if (daFoto) setAggiunti(righe.length); chiudi() }}
+        <button type="button" disabled={!righe.length || leggendo} onClick={conferma}
           className="cliccabile flex-1 min-h-[48px] rounded-2xl font-bold text-white bg-blue-600 disabled:opacity-40">
           {righe.length ? `${daFoto ? 'Conferma' : 'Aggiungi'} ${righe.length === 1 ? '1 lavoro' : `${righe.length} lavori`} · ${metri.toLocaleString('it-IT')} m` : 'Aggiungi'}
         </button>

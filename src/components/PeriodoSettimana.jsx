@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useRegole } from '../lib/regole'
 import { PERIODI, applicaPeriodo, periodoDi, salvaPeriodi, settimanaDi, usePeriodiSquadra } from '../lib/periodi'
 
 const SCELTE = [['S', 'Scarico'], ['C', 'Carico'], ['PG', 'Prep. gara']]
@@ -6,6 +7,7 @@ const SCELTE = [['S', 'Scarico'], ['C', 'Carico'], ['PG', 'Prep. gara']]
 // Mini impostazione del periodo di UNA settimana (lunedì-domenica del giorno dato): Scarico, Carico, Preparazione gara.
 // Un tocco segna la settimana, un secondo tocco sullo stesso la toglie. Si salva da solo.
 export default function PeriodoSettimana({ squadraId, giorno, compatto = false }) {
+  const { puo } = useRegole()
   const periodi = usePeriodiSquadra(squadraId)
   const [errore, setErrore] = useState('')
   const [invio, setInvio] = useState(false)
@@ -21,6 +23,7 @@ export default function PeriodoSettimana({ squadraId, giorno, compatto = false }
     if (e) setErrore(e)
   }
 
+  if (!puo('p_periodi')) return null
   return (
     <span className="inline-flex flex-col items-end">
       <span className="inline-flex gap-1" role="group" aria-label="Periodo della settimana">

@@ -17,6 +17,7 @@ import SquadreAdmin from '../components/SquadreAdmin'
 import RichiesteSquadra from '../components/RichiesteSquadra'
 import InputPassword from '../components/InputPassword'
 import BarraPassword from '../components/BarraPassword'
+import DalPiano from '../components/DalPiano'
 import FigliGenitore from '../components/FigliGenitore'
 import GenitoriAtleta from '../components/GenitoriAtleta'
 import IlTuoPiano from '../components/IlTuoPiano'
@@ -550,7 +551,7 @@ export default function Profilo() {
         </Sezione>
       )}
 
-      {puo('push') && <Notifiche />}
+      {puo('push') && (puo('p_notifiche') ? <Notifiche /> : <DalPiano piano="Base">Le notifiche sul telefono. Intanto gli avvisi li trovi nella campanella.</DalPiano>)}
 
       <Sezione titolo="Aspetto">
         {puo('scuro') && (

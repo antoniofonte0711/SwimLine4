@@ -7,6 +7,7 @@ import InputTempo from './InputTempo'
 import { VIDEO_ATTIVI } from '../lib/permessi'
 import { leggiPreferenze } from '../lib/preferenze'
 import { ERRORE_TEMPO, erroreTempoImpossibile, normalizzaTempo, tempoPlausibile, tempoValido } from '../lib/tempo'
+import { useRegole } from '../lib/regole'
 import ConEmoji from './ConEmoji'
 
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
@@ -26,6 +27,7 @@ function iniziale() {
 
 // Scegli il lavoro, la distanza, quanti passaggi fai e scrivi il risultato di ognuno
 export default function FormLavoro({ titolo }) {
+  const { puo } = useRegole()
   const { aggiungi } = useCarrello()
   const [f, setF] = useState(iniziale)
   const [fileKey, setFileKey] = useState(0)
@@ -144,7 +146,7 @@ export default function FormLavoro({ titolo }) {
         </div>
       )}
 
-      {VIDEO_ATTIVI && <>
+      {VIDEO_ATTIVI && puo('p_video') && <>
       <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Video (facoltativo, finisce anche nella sezione Video)</ConEmoji></label>
       <input key={fileKey} type="file" accept="video/*" className="w-full text-sm disabled:opacity-50" disabled={!VIDEO_ATTIVI}
         onChange={(e) => setF({ ...f, file: e.target.files[0] || null })} />

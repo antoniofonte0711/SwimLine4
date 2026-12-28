@@ -12,6 +12,8 @@ import { SETTIMANA, useGiorniSquadra } from '../lib/giorni'
 import { statoPiano } from '../lib/programmazione'
 import { km } from '../lib/riepilogo'
 import { useRiassuntoSquadra } from '../lib/riepilogoSquadra'
+import { storicoDal, useRegole } from '../lib/regole'
+import { FinoAQui } from './DalPiano'
 import Schede from './Schede'
 import NavSettimana, { VISTE_RIEPILOGO, useSettimanaScelta } from './NavSettimana'
 import { CardSquadra, GareDellaSettimana, RecordSquadra, TabellaAtleti } from './RiassuntoSquadra'
@@ -29,6 +31,8 @@ const COLORE = {
 // lunedi/onLunedi: la settimana la decide la pagina; senza, il bollettino ha le sue frecce. onSalvato: dopo ogni modifica
 export function Bollettino({ squadra, lunedi: fissato, onSalvato }) {
   const { user } = useAuth()
+  const { puo } = useRegole()
+  const dal = storicoDal(puo)
   const [atleti, setAtleti] = useState([])
   const [stati, setStati] = useState({})
   const [errore, setErrore] = useState('')
@@ -39,7 +43,7 @@ export function Bollettino({ squadra, lunedi: fissato, onSalvato }) {
   const scelti = useGiorniSquadra(squadra.id)
   // colonne: { data, sigla, aVolte }
   const colonne = SETTIMANA.map(([n, sigla], i) => ({ n, sigla, data: addGiorni(lunedi, i), aVolte: scelti[n] === 'avolte' }))
-    .filter((c) => scelti[c.n])
+    .filter((c) => scelti[c.n] && !(dal && c.data < dal))
   const giorni = colonne.map((c) => c.data)
 
   const carica = useCallback(async () => {
@@ -90,6 +94,7 @@ export function Bollettino({ squadra, lunedi: fissato, onSalvato }) {
       {!fissato && lunedi !== questoLunedi && (
         <button onClick={() => { setCasella(null); setStati({}); setLunedi(questoLunedi) }} className="block mx-auto -mt-1 mb-2 text-xs font-bold text-blue-600 min-h-[32px]">Torna a questa settimana</button>
       )}
+      {dal && lunedi < dal && <FinoAQui dal={dal} />}
       <p className="text-xs text-slate-500 mb-3">P presente · A assente · G giustificato{colonne.some((c) => c.aVolte) ? ' · * giorno a volte' : ''}. Tocca una casella per cambiarla.</p>
       {errore && <p className="text-sm text-white bg-red-600 rounded-lg px-3 py-2 mb-3">{errore}</p>}
       {atleti.length === 0 ? (

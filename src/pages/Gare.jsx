@@ -14,6 +14,7 @@ import RiscaldamentiGara from '../components/RiscaldamentiGara'
 import { useSearchParams } from 'react-router-dom'
 import { useFigli, useFiglioScelto } from '../lib/famiglia'
 import { aggiungiAlCalendario } from '../lib/ics'
+import DalPiano from '../components/DalPiano'
 import { useRegole } from '../lib/regole'
 import { leggiPreferenze } from '../lib/preferenze'
 import Schede from '../components/Schede'
@@ -338,8 +339,9 @@ function GareAtleta() {
           )}
 
           <label className="block text-xs text-slate-500 mb-1"><ConEmoji>Video della gara (finisce anche nella sezione Video)</ConEmoji></label>
-          <input key={fileKey} type="file" accept="video/*" className="w-full text-sm disabled:opacity-50" disabled={!VIDEO_ATTIVI}
+          <input key={fileKey} type="file" accept="video/*" className="w-full text-sm disabled:opacity-50" disabled={!VIDEO_ATTIVI || !puo('p_video')}
             onChange={(e) => setForm({ ...form, file: e.target.files[0] || null })} />
+          {VIDEO_ATTIVI && !puo('p_video') && <DalPiano piano="Intermedio" className="mt-1">Caricare i video.</DalPiano>}
           {!VIDEO_ATTIVI && <p className="text-xs font-semibold text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mt-1">{AVVISO_VIDEO}</p>}
           <div className="mb-4" />
 

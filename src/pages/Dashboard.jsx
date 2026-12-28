@@ -372,7 +372,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
     piano?.pubblicato && passato && {
       to: `/risultati?data=${giorno}`, icona: 'cronometro', titolo: 'Scrivi i tempi degli atleti', sotto: 'Dell\'allenamento di questo giorno',
     },
-    certificati.length > 0 && vede('squadra') && {
+    certificati.length > 0 && vede('squadra') && puo('p_certificati') && {
       to: '/squadra', icona: 'clessidra', urgente: scaduti.length > 0,
       titolo: scaduti.length ? 'Certificato medico scaduto' : 'Certificato medico in scadenza',
       sotto: certificati.map((c) => `${c.nome} ${c.scadenza < dataLocale() ? 'scaduto' : 'il ' + giornoBreve(c.scadenza)}`).join(' · '),

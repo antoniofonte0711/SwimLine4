@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { PERMESSI_SQUADRA, creaPuo, percorsoAttivo } from './regole'
+import { PERMESSI_SQUADRA, creaPuo, graficiDal, percorsoAttivo, storicoDal } from './regole'
 
 // i test provano solo le regole: niente database
 vi.mock('./supabaseClient', () => ({ supabase: {} }))
@@ -59,7 +59,7 @@ describe('squadre nuove (migrazione 79)', () => {
     const sql = readFileSync(new URL('../../supabase/79_genitore_allenamenti_squadre_essenziali.sql', import.meta.url), 'utf8')
     const trigger = sql.slice(sql.indexOf('function public.trg_squadra_essenziali'))
     const spenti = [...trigger.matchAll(/'([cag]_[a-z_]+)'/g)].map((m) => m[1])
-    const tutti = PERMESSI_SQUADRA.flatMap(([, , voci]) => voci.map(([k]) => k)).filter((k) => !k.startsWith('s_') && !['c_analisi_video', 'a_benessere'].includes(k)) // già spento da catalogo
+    const tutti = PERMESSI_SQUADRA.flatMap(([, , voci]) => voci.map(([k]) => k)).filter((k) => !/^[sp]_/.test(k) && !['c_analisi_video', 'a_benessere'].includes(k)) // già spento da catalogo
     expect([...spenti, ...essenziali].sort()).toEqual(tutti.sort())
   })
 })
@@ -93,5 +93,27 @@ describe('analisi video (in prova)', () => {
     expect(percorsoAttivo('/analisi-video', 'coach', creaPuo())).toBe(false)
     expect(percorsoAttivo('/analisi-video', 'coach', creaPuo({ squadra: { c_analisi_video: true } }))).toBe(true)
     expect(percorsoAttivo('/analisi-video', 'admin', creaPuo())).toBe(true)
+  })
+})
+
+describe('piani (migrazione 102)', () => {
+  const sql = readFileSync(new URL('../../supabase/102_piani_e_rimborsi.sql', import.meta.url), 'utf8')
+  const elenco = sql.slice(sql.indexOf('function public.funzioni_dei_piani'))
+  const livelli = [...elenco.slice(0, elenco.indexOf('$$;')).matchAll(/\('([a-z_]+)', (\d)\)/g)].map((m) => [m[1], Number(m[2])])
+  const conPiano = (livello) => creaPuo({ squadra: Object.fromEntries(livelli.map(([k, l]) => [k, l <= livello])) })
+  const voci = PERMESSI_SQUADRA.flatMap(([, , v]) => v)
+
+  it('app e database hanno gli stessi interruttori, accesi per chi c’era prima', () => {
+    const chiavi = voci.map(([k]) => k)
+    expect(livelli.filter(([k]) => !chiavi.includes(k))).toEqual([])
+    expect(voci.filter(([k]) => k.startsWith('p_')).map(([k]) => k).sort()).toEqual(livelli.map(([k]) => k).filter((k) => k.startsWith('p_')).sort())
+    expect(livelli.every(([k]) => creaPuo()(k))).toBe(true)
+  })
+
+  it('quanto indietro si vede', () => {
+    const oggi = '2027-02-10'
+    expect([0, 1, 2].map((l) => storicoDal(conPiano(l), oggi))).toEqual(['2027-01-11', '2026-09-01', null])
+    expect([1, 2].map((l) => graficiDal(conPiano(l), oggi))).toEqual(['2027-01-11', null])
+    expect(storicoDal(creaPuo(), oggi)).toBe(null)
   })
 })

@@ -7,7 +7,7 @@ import { festivo } from '../../supabase/functions/call/orari'
 export const BOZZA = false
 
 // Prezzi (Base 25, Intermedio 49, Avanzato su richiesta) e contenuto dei piani decisi da Antonio il 23/12/2026.
-// Funzioni accese e numero di atleti li applica la migrazione 102. Storico, foto e periodo dei grafici sono ancora solo mostrati.
+// Quello che c'è scritto lo applica la migrazione 102 (interruttori p_ in lib/regole.js), solo nelle squadre nate con i piani.
 export const PIANI = [
   { id: 'free', nome: 'Free', perChi: 'Per provare la tua squadra', prezzo: '0 €', squadre: '1', atleti: '15', storico: '30 giorni', foto: '1 a settimana', grafici: '—' },
   { id: 'base', nome: 'Base', perChi: 'Per una squadra', prezzo: '25 €', periodo: 'all\'anno', squadre: '1', atleti: '25', storico: 'Stagione', foto: '3 a settimana', grafici: 'Ultimi 30 giorni' },

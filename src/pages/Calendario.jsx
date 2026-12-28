@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabaseClient'
 import { unisciGare } from '../lib/gareCompagni'
-import { useRegole } from '../lib/regole'
+import { storicoDal, useRegole } from '../lib/regole'
+import { FinoAQui } from '../components/DalPiano'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 import PianoCard from '../components/PianoCard'
@@ -52,11 +53,13 @@ export default function Calendario() {
   const visto = useAtletaVisto() // il genitore vede presenze e lavori del figlio scelto
   const atletaId = visto.atletaId
   // il programma del coach: all'atleta si può spegnere, al genitore va acceso
-  const { vede } = useRegole()
+  const { puo, vede } = useRegole()
+  const dal = storicoDal(puo)
   const senzaPiani = !isCoach && !vede('allenamento')
   const { squadra } = useMiaSquadra()
   const giorniSquadra = useGiorniSquadra(squadra?.id)
-  const periodi = usePeriodiSquadra(squadra?.id)
+  const tuttiPeriodi = usePeriodiSquadra(squadra?.id)
+  const periodi = puo('p_periodi') ? tuttiPeriodi : []
   const oggi = dataLocale()
   const base = new Date()
   const [anno, setAnno] = useState(base.getFullYear())
@@ -233,11 +236,12 @@ export default function Calendario() {
             )
           })}
         </div>
+        {dal && da < dal && <FinoAQui dal={dal} className="mt-3" />}
         {periodi.length > 0 && (
           <p className="text-xs text-slate-500 mt-3">{Object.values(PERIODI).map((x) => `${x.sigla} = ${x.nome.toLowerCase()}`).join(' · ')}</p>
         )}
         {isCoach ? (
-          <p className="text-xs text-slate-500 mt-3">In alto il periodo, sotto il lavoro del giorno · 12/15 = presenti su atleti · 🏆 gara · tratteggiato = bozza</p>
+          <p className="text-xs text-slate-500 mt-3">{puo('p_periodi') && 'In alto il periodo, sotto il lavoro del giorno · '} 12/15 = presenti su atleti · 🏆 gara · tratteggiato = bozza</p>
         ) : (
           <ul className="text-xs text-slate-500 mt-3 flex flex-wrap gap-x-3 gap-y-1.5" aria-label="Legenda">
             {!senzaPiani && <li className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />allenamento</li>}

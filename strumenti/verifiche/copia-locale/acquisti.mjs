@@ -98,7 +98,7 @@ console.log('== PIANI (102)')
 const [n6, n7, n8, n9] = await Promise.all([16, 17, 18, 19].map(nuovo))
 const puo = async (squadra, k) => (await root('select regola_squadra($1,$2) v', [squadra, k]))[0].v
 const spenti = async (squadra) => (await root('select f.chiave from funzioni_dei_piani() f where not regola_squadra($1,f.chiave) order by 1', [squadra])).map((r) => r.chiave).join()
-const tutte = 11, quanteSpente = async (sq) => (await spenti(sq)).split(',').filter(Boolean).length
+const tutte = 26, quanteSpente = async (sq) => (await spenti(sq)).split(',').filter(Boolean).length
 await si('un coach parte gratis', n6, `select inizia_gratis('Trote')`)
 const T = (await profilo(n6)).squadra_id
 prova('nel Free le funzioni a pagamento sono spente', await quanteSpente(T) === tutte, await spenti(T))
@@ -180,6 +180,79 @@ prova('il sedicesimo entra', await root('update profiles set squadra_id=$1 where
 await root(`select * from rimborsa_acquisto('cus_l', false)`)
 prova('rimborsato: nessuno viene tolto', (await root(`select count(*)::int n from profiles where squadra_id=$1 and role='atleta'`, [L]))[0].n === 16)
 prova('si può ancora cambiare il resto del profilo', await root(`update profiles set nome='Altro' where id='d0000000-0000-4000-8000-000000000016'`).then(() => true, (e) => e.message) === true)
+
+console.log('== BLOCCHI DEL PIANO (102)')
+// la squadra L è tornata al Free: un atleta, il suo genitore e un allenamento vecchio
+const [AT, GE] = ['d0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000099']
+await root('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)', [GE, 'ge@prova.test', JSON.stringify({ role: 'genitore', nome: 'Ge', cognome: 'Lucci', data_nascita: '1980-01-01' })])
+await root('update profiles set squadra_id=$1 where id=$2', [L, GE])
+await root(`insert into genitori_figli(genitore_id, atleta_id, stato) values($1,$2,'approvato')`, [GE, AT])
+await root(`insert into eventi_fin(fonte, gruppo, nome, data) values('prova:1','g1','Trofeo', current_date + 10)`)
+const giorni = [0, 20, 40, 400]
+for (const g of giorni) {
+  await root(`insert into presenze(atleta_id, data, stato, segnato_da) values($1, current_date - $2::int, 'presente', $3)`, [AT, g, n9])
+  await root(`insert into allenamenti_squadra(squadra_id, data, pubblicato, righe) values($1, current_date - $2::int, true, '[]')`, [L, g])
+  await root(`insert into allenamenti(atleta_id, data_allenamento, tipo_lavoro, distanza, stile) values($1, current_date - $2::int, 'A2', 100, 'Stile libero')`, [AT, g])
+}
+await root(`update impostazioni_squadra set permessi = permessi || '{"g_allenamento":true}' where squadra_id=$1`, [L])
+const vista = async (chi) => [await conta(chi, 'presenze', `atleta_id='${AT}'`), await conta(chi, 'allenamenti_squadra', `squadra_id='${L}'`), await conta(chi, 'allenamenti', `atleta_id='${AT}'`)].join()
+const manif = (sq) => [`insert into manifestazioni_fin(squadra_id, nome, citta) values($1,'Trofeo','Lodi')`, [sq]]
+const partecipa = (sq) => [`select rispondi_gara_fin($1,'g1',true)`, [sq]]
+const scadenza = (a) => [`insert into atleta_riferimenti(atleta_id, certificato_scadenza) values($1,'2027-05-01') on conflict (atleta_id) do update set certificato_scadenza='2027-05-01'`, [a]]
+const riscaldo = (g) => [`insert into riscaldamenti(atleta_id, gara, righe) values(auth.uid(), $1, '[]')`, [g]]
+const annulla = async (nome, chi, [s, p], passa) => { const x = await come(chi, s, p); prova(nome, !x.e === passa, x.e || 'passato') }
+
+prova('Free: presenze e allenamenti degli ultimi 30 giorni', await vista(n9) === '2,2,2', await vista(n9))
+prova('lo stesso per l\'atleta', await vista(AT) === '2,2,2', await vista(AT))
+prova('il genitore non vede niente', await vista(GE) === '0,0,0', await vista(GE))
+prova('ma il consenso sulla salute del figlio resta suo', (await come(GE, 'select stato_benessere($1) s', [AT])).r?.[0].s !== null)
+await no('niente nuovi collegamenti dei genitori', GE, 'select chiedi_figli($1)', [[AT]])
+await no('niente calendario del telefono', n9, 'select mio_calendario($1)', [L])
+await no('niente carico e scarico', n9, `select imposta_periodi_squadra($1,'[]')`, [L])
+await annulla('niente gare automatiche', n9, partecipa(L), false)
+await annulla('né dai comunicati', n9, manif(L), false)
+await annulla('niente certificati', n9, scadenza(AT), false)
+await annulla('ma le note sì', n9, [`insert into atleta_riferimenti(atleta_id, note) values($1,'x')`, [AT]], true)
+for (const g of ['50 dorso', '100 dorso', '200 dorso']) await si('riscaldamento ' + g, AT, ...riscaldo(g))
+await annulla('il quarto no', AT, riscaldo('50 rana'), false)
+await annulla('ma i tre si possono cambiare', AT, riscaldo('50 dorso'), true)
+const foto = async (usa) => (await fa(n9, 'select foto_rimaste($1,$2) n', [L, usa]))
+prova('una foto a settimana', (await foto(false)).r[0].n === 1 && (await foto(true)).r[0].n === 0 && !!(await foto(true)).e)
+await no('un atleta non usa le foto', AT, 'select foto_rimaste($1,true)', [L])
+const avvisi = async (chi, tipo) => { await root(`select crea_notifica($1,$2,'t','x',null,null)`, [chi, tipo]); return (await root('select count(*)::int n from notifiche where destinatario_id=$1 and tipo=$2', [chi, tipo]))[0].n }
+prova('le notizie del figlio non arrivano al genitore', await avvisi(GE, 'assenza') === 0)
+prova('all\'atleta restano nell\'app', await avvisi(AT, 'allenamento') > 0)
+const suona = async (chi, tipo) => (await root(`select notifica_nel_piano($1,$2,'p_notifiche') v`, [chi, tipo]))[0].v
+prova('ma non suonano sul telefono', !(await suona(AT, 'allenamento')) && await suona(AT, 'squadra') && await suona(n9, 'domanda_squadra'))
+
+await paga(26, { cliente: 'cus_l2' })
+await si('compra Base', n9, ATTIVA, [cs(26), null, null])
+const inStagione = (await root(`select count(*)::int n from unnest($1::int[]) g where current_date - g >= make_date(extract(year from current_date - interval '8 months')::int, 9, 1)`, [giorni]))[0].n
+prova('Base: si rivede la stagione', await vista(n9) === [inStagione, inStagione, inStagione].join(), await vista(n9))
+prova('e il genitore rivede il figlio', (await conta(GE, 'presenze', `atleta_id='${AT}'`)) === inStagione)
+await annulla('calendario del telefono', n9, ['select mio_calendario($1)', [L]], true)
+await annulla('carico e scarico', n9, [`select imposta_periodi_squadra($1,'[]')`, [L]], true)
+await annulla('gare automatiche', n9, partecipa(L), true)
+await annulla('quarto riscaldamento', AT, riscaldo('50 rana'), true)
+await annulla('i certificati ancora no', n9, scadenza(AT), false)
+prova('tre foto a settimana, una già usata', (await foto(false)).r[0].n === 2)
+prova('le notifiche suonano', await suona(AT, 'allenamento') && await avvisi(GE, 'assenza') === 1)
+await paga(27, { piano: 'intermedio', importo: 4900, cliente: 'cus_l3' })
+await si('passa a Intermedio', n9, ATTIVA, [cs(27), null, 'Lucci SSD'])
+prova('si rivede tutto', await vista(n9) === '4,4,4', await vista(n9))
+await annulla('certificati', n9, scadenza(AT), true)
+prova('foto quante ne vuole', (await foto(true)).r[0].n === null)
+
+console.log('== E LE SQUADRE DI PRIMA NON PERDONO NIENTE (102)')
+await root(`insert into presenze(atleta_id, data, stato) values($1, current_date - 900, 'presente') on conflict do nothing`, [P.a1])
+prova('storico intero', await conta('coach1', 'presenze', 'data = current_date - 900') === 1 && await conta('a1', 'presenze', 'data = current_date - 900') === 1)
+await annulla('calendario del telefono', 'coach1', ['select mio_calendario($1)', [S1]], true)
+await annulla('carico e scarico', 'coach1', [`select imposta_periodi_squadra($1,'[]')`, [S1]], true)
+await annulla('gare automatiche', 'coach1', partecipa(S1), true)
+await annulla('certificati', 'coach1', scadenza(P.a1), true)
+for (const g of ['1', '2', '3', '4']) await si('riscaldamento ' + g, 'a1', ...riscaldo(g))
+prova('foto quante ne vuole', (await come('coach1', 'select foto_rimaste($1,true) n', [S1])).r?.[0].n === null)
+prova('notifiche sul telefono', await suona(P.a1, 'allenamento'))
 
 console.log('== FRENO E VERIFICA (102)')
 await no('nessuno usa il freno da fuori', n1, `select posso_comprare('x')`)

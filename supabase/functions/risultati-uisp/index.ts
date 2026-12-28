@@ -30,16 +30,22 @@ Deno.serve(async (req) => {
       .not('squadra.societa_uisp', 'is', null)
   if (error) return risposta({ errore: error.message }, 500)
 
+  // le squadre con un piano che non comprende i risultati automatici (migrazione 102)
+  const { data: senza, error: eS } = await admin.from('impostazioni_squadra').select('squadra_id').eq('permessi->>p_risultati', 'false')
+  if (eS) return risposta({ errore: eS.message }, 500)
+  const escluse = new Set((senza || []).map((x) => x.squadra_id))
+
   const leggi = lettore()
   const esiti = []
   // deno-lint-ignore no-explicit-any
   for (const g of (giornate || []) as any[]) {
+    if (escluse.has(g.squadra_id)) continue
     // gli atleti di tutti i gruppi della stessa società: chi ha un account in un altro gruppo non è "fuori dall'app"
     // due richieste separate: tra profiles e squadre ci sono due collegamenti, uno solo non basterebbe a dire quale
     const { data: gruppi, error: e0 } = await admin.from('squadre').select('id').eq('societa_uisp', g.squadra.societa_uisp)
     if (e0) return risposta({ errore: e0.message }, 500)
     const { data: atleti, error: e1 } = await admin.from('profiles')
-      .select('id, nome, cognome').in('squadra_id', (gruppi || []).map((x) => x.id))
+      .select('id, nome, cognome').in('squadra_id', (gruppi || []).map((x) => x.id).filter((id) => !escluse.has(id)))
       .in('role', ['atleta', 'admin']).is('eliminato_il', null)
     if (e1) return risposta({ errore: e1.message }, 500)
     const { data: esistenti, error: e2 } = await admin.from('gare')

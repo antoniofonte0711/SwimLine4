@@ -12,6 +12,8 @@ import {
 import InputTempo from './InputTempo'
 import { CondividiGara } from './CondividiAllenamento'
 import { chiaveGara } from '../lib/gareDoppie'
+import { useRegole } from '../lib/regole'
+import DalPiano from './DalPiano'
 import GareInArrivo from './GareInArrivo'
 import ConEmoji from './ConEmoji'
 
@@ -249,6 +251,8 @@ function Manifestazione({ m, atleti, onCambiata }) {
 
 // Coach, Gare › Gare FIN
 export function GareFinCoach({ squadra, onCambiate }) {
+  const { puo } = useRegole()
+  const automatiche = puo('p_gare_auto')
   const [atleti, setAtleti] = useState([])
   const [lista, setLista] = useState(null)
   const [nuova, setNuova] = useState(false)
@@ -269,7 +273,7 @@ export function GareFinCoach({ squadra, onCambiate }) {
   useEffect(() => { carica() }, [carica])
 
   if (problema) return <p className="text-sm text-amber-800 bg-amber-50 rounded-2xl px-4 py-3">{problema}</p>
-  if (nuova) {
+  if (nuova && automatiche) {
     return <NuovaManifestazione squadra={squadra} atleti={atleti} onAnnulla={() => setNuova(false)}
       onSalvata={(id, scartate) => {
         setNuova(false); carica(); onCambiate?.()
@@ -279,13 +283,14 @@ export function GareFinCoach({ squadra, onCambiate }) {
   return (
     <>
       {avviso && <p role="status" className="text-sm text-amber-800 bg-amber-50 rounded-2xl px-4 py-3 mb-3">{avviso}</p>}
-      <GareInArrivo squadra={squadra} onCambiate={() => { carica(); onCambiate?.() }} />
+      {automatiche ? <GareInArrivo squadra={squadra} onCambiate={() => { carica(); onCambiate?.() }} />
+        : <DalPiano piano="Base">Le gare FIN e UISP con gli iscritti messi in automatico. A mano le scrivi da «Nuova gara».</DalPiano>}
       {lista?.length > 0 && <h3 className="font-display text-lg font-extrabold text-abisso px-1 mt-4 mb-2">Gare FIN della squadra</h3>}
       {lista?.map((m) => <Manifestazione key={m.id} m={m} atleti={atleti} onCambiata={() => { carica(); onCambiate?.() }} />)}
-      <button type="button" onClick={() => setNuova(true)}
+      {automatiche && <button type="button" onClick={() => setNuova(true)}
         className="cliccabile w-full min-h-[48px] mb-3 text-sm font-bold text-blue-600 bg-schiuma border-2 border-dashed border-blue-200 rounded-3xl">
         + Carica a mano dai comunicati FIN
-      </button>
+      </button>}
     </>
   )
 }

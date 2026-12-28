@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabaseClient'
 import { caricaTutto } from '../../lib/caricaTutto'
 import { righeStagione, settimaneStagione } from '../../lib/campo'
 import { dataLocale } from '../../lib/lavori'
+import { useRegole } from '../../lib/regole'
 import { PERIODI, applicaPeriodo, periodoDi, salvaPeriodi, usePeriodiSquadra } from '../../lib/periodi'
 import { addGiorni } from '../../lib/pianoSquadra'
 import { stagione } from '../../lib/previsioni'
@@ -18,7 +19,10 @@ export default function PianoStagione({ squadra, onSettimana }) {
   const [inizio, setInizio] = useState(corrente)
   const [righe, setRighe] = useState(null)
   const [errore, setErrore] = useState('')
-  const periodi = usePeriodiSquadra(squadra.id)
+  const { puo } = useRegole()
+  const conPeriodi = puo('p_periodi') // carico e scarico: dal piano Base
+  const tuttiPeriodi = usePeriodiSquadra(squadra.id)
+  const periodi = conPeriodi ? tuttiPeriodi : []
   const persone = squadra.persone.filter((p) => p.ruolo !== 'genitore').map((p) => p.id).join()
 
   const carica = useCallback(async () => {
@@ -81,11 +85,11 @@ export default function PianoStagione({ squadra, onSettimana }) {
           <p className="text-xs text-slate-500 mt-2 mb-4">
             <span className="inline-block w-2.5 h-2.5 rounded-sm bg-blue-600 mr-1" />fatti (allenamenti pubblicati fino a oggi)
             <span className="inline-block w-2.5 h-2.5 rounded-sm bg-blue-200 ml-3 mr-1" />scritti
-            {Object.values(PERIODI).map((p) => <span key={p.sigla}><span className={`inline-block w-2.5 h-2.5 rounded-full ml-3 mr-1 ${p.pallino}`} />{p.nome}</span>)}
+            {conPeriodi && Object.values(PERIODI).map((p) => <span key={p.sigla}><span className={`inline-block w-2.5 h-2.5 rounded-full ml-3 mr-1 ${p.pallino}`} />{p.nome}</span>)}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-[15px]">
-              <thead><tr className="text-left text-xs uppercase tracking-wide text-slate-500"><th className="py-2">Settimana</th><th>Periodo</th><th className="text-right">Allenamenti</th><th className="text-right">Km scritti</th><th className="text-right">Km fatti</th><th className="pl-6">Gare</th></tr></thead>
+              <thead><tr className="text-left text-xs uppercase tracking-wide text-slate-500"><th className="py-2">Settimana</th>{conPeriodi && <th>Periodo</th>}<th className="text-right">Allenamenti</th><th className="text-right">Km scritti</th><th className="text-right">Km fatti</th><th className="pl-6">Gare</th></tr></thead>
               <tbody>
                 {righe.map((r) => {
                   const attuale = periodoDi(periodi, r.lunedi)
@@ -93,12 +97,12 @@ export default function PianoStagione({ squadra, onSettimana }) {
                   return (
                     <tr key={r.lunedi} className={`border-t border-slate-100 ${questa ? 'bg-schiuma' : ''}`}>
                       <td className="py-1 pr-3 whitespace-nowrap"><button type="button" onClick={() => onSettimana(r.lunedi)} className="min-h-[36px] font-bold text-blue-600">{d(r.lunedi)} – {d(addGiorni(r.lunedi, 6))}</button></td>
-                      <td className="pr-3 whitespace-nowrap" role="group" aria-label={`Periodo della settimana del ${d(r.lunedi)}`}>
+                      {conPeriodi && <td className="pr-3 whitespace-nowrap" role="group" aria-label={`Periodo della settimana del ${d(r.lunedi)}`}>
                         {Object.entries(PERIODI).map(([k, p]) => (
                           <button key={k} type="button" aria-pressed={attuale === k} aria-label={p.nome} title={p.nome} onClick={() => segna(r.lunedi, k)}
                             className={`min-h-[32px] min-w-[36px] mr-1 rounded-lg text-xs font-extrabold ${attuale === k ? `${p.colore} ring-2 ring-blue-500` : 'bg-slate-100 text-slate-400'}`}>{k}</button>
                         ))}
-                      </td>
+                      </td>}
                       <td className="text-right tabular-nums">{r.allenamenti || '—'}</td>
                       <td className="text-right tabular-nums">{r.previsti ? km(r.previsti) : '—'}</td>
                       <td className="text-right tabular-nums font-bold">{r.fatti ? km(r.fatti) : '—'}</td>

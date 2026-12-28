@@ -2,7 +2,7 @@
 -- Migrazione 102: pagamento creato dal server, rimborsi e differenze vere tra i piani (28/12/2026)
 -- - "acquisti" ricorda il cliente di Stripe, le condizioni accettate, il rimborso e la disdetta
 -- - un acquisto rimborsato per intero smette di funzionare subito; chi ha comprato può recedere entro 14 giorni
--- - ogni piano accende le sue funzioni e ha il suo numero di atleti
+-- - ogni piano accende le sue funzioni e ha il suo numero di atleti; quello che non comprende è fermato anche qui, non solo nascosto
 -- Le squadre che esistono già NON perdono niente: un piano può solo aggiungere, e se finisce si torna a com'era prima.
 -- Le squadre create dall'admin dal Pannello restano come oggi, finché non hanno un piano.
 -- Si può rieseguire. Va eseguita dopo la 101 e PRIMA delle funzioni "compra" e "pagamenti" e dell'app.
@@ -119,7 +119,11 @@ create or replace function public.funzioni_dei_piani()
 returns table (chiave text, livello integer) language sql immutable set search_path = public as $$
   values ('c_progressi', 1), ('a_progressi', 1), ('g_progressi', 1), ('a_fuori_piano', 1),
     ('c_previsioni', 2), ('c_riepilogo', 2), ('a_riepilogo', 2), ('c_record', 2), ('a_record', 2), ('g_record', 2),
-    ('c_lavori', 3)
+    ('c_lavori', 3),
+    -- p_: interruttori nati con i piani, accesi per tutte le squadre di prima
+    ('p_notifiche', 1), ('p_genitori', 1), ('p_periodi', 1), ('p_incolla', 1), ('p_calendario', 1), ('p_gare_auto', 1),
+    ('p_riscaldamenti', 1), ('p_foto', 1), ('p_storico', 1),
+    ('p_voce', 2), ('p_risultati', 2), ('p_certificati', 2), ('p_video', 2), ('p_foto_tutte', 2), ('p_storico_tutto', 2)
 $$;
 
 create or replace function public.atleti_del_piano(p_piano text)
@@ -233,7 +237,149 @@ create trigger posto_atleta before update of squadra_id on public.profiles
   for each row when (new.squadra_id is not null and new.squadra_id is distinct from old.squadra_id and new.role = 'atleta')
   execute function public.trg_posto_atleta();
 
--- ---------- 3) Copia notturna ----------
+-- ---------- 3) I blocchi del piano, anche nel database ----------
+-- Gli interruttori p_ sono accesi per tutti: li spegne solo applica_piano, e solo nelle squadre nate con i piani.
+-- Le squadre di prima non cambiano. Chi scende di piano non perde i dati: tornano visibili quando il piano risale.
+
+-- Ferma chi usa una funzione fuori dal piano. Le funzioni del server (senza utente) e l'admin passano
+create or replace function public.piano_blocca(p_squadra uuid, p_chiave text)
+returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or coalesce(is_admin(), false) or regola_squadra(p_squadra, p_chiave) then return; end if;
+  raise exception 'Questa funzione è compresa dal piano % in su', case (select livello from funzioni_dei_piani() where chiave = p_chiave) when 1 then 'Base' when 2 then 'Intermedio' else 'Avanzato' end;
+end $$;
+revoke all on function public.piano_blocca(uuid, text) from public, anon, authenticated;
+
+-- a) scritture nelle tabelle: l'argomento del trigger è l'interruttore
+create or replace function public.trg_piano_blocca()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare v jsonb := to_jsonb(new); v_atleta uuid := (v ->> 'atleta_id')::uuid;
+begin
+  if tg_argv[0] = 'p_riscaldamenti' and (select count(distinct gara) from riscaldamenti where atleta_id = v_atleta and gara <> v ->> 'gara') < 3 then return new; end if;
+  perform piano_blocca(coalesce((v ->> 'squadra_id')::uuid, (select squadra_id from profiles where id = v_atleta)), tg_argv[0]);
+  return new;
+end $$;
+revoke all on function public.trg_piano_blocca() from public, anon, authenticated;
+
+drop trigger if exists piano_gare_auto on public.partecipazioni_fin;
+create trigger piano_gare_auto before insert or update on public.partecipazioni_fin
+  for each row when (new.partecipa) execute function public.trg_piano_blocca('p_gare_auto');
+drop trigger if exists piano_gare_auto on public.manifestazioni_fin;
+create trigger piano_gare_auto before insert on public.manifestazioni_fin
+  for each row execute function public.trg_piano_blocca('p_gare_auto');
+drop trigger if exists piano_riscaldamenti on public.riscaldamenti;
+create trigger piano_riscaldamenti before insert on public.riscaldamenti
+  for each row execute function public.trg_piano_blocca('p_riscaldamenti');
+drop trigger if exists piano_video on public.video;
+create trigger piano_video before insert on public.video
+  for each row execute function public.trg_piano_blocca('p_video');
+drop trigger if exists piano_certificati on public.atleta_riferimenti;
+create trigger piano_certificati before insert or update of certificato_scadenza, certificato_path, tesserino_path, id_fin, id_uisp on public.atleta_riferimenti
+  for each row when (coalesce(new.certificato_scadenza::text, new.certificato_path, new.tesserino_path, new.id_fin, new.id_uisp) is not null)
+  execute function public.trg_piano_blocca('p_certificati');
+
+-- b) i genitori: senza il piano il collegamento resta, ma non fa vedere niente
+create or replace function public.genitore_collegato(p_atleta uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from genitori_figli g join profiles p on p.id = g.atleta_id join profiles io on io.id = g.genitore_id
+    where g.genitore_id = auth.uid() and g.atleta_id = p_atleta and g.stato = 'approvato' and p.eliminato_il is null and io.eliminato_il is null)
+$$;
+revoke all on function public.genitore_collegato(uuid) from public, anon;
+grant execute on function public.genitore_collegato(uuid) to authenticated;
+create or replace function public.sono_genitore_di(p_atleta uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select genitore_collegato(p_atleta) and regola_squadra((select squadra_id from profiles where id = p_atleta), 'p_genitori')
+$$;
+-- il consenso sulla salute di un minore resta sempre in mano al genitore, con qualsiasi piano
+drop policy if exists "consenso benessere lettura" on public.benessere_consensi;
+create policy "consenso benessere lettura" on public.benessere_consensi for select to authenticated
+  using (atleta_id = (select auth.uid()) or genitore_collegato(atleta_id));
+
+-- c) quanto indietro si vede: 30 giorni nel Free, la stagione (dal 1° settembre) nel Base, tutto dall'Intermedio
+create or replace function public.mio_storico_dal()
+returns date language sql stable security definer set search_path = public as $$
+  select coalesce((select case
+      when p.role = 'admin' or regola_squadra(p.squadra_id, 'p_storico_tutto') then '-infinity'::date
+      when regola_squadra(p.squadra_id, 'p_storico') then make_date(extract(year from o.oggi - interval '8 months')::int, 9, 1)
+      else o.oggi - 30 end
+    from profiles p, (select (now() at time zone 'Europe/Rome')::date as oggi) o where p.id = auth.uid()), '-infinity'::date)
+$$;
+revoke all on function public.mio_storico_dal() from public, anon;
+grant execute on function public.mio_storico_dal() to authenticated;
+-- "restrictive": si aggiunge ai permessi di prima, non ne dà di nuovi. Dentro la select si calcola una volta per lettura
+drop policy if exists "storico del piano" on public.presenze;
+create policy "storico del piano" on public.presenze as restrictive for select to authenticated using (data >= (select mio_storico_dal()));
+drop policy if exists "storico del piano" on public.allenamenti;
+create policy "storico del piano" on public.allenamenti as restrictive for select to authenticated
+  using (coalesce(data_allenamento, created_at::date, 'infinity') >= (select mio_storico_dal()));
+drop policy if exists "storico del piano" on public.allenamenti_squadra;
+create policy "storico del piano" on public.allenamenti_squadra as restrictive for select to authenticated using (data >= (select mio_storico_dal()));
+
+-- d) foto del foglio: 1 a settimana nel Free, 3 nel Base. Si conta quando il coach conferma i lavori letti
+create table if not exists public.foto_foglio (
+  id bigint generated always as identity primary key,
+  squadra_id uuid not null references public.squadre(id) on delete cascade,
+  il timestamptz not null default now()
+);
+create index if not exists foto_foglio_squadra on public.foto_foglio (squadra_id, il);
+alter table public.foto_foglio enable row level security;
+revoke all on public.foto_foglio from public, anon, authenticated;
+-- quante ne restano questa settimana (null = quante ne vuole); p_usa ne segna una
+create or replace function public.foto_rimaste(p_squadra uuid, p_usa boolean default false)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v_restano integer;
+begin
+  if not coalesce(is_admin() or sono_coach_squadra(p_squadra), false) then raise exception 'Solo il coach della squadra'; end if;
+  if coalesce(is_admin(), false) or regola_squadra(p_squadra, 'p_foto_tutte') then return null; end if;
+  perform pg_advisory_xact_lock(hashtext('foto_foglio:' || p_squadra::text));
+  delete from foto_foglio where squadra_id = p_squadra and il < now() - interval '30 days';
+  select greatest(0, case when regola_squadra(p_squadra, 'p_foto') then 3 else 1 end - count(*)) into v_restano
+    from foto_foglio where squadra_id = p_squadra and il >= date_trunc('week', now() at time zone 'Europe/Rome') at time zone 'Europe/Rome';
+  if p_usa then
+    if v_restano = 0 then raise exception 'Per questa settimana le foto del foglio sono finite'; end if;
+    insert into foto_foglio (squadra_id) values (p_squadra);
+    v_restano := v_restano - 1;
+  end if;
+  return v_restano;
+end $$;
+revoke all on function public.foto_rimaste(uuid, boolean) from public, anon;
+grant execute on function public.foto_rimaste(uuid, boolean) to authenticated;
+
+-- e) notifiche. Nel Free restano nell'app (campanella); sul telefono arriva solo ciò che serve per entrare e farsi aiutare.
+--    Al genitore senza piano non arrivano notizie del figlio
+create or replace function public.notifica_nel_piano(p_dest uuid, p_tipo text, p_chiave text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select p.role = 'admin' or p_tipo in ('email', 'segnalazione', 'assistenza', 'squadra', 'domanda_squadra', 'coach_squadra')
+      or (p_chiave = 'p_genitori' and (p.role <> 'genitore' or p_tipo in ('avviso', 'risposta_genitore')))
+      or regola_squadra(p.squadra_id, p_chiave)
+    from profiles p where p.id = p_dest), true)
+$$;
+revoke all on function public.notifica_nel_piano(uuid, text, text) from public, anon, authenticated;
+
+-- f) una riga in più nelle funzioni che ci sono già. Se il testo non è quello che ci si aspetta ci si ferma: niente blocchi a metà
+do $$
+declare x record; d text;
+begin
+  for x in select * from (values
+    ('public.crea_notifica(uuid,text,text,text,text,text)', 'not notifica_attiva(p_tipo)', 'not notifica_attiva(p_tipo) or not notifica_nel_piano(p_dest, p_tipo, ''p_genitori'')'),
+    ('public.trg_push_notifica()', 'if v_url is not null', 'if notifica_nel_piano(new.destinatario_id, new.tipo, ''p_notifiche'') and v_url is not null'),
+    ('public.chiedi_figli(uuid[])', 'perform pg_advisory_xact_lock(', 'perform piano_blocca(v_io.squadra_id, ''p_genitori''); perform pg_advisory_xact_lock('),
+    ('public.mio_calendario(uuid,boolean)', 'insert into calendari_personali', 'perform piano_blocca(p_squadra, ''p_calendario''); insert into calendari_personali'),
+    ('public.calendario_squadra(text)', 'if v_squadra is null then', 'if v_squadra is null or not regola_squadra(v_squadra, ''p_calendario'') then'),
+    ('public.imposta_periodi_squadra(uuid,jsonb)', 'if p_periodi is null or', 'perform piano_blocca(p_squadra, ''p_periodi''); if p_periodi is null or'),
+    ('public.gestione_avvisa_certificato(uuid,uuid[])', 'for a in select p.id', 'perform piano_blocca(p_squadra, ''p_certificati''); for a in select p.id'),
+    ('public.gestione_presenze(uuid,date,date)', 'q.data between p_da and p_a', 'q.data between greatest(p_da, mio_storico_dal()) and p_a'),
+    ('public.stato_benessere(uuid)', 'or sono_genitore_di(', 'or genitore_collegato('),
+    ('public.consenso_benessere(uuid,boolean)', 'and sono_genitore_di(', 'and genitore_collegato(')
+  ) as t(funzione, vecchio, nuovo) loop
+    d := pg_get_functiondef(x.funzione::regprocedure);
+    if position(x.nuovo in d) > 0 then continue; end if; -- già fatto: la migrazione si può rieseguire
+    if (length(d) - length(replace(d, x.vecchio, ''))) / length(x.vecchio) <> 1 then raise exception 'Non riconosco %', x.funzione; end if;
+    execute replace(d, x.vecchio, x.nuovo);
+  end loop;
+end $$;
+
+-- ---------- 4) Copia notturna ----------
 do $$
 declare d text;
 begin

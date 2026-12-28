@@ -10,6 +10,8 @@ import { useTipiLavoro } from '../lib/useTipiLavoro'
 import { tempoInSecondi, secondiInTempo, formattaData, normalizzaTempo, tempoValido, tempoPlausibile, erroreTempoImpossibile, ERRORE_TEMPO_BREVE } from '../lib/tempo'
 import { STILI_COACH } from '../lib/pianoSquadra'
 import { eDoppione, messaggioDoppione } from '../lib/gareDoppie'
+import { graficiDal, useRegole } from '../lib/regole'
+import { FinoAQui } from './DalPiano'
 import ConEmoji from './ConEmoji'
 import PassoCss from './PassoCss'
 
@@ -55,7 +57,10 @@ function scalaTempi(valori) {
 // soloGare (genitore): niente tempi di allenamento
 // scriveTest: l'atleta può salvare il suo test CSS (il coach sempre)
 export default function SchedaProgressi({ atletaId, coach = false, soloGare = false, scriveTest = coach }) {
+  const { puo } = useRegole()
+  const daQuando = graficiDal(puo)
   const [punti, setPunti] = useState([])
+  const [perCss, setPerCss] = useState([]) // tutti: il passo CSS non dipende dai grafici
   const [lavoro, setLavoro] = useState('')
   const [vasca, setVasca] = useState(25)
   const [distanza, setDistanza] = useState('')
@@ -73,11 +78,11 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
       soloGare ? Promise.resolve({ data: [] }) : caricaTutto(() => supabase.from('allenamenti').select('*').eq('atleta_id', atletaId)),
       caricaTutto(() => supabase.from('gare').select('*').eq('atleta_id', atletaId)),
     ])
-    const lista = []
+    const tutti = []
     ;(a || []).forEach((r) => {
       const secondi = [...(r.passaggi || []), r.tempo_totale].map(tempoInSecondi).filter((x) => x !== null)
       if (!secondi.length) return
-      lista.push({
+      tutti.push({
         id: r.id, tabella: 'allenamenti', fonte: 'Allenamento', data: r.data_allenamento || (r.created_at || '').slice(0, 10),
         distanza: r.distanza, stile: r.stile, lavoro: r.tipo_lavoro || 'Altro', sec: Math.min(...secondi),
         nome: `${r.tipo_lavoro}${r.ripetizioni ? ` · ${r.ripetizioni}×${r.distanza} m` : ''}`,
@@ -86,8 +91,10 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
     ;(g || []).forEach((r) => {
       const sec = tempoInSecondi(r.tempo)
       if (sec === null) return
-      lista.push({ id: r.id, tabella: 'gare', fonte: 'Gara', lavoro: GARE, data: r.data_gara, distanza: r.distanza, stile: r.stile, vasca: vascaDi(r), sec, nome: r.nome_gara })
+      tutti.push({ id: r.id, tabella: 'gare', fonte: 'Gara', lavoro: GARE, data: r.data_gara, distanza: r.distanza, stile: r.stile, vasca: vascaDi(r), sec, nome: r.nome_gara })
     })
+    const lista = tutti.filter((p) => !daQuando || p.data >= daQuando)
+    setPerCss(tutti)
     setPunti(lista)
     // se l'atleta ha gare in una sola vasca, si parte da quella
     const vasche = new Set(lista.filter((p) => p.fonte === 'Gara').map((p) => p.vasca))
@@ -108,7 +115,7 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
     scelta.current = prossima
     setDistanza(prossima.distanza)
     setStile(prossima.stile)
-  }, [atletaId, soloGare])
+  }, [atletaId, soloGare, daQuando])
 
   useEffect(() => { carica() }, [carica])
 
@@ -163,8 +170,10 @@ export default function SchedaProgressi({ atletaId, coach = false, soloGare = fa
         </>
       )}
 
+      <FinoAQui dal={daQuando} />
+
       {/* il passo per gli allenamenti: per atleta e coach, non per il genitore */}
-      {!soloGare && <PassoCss atletaId={atletaId} punti={punti} puoScrivere={scriveTest} onSalvato={() => carica()} />}
+      {!soloGare && <PassoCss atletaId={atletaId} punti={perCss} puoScrivere={scriveTest} onSalvato={() => carica()} />}
 
       <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
         <div className="grid grid-cols-2 gap-3 mb-3">

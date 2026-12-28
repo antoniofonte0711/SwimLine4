@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useFigli } from '../lib/famiglia'
+import { useRegole } from '../lib/regole'
+import DalPiano from './DalPiano'
 import { Sezione } from './Impostazione'
 import { ConsensoFiglio } from './Benessere'
 
@@ -13,6 +15,7 @@ const STATO = {
 // Profilo del genitore: i figli collegati e la scelta di nuovi figli dall'elenco della squadra
 export default function FigliGenitore() {
   const { figli, ricarica } = useFigli()
+  const { puo } = useRegole()
   const [aperto, setAperto] = useState(false)
   const [atleti, setAtleti] = useState([])
   const [scelti, setScelti] = useState([])
@@ -64,7 +67,7 @@ export default function FigliGenitore() {
         {f.stato === 'approvato' && <ConsensoFiglio atletaId={f.atleta_id} nome={f.nome} />}
         </div>
       ))}
-      {aperto ? (
+      {!puo('p_genitori') ? <DalPiano piano="Base" className="my-3">Vedere gare e presenze dei figli.</DalPiano> : aperto ? (
         <div className="py-3">
           <p className="text-sm font-bold text-abisso mb-2">Chi sono i tuoi figli?</p>
           {disponibili.length === 0 && <p className="text-sm text-slate-500 mb-2">Nessun altro atleta in squadra.</p>}
