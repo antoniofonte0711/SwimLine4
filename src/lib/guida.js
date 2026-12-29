@@ -351,7 +351,8 @@ export const GUIDA = [
     id: 'risultati', titolo: 'Risultati (coach)', pagine: ['/risultati'], per: ['coach'],
     passi: [
       ['Data dell\'allenamento', 'Il giorno di cui scrivere i tempi.'],
-      ['Atleta', 'Scegli l\'atleta, uno alla volta. Se hai segnato le presenze di quel giorno compaiono solo i presenti (senza presenze segnate si vedono tutti).'],
+      ['Inserisci i risultati di oggi', 'Tutto l\'allenamento in una volta: fotografa il foglio (anche più foto) oppure scrivi. Il lavoro (8x100 sl) e sotto gli atleti con i tempi (Rossi 1\'05 1\'06), oppure l\'atleta e sotto i suoi lavori. Un trattino salta una ripetizione. Controlla e salva; quello che manca lo aggiungi dopo.'],
+      ['Atleta', 'Per vedere o correggere i tempi di uno solo. Se hai segnato le presenze di quel giorno compaiono solo i presenti (senza presenze segnate si vedono tutti).'],
       ['Passaggio 1, 2…', 'Un tempo per ogni ripetizione (5810 = 58"10; 1.20 = 1\'20"). Con stili diversi ogni casella dice il suo stile. Nelle serie a giri i tempi vanno giro per giro.'],
       ['Tempo medio', 'Se un atleta non ricorda i singoli passaggi: "Non ricordo tutti i tempi: scrivo la media". Conta come un tempo normale.'],
       ['Salva risultati', 'Gli atleti li vedono subito; poi passa all\'atleta successivo.'],

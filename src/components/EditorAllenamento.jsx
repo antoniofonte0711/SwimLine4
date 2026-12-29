@@ -1074,7 +1074,7 @@ export default function EditorAllenamento({ squadra, giorno, onChiudi }) {
         <button onClick={() => setModifica(true)} className="w-full font-bold text-blue-600 bg-blue-50 rounded-2xl py-3 mb-3">Modifica</button>
         {stato === 'pubblicato' && (
           <div className="text-right">
-            <Link to={`/risultati?data=${giorno}`} className="cliccabile inline-flex items-center min-h-[44px] px-2 text-sm font-semibold text-blue-600">Scrivi i tempi degli atleti →</Link>
+            <Link to={`/risultati?data=${giorno}`} className="cliccabile inline-flex items-center min-h-[44px] px-2 text-sm font-semibold text-blue-600">Inserisci i risultati →</Link>
           </div>
         )}
       </>
