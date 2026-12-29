@@ -17,6 +17,7 @@ import { AvvisoProgrammato } from '../components/Programmazione'
 import OrarioFisso from '../components/OrarioFisso'
 import { useGiorniInseriti } from '../lib/inseriti'
 import PeriodoSettimana from '../components/PeriodoSettimana'
+import FotoPeriodi from '../components/FotoPeriodi'
 import { PERIODI, periodoDi, settimanaDi, usePeriodiSquadra } from '../lib/periodi'
 
 const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre']
@@ -143,6 +144,8 @@ export default function Calendario() {
     setAnno(d.getFullYear())
     setMese(d.getMonth())
   }
+  // dopo la foto del programma: il mese del primo periodo segnato
+  const vaiA = (d) => { setAnno(Number(d.slice(0, 4))); setMese(Number(d.slice(5, 7)) - 1); setScelto(d) }
   const vuote = (new Date(anno, mese, 1).getDay() + 6) % 7
   const giorniMese = new Date(anno, mese + 1, 0).getDate()
   const celle = [...Array(vuote).fill(null), ...Array.from({ length: giorniMese }, (_, i) => i + 1)]
@@ -253,6 +256,7 @@ export default function Calendario() {
         )}
       </div>
 
+      {isCoach && squadra && <FotoPeriodi key={squadra.id} squadraId={squadra.id} onSegnati={vaiA} />}
       {isCoach && squadra && <GiorniAllenamento squadra={squadra} giorni={giorniSquadra} />}
       {isCoach && squadra && <OrarioFisso squadra={squadra} giorno={scelto} onApplicato={() => setGiro((g) => g + 1)} />}
 

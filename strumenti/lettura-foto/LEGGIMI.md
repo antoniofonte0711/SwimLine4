@@ -7,6 +7,8 @@ le trasforma in lavori e aspetta la sua conferma.
   `correggi.js`: rimette a posto gli scambi tipici ("8450" = 8x50) e segnala i dubbi.
 - `src/lib/leggiAllenamento.js`: lo stesso lettore di "Incolla o detta"; `mancano` dice dove non sono scritti stile e tipo.
 - `src/components/IncollaAllenamento.jsx`: la schermata.
+- Programma della stagione (carico, scarico, preparazione gara), dal Calendario: `src/lib/leggiPeriodi.js` dal testo alle date,
+  `correggiPeriodi.js` gli scambi tipici, `src/components/FotoPeriodi.jsx` la schermata. Legge righe e tabelle scritte, non i colori.
 
 ## Modelli
 PP-OCRv6 di PaddlePaddle, licenza Apache 2.0, da huggingface.co/PaddlePaddle, senza modifiche:
