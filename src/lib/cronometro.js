@@ -321,20 +321,24 @@ export async function inviaTempi(supabase, sessione, suSalvato, soloFiniti = fal
   for (const [id, pezzi] of Object.entries(inSospeso(sessione, soloFiniti))) {
     const atleta = sessione.atleti.find((a) => a.id === id)
     for (const { nuovi, stile } of pezzi) {
-      // si rileggono ogni volta: l'atleta può aver scritto qualcosa nel frattempo
-      const { data, error } = await supabase.from('allenamenti').select('*').eq('atleta_id', id).eq('data_allenamento', sessione.giorno).order('created_at')
-      if (error) return error
-      const scritture = lavoriDaScrivere({
-        righe: sessione.piano.righe, proprioStile: atleta?.proprio_stile, esistenti: data || [], nuovi, stile, atletaId: id, giorno: sessione.giorno,
-      })
-      for (const { id: riga, campi, elimina } of scritture) {
-        const { error: e } = elimina ? await supabase.from('allenamenti').delete().eq('id', riga)
-          : riga ? await supabase.from('allenamenti').update(campi).eq('id', riga)
-          : await supabase.from('allenamenti').insert(campi)
-        if (e) return e
-      }
+      const e = await scriviTempiAtleta(supabase, { righe: sessione.piano.righe, proprioStile: atleta?.proprio_stile, nuovi, stile, atletaId: id, giorno: sessione.giorno })
+      if (e) return e
       suSalvato(id, nuovi)
     }
+  }
+  return null
+}
+
+// Aggiunge i tempi nuovi di un atleta a quelli che ha già quel giorno. Restituisce l'errore, o null se è andata.
+export async function scriviTempiAtleta(supabase, { righe, proprioStile, nuovi, stile, atletaId, giorno }) {
+  // si rileggono ogni volta: l'atleta può aver scritto qualcosa nel frattempo
+  const { data, error } = await supabase.from('allenamenti').select('*').eq('atleta_id', atletaId).eq('data_allenamento', giorno).order('created_at')
+  if (error) return error
+  for (const { id: riga, campi, elimina } of lavoriDaScrivere({ righe, proprioStile, esistenti: data || [], nuovi, stile, atletaId, giorno })) {
+    const { error: e } = elimina ? await supabase.from('allenamenti').delete().eq('id', riga)
+      : riga ? await supabase.from('allenamenti').update(campi).eq('id', riga)
+      : await supabase.from('allenamenti').insert(campi)
+    if (e) return e
   }
   return null
 }

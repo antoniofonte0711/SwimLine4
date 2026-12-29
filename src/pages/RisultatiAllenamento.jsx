@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import AppShell from '../components/AppShell'
 import RisultatiAtleta from '../components/RisultatiAtleta'
 import RisultatiSquadra from '../components/RisultatiSquadra'
+import ScriviTempiSquadra from '../components/ScriviTempiSquadra'
 import SelettoreData from '../components/SelettoreData'
 import { SenzaSquadra } from '../components/PianoCard'
 import { dataLocale } from '../lib/lavori'
@@ -18,14 +19,16 @@ export default function RisultatiAllenamento() {
   const [params] = useSearchParams()
   const [giorno, setGiorno] = useState(params.get('data') || dataLocale())
   const { squadra, pronto } = useMiaSquadra()
+  const [tuttiAperto, setTuttiAperto] = useState(false) // si scrivono i tempi di tutti: il resto si nasconde (senza perdere quello che c'è scritto)
   const [atleti, setAtleti] = useState([])
   const [atleta, setAtleta] = useState('')
   const [piano, setPiano] = useState(null)
   const [presenze, setPresenze] = useState([]) // presenze segnate per quel giorno
+  const [versione, setVersione] = useState(0) // cresce quando si salvano i tempi di tutti: gli elenchi sotto si rileggono
 
   useEffect(() => {
     if (!squadra) return
-    supabase.from('profiles').select('id, nome, cognome').in('role', ['atleta', 'admin']).eq('squadra_id', squadra.id).order('cognome')
+    supabase.from('profiles').select('id, nome, cognome, proprio_stile').in('role', ['atleta', 'admin']).eq('squadra_id', squadra.id).order('cognome')
       .then(({ data }) => {
         const ord = ordinaPersone(data)
         setAtleti(ord)
@@ -58,17 +61,25 @@ export default function RisultatiAllenamento() {
         : (
           <>
             <div className="bg-white rounded-3xl p-5 mb-3 shadow-card">
-              <SelettoreData etichetta="Data dell'allenamento" valore={giorno} onChange={setGiorno} />
-              <label className="block text-xs text-slate-500 mt-3 mb-1"><ConEmoji>Atleta</ConEmoji></label>
-              <select value={scelto} onChange={(e) => setAtleta(e.target.value)} className={CAMPO}>
-                <option value={TUTTI}>Tutta la squadra (elenco di tutti)</option>
-                {visibili.length === 0 && <option value="" disabled>{atleti.length ? 'Nessun atleta presente' : 'Nessun atleta nella squadra'}</option>}
-                {visibili.map((a) => <option key={a.id} value={a.id}>{a.nome} {a.cognome}</option>)}
-              </select>
+              <SelettoreData etichetta="Data dell'allenamento" valore={giorno} onChange={(g) => { setGiorno(g); setTuttiAperto(false) }} />
+              <div hidden={tuttiAperto}>
+                <label className="block text-xs text-slate-500 mt-3 mb-1"><ConEmoji>Atleta</ConEmoji></label>
+                <select value={scelto} onChange={(e) => setAtleta(e.target.value)} className={CAMPO}>
+                  <option value={TUTTI}>Tutta la squadra (elenco di tutti)</option>
+                  {visibili.length === 0 && <option value="" disabled>{atleti.length ? 'Nessun atleta presente' : 'Nessun atleta nella squadra'}</option>}
+                  {visibili.map((a) => <option key={a.id} value={a.id}>{a.nome} {a.cognome}</option>)}
+                </select>
+              </div>
             </div>
-            {haPresenze && <p className="text-xs text-slate-500 mb-2 px-1">Si vedono solo i presenti ({visibili.length} su {atleti.length}).</p>}
-            {scelto === TUTTI && <RisultatiSquadra key={giorno} piano={piano} atleti={visibili} giorno={giorno} />}
-            {scelto && scelto !== TUTTI && <RisultatiAtleta key={scelto + giorno} piano={piano} atletaId={scelto} giorno={giorno} />}
+            {piano?.righe?.length > 0 && visibili.length > 0 && (
+              <ScriviTempiSquadra key={squadra.id + giorno} squadraId={squadra.id} piano={piano} atleti={visibili} giorno={giorno} soloPresenti={haPresenze}
+                onAperto={setTuttiAperto} onSalvati={() => { setVersione((v) => v + 1); setAtleta(TUTTI) }} />
+            )}
+            <div hidden={tuttiAperto}>
+              {haPresenze && <p className="text-xs text-slate-500 mb-2 px-1">Si vedono solo i presenti ({visibili.length} su {atleti.length}).</p>}
+              {scelto === TUTTI && <RisultatiSquadra key={giorno + versione} piano={piano} atleti={visibili} giorno={giorno} />}
+              {scelto && scelto !== TUTTI && <RisultatiAtleta key={scelto + giorno + versione} piano={piano} atletaId={scelto} giorno={giorno} />}
+            </div>
           </>
         )}
     </AppShell>
