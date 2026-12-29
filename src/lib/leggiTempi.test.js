@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('./supabaseClient', () => ({ supabase: {} }))
 import { blocchiDa, lavoriDaScrivere } from './cronometro'
-import { componiTempi, correggiFoglioTempi, leggiFoglioTempi, leggiTempo, tempiDaSalvare, tempoStrano, trovaAtleta } from './leggiTempi'
+import { componiTempi, correggiFoglioTempi, leggiFoglioTempi, leggiTempo, leggiNota, tempiDaSalvare, tempoStrano, trovaAtleta } from './leggiTempi'
 
 const atleti = [
   { id: 'r', nome: 'Luca', cognome: 'Rossi' }, { id: 'b', nome: 'Luca', cognome: 'Bianchi' },
@@ -33,13 +33,14 @@ describe('leggiTempo', () => {
   it('se così non ha senso prova un altro modo e lo segnala', () => {
     expect(leggiTempo('324', 50)).toEqual({ tempo: '32"40', dubbio: true, strano: false })
     expect(leggiTempo("32'40", 50)).toEqual({ tempo: '32"40', dubbio: true, strano: false })
-    expect(leggiTempo('1105', 100, true)).toEqual({ tempo: `1'05"00`, dubbio: true, strano: false })
+    expect(leggiTempo('1105', 100, { daFoto: true })).toEqual({ tempo: `1'05"00`, dubbio: true, strano: false })
     expect(leggiTempo('1053', 100)).toEqual({ tempo: `1'05"30`, dubbio: true, strano: false })
     expect(leggiTempo('65', 100).tempo).toBe(`1'05"00`)
     expect(leggiTempo('75.4', 100).tempo).toBe(`1'15"40`)
   })
   it('strano o non è un tempo', () => {
-    expect(leggiTempo('12', 100).strano).toBe(true)
+    expect(leggiTempo('12"30', 200, {}).strano).toBe(false) // 2'12"30, segnalato
+    expect(leggiTempo("9'59", 100).strano).toBe(true)
     expect(leggiTempo("1'75", 100).tempo).toBe(null)
     expect(leggiTempo('1234567', 100).tempo).toBe(null)
     expect(tempoStrano('10"50', 25)).toBe(false)
@@ -74,6 +75,24 @@ describe('foglio dei tempi', () => {
     expect(f.salva).toEqual({ r: { 1: { '1-0': `1'05"00`, '1-1': `1'06"00` } }, b: { 2: { '2-0': '32"40', '2-1': '33"10', '2-2': '33"00' } } })
     expect(f.nonCapite).toEqual(['Tempi di oggi', "8x25 fa (non è nell'allenamento di questo giorno)", 'Verdi 15.2'])
   })
+  it('tutta la giornata scritta per atleta, sotto o accanto al nome', () => {
+    const tutto = { r: { 0: { '0-0': `5'10"00` }, 1: { '1-0': `1'05"00`, '1-1': `1'06"00` }, 2: { '2-0': '33"20', '2-1': '34"00' } } }
+    expect(leggi("ROSSI\n400 sl 5'10\n4x100 sl 1'05 1'06\n4x50 do: 33.2 34").salva).toEqual(tutto)
+    expect(leggi("Rossi\n400 sl\n5'10\n4x100 sl B1 rip 1'30\n1'05 1'06\n4x50 do\n33.2 34").salva).toEqual(tutto)
+    expect(leggi("Rossi 400 sl 5'10 4x100 1'05 1'06 4x50 33.2 34").salva).toEqual(tutto)
+    const due = leggi("Rossi\n4x100 1'05\n4x50 33\n\nVerdi\n4x100 1'15\n8x25 15.2\n4x50 38")
+    expect(due.salva).toEqual({ r: { 1: { '1-0': `1'05"00` }, 2: { '2-0': '33"00' } }, v: { 1: { '1-0': `1'15"00` }, 2: { '2-0': '38"00' } } })
+    expect(due.nonCapite).toEqual(["8x25 (non è nell'allenamento di questo giorno)", '15.2'])
+  })
+  it('tipo davanti al lavoro', () => {
+    const f = leggi("Risc 400 sl\nRossi 5'10")
+    expect([f.salva, f.nonCapite]).toEqual([{ r: { 0: { '0-0': `5'10"00` } } }, []])
+  })
+  it('più foto: le righe uguali contano una volta, una riletta sostituisce la prima', () => {
+    const f = leggi("4x100 sl\nRossi 1'05 1'06\nVerdi 1'15 1'16 1'17 1'18\n\n4x100 sl\nRossi 1'05 1'06\nVerdi 1'15 1'16 1'17 1'19\nBianchi 1'10")
+    expect(f.salva).toEqual({ r: { 1: { '1-0': `1'05"00`, '1-1': `1'06"00` } }, b: { 1: { '1-0': `1'10"00` } },
+      v: { 1: { '1-0': `1'15"00`, '1-1': `1'16"00`, '1-2': `1'17"00`, '1-3': `1'19"00` } } })
+  })
   it('nelle serie si va giro per giro', () => {
     expect(leggi("Rossi 2'20 1'08 2'22 1'09", 3).salva.r[3]).toEqual({ '3-0': `2'20"00`, '4-0': `1'08"00`, '3-1': `2'22"00`, '4-1': `1'09"00` })
   })
@@ -91,13 +110,45 @@ describe('foglio dei tempi', () => {
   it('avvisi: tempi in più, strani, parole', () => {
     const [r] = leggi("Rossi 1'05 1'06 1'07 1'08 1'09 stanco", 1).righe
     expect(r.avvisi).toEqual(['Non ho capito "stanco": resta fuori', 'Ci sono più tempi che ripetizioni (4): gli ultimi restano fuori'])
-    expect(leggi('Rossi 12', 1).righe[0].avvisi[0]).toMatch(/strano/)
+    expect(leggi("Rossi 9'50", 1).righe[0].avvisi[0]).toMatch(/strano/)
   })
   it('si salvano con le stesse regole del cronometro, senza toccare gli altri passaggi', () => {
     const { salva } = leggi("Rossi - - 1'04", 1)
     expect(lavoriDaScrivere({ righe: piano.righe, nuovi: salva.r[1], atletaId: 'r', giorno: '2026-12-29',
       esistenti: [{ id: 'x', atleta_id: 'r', tipo_lavoro: 'B1', distanza: 100, stile: 'Stile libero', ripetizioni: 4, passaggi: [`1'09"00`] }] }))
       .toEqual([{ id: 'x', campi: { passaggi: [`1'09"00`, '', `1'04"00`], ripetizioni: 4, stile: 'Stile libero' } }])
+  })
+})
+
+describe('nota del coach', () => {
+  const conNota = (nota, testo) => {
+    const n = leggiNota(nota, { atleti, blocchi })
+    return { n, ...leggi(testo, n.blocco, {}), ...(() => {
+      const f = leggiFoglioTempi(testo, { atleti, blocchi, ...n })
+      return { salva: tempiDaSalvare(componiTempi(f.righe, { atleti, blocchi, minuto: n.minuto })) }
+    })() }
+  }
+  it('sigle di atleti e di lavori', () => {
+    const f = conNota('RO = Rossi, BI = Bianchi; A sta per 4x100 sl', "A\nRO 1'05\nBI 1'10")
+    expect(f.salva).toEqual({ r: { 1: { '1-0': `1'05"00` } }, b: { 1: { '1-0': `1'10"00` } } })
+    expect(f.n.capito).toEqual(['RO = Rossi', 'BI = Bianchi', 'A = 4x100 sl'])
+  })
+  it('lavoro, minuto sottinteso, ordine degli atleti', () => {
+    const f = conNota('è tutto 4x100. Manca il minuto\nin ordine: Rossi, Bianchi e Verdi', '05 06\n10 11.5\n15')
+    expect(f.salva).toEqual({ r: { 1: { '1-0': `1'05"00`, '1-1': `1'06"00` } }, b: { 1: { '1-0': `1'10"00`, '1-1': `1'11"50` } }, v: { 1: { '1-0': `1'15"00` } } })
+    expect(f.n.nonCapito).toEqual([])
+  })
+  it('quello che non capisce lo dice', () => {
+    expect(leggiNota('scritto di fretta', { atleti, blocchi }).nonCapito).toEqual(['scritto di fretta'])
+    expect(leggiNota('ZZ = Esposito', { atleti, blocchi }).nonCapito).toEqual(['ZZ = Esposito'])
+  })
+})
+
+describe('tabella con i nomi in alto', () => {
+  it('ogni colonna è un atleta', () => {
+    const f = leggi("4x100 sl\nRossi  Luca B.  Verdi\n1'05 1'10 1'15\n1'06 - 1'16\n1'07 1'12")
+    expect(f.salva).toEqual({ r: { 1: { '1-0': `1'05"00`, '1-1': `1'06"00` } }, b: { 1: { '1-0': `1'10"00` } }, v: { 1: { '1-0': `1'15"00`, '1-1': `1'16"00` } } })
+    expect(f.nonCapite).toEqual(["1'07 1'12"])
   })
 })
 

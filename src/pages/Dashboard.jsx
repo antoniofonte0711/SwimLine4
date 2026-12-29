@@ -370,7 +370,7 @@ function OggiCoach({ squadra, giorno, settimana, onScrivi, onSpostato, avviso })
       sotto: segnati === 0 ? `Nessuno segnato su ${atleti.length}` : `${segnati} su ${atleti.length} segnati`,
     },
     piano?.pubblicato && passato && {
-      to: `/risultati?data=${giorno}`, icona: 'cronometro', titolo: 'Scrivi i tempi degli atleti', sotto: 'Dell\'allenamento di questo giorno',
+      to: `/risultati?data=${giorno}`, icona: 'cronometro', titolo: giorno === dataLocale() ? 'Inserisci i risultati di oggi' : 'Inserisci i risultati del giorno', sotto: 'I tempi di tutta la squadra, con la foto o a mano',
     },
     certificati.length > 0 && vede('squadra') && puo('p_certificati') && {
       to: '/squadra', icona: 'clessidra', urgente: scaduti.length > 0,

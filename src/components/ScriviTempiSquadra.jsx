@@ -1,25 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
 import { blocchiDa, scriviTempiAtleta, titoloBlocco } from '../lib/cronometro'
 import { erroreDiRete } from '../lib/codaOffline'
-import { STILI } from '../lib/lavori'
-import { componiTempi, correggiFoglioTempi, leggiFoglioTempi, tempiDaSalvare } from '../lib/leggiTempi'
+import { dataLocale, STILI } from '../lib/lavori'
+import { componiTempi, correggiFoglioTempi, leggiFoglioTempi, leggiNota, tempiDaSalvare } from '../lib/leggiTempi'
 import { abbinaTempiAtleta, aScelta, conProprioStile, letturaRiga } from '../lib/pianoSquadra'
 import { supabase } from '../lib/supabaseClient'
 import { useFotoFoglio } from '../lib/useFotoFoglio'
 import FotoFoglio from './FotoFoglio'
 import Icona from './Icona'
 
-const ESEMPIO = `Rossi 1'05 1'06 1'04
+const ESEMPIO = `8x100 sl
+Rossi 1'05 1'06 1'04
 Bianchi 1'10 1'11 - 1'12
-Verdi 58"4 59"1`
+
+4x50 dorso
+Rossi 36.4 37.1`
 const CAMPO = 'w-full min-h-[46px] border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-[15px] font-semibold text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white'
 const righeDi = (b) => (b.serie ? b.righe.map((x) => x.riga) : [b.riga])
 
-// Coach: i tempi di tutta la squadra in una volta, dalla foto del foglio o scritti riga per riga ("Rossi 1'05 1'06").
+// Coach: i risultati di tutto l'allenamento in una volta, dalla foto del foglio (anche più foto) o scritti.
 // Stesso principio dell'allenamento: legge, fa vedere cosa ha capito, e non salva niente finché non lo dice lui.
 export default function ScriviTempiSquadra({ squadraId, piano, atleti, giorno, soloPresenti, onAperto, onSalvati }) {
   const [modo, setModo] = useState(null) // null | 'foto' | 'testo'
   const [testo, setTesto] = useState('')
+  const [nota, setNota] = useState('') // com'è scritto il foglio, a parole del coach
   const blocchi = useMemo(() => blocchiDa(piano), [piano])
   const [lavoro, setLavoro] = useState(blocchi.length === 1 ? 0 : null)
   const [scelte, setScelte] = useState({}) // nome scritto -> atleta scelto dal coach
@@ -28,8 +32,11 @@ export default function ScriviTempiSquadra({ squadraId, piano, atleti, giorno, s
   const [salvo, setSalvo] = useState(false)
   const [errore, setErrore] = useState('')
   const [fatto, setFatto] = useState(0)
+  const oggi = giorno === dataLocale()
+  const titolo = oggi ? 'Inserisci i risultati di oggi' : 'Inserisci i risultati del giorno'
   const daFoto = modo === 'foto'
-  const { foto, leggendo, leggi, togli, contate, restano, finite, segnaUsata } = useFotoFoglio({ squadraId, attiva: daFoto, correggi: correggiFoglioTempi, onTesto: setTesto })
+  const { foto, leggendo, leggi, togli, contate, restano, finite, segnaUsata } = useFotoFoglio({ squadraId, attiva: daFoto, correggi: correggiFoglioTempi, somma: true,
+    onTesto: (t) => { if (t) setTesto((v) => (v.trim() ? `${v.trimEnd()}\n\n${t}` : t)) } })
 
   const idAtleti = atleti.map((a) => a.id).join(',')
   useEffect(() => {
@@ -40,8 +47,9 @@ export default function ScriviTempiSquadra({ squadraId, piano, atleti, giorno, s
     return () => { attivo = false }
   }, [modo, idAtleti, giorno])
 
-  const { righe: lette, nonCapite } = useMemo(() => leggiFoglioTempi(testo, { atleti, blocchi, blocco: lavoro }), [testo, atleti, blocchi, lavoro])
-  const righe = useMemo(() => componiTempi(lette, { atleti, blocchi, scelte, daFoto }), [lette, atleti, blocchi, scelte, daFoto])
+  const spiega = useMemo(() => leggiNota(nota, { atleti, blocchi }), [nota, atleti, blocchi])
+  const { righe: lette, nonCapite } = useMemo(() => leggiFoglioTempi(testo, { atleti, blocchi, blocco: lavoro ?? spiega.blocco, sigle: spiega.sigle, ordine: spiega.ordine }), [testo, atleti, blocchi, lavoro, spiega])
+  const righe = useMemo(() => componiTempi(lette, { atleti, blocchi, scelte, daFoto, minuto: spiega.minuto }), [lette, atleti, blocchi, scelte, daFoto, spiega.minuto])
   const pronti = useMemo(() => tempiDaSalvare(righe), [righe])
   const quanti = Object.keys(pronti).length
   const usati = [...new Set(righe.map((r) => r.blocco))]
@@ -55,7 +63,7 @@ export default function ScriviTempiSquadra({ squadraId, piano, atleti, giorno, s
   })), [atleti, piano, esistenti])
   const cambiati = (r) => r.tempi.filter((t) => t.casella && t.tempo && prima[r.atletaId]?.[t.casella.chiave] && prima[r.atletaId][t.casella.chiave] !== t.tempo)
 
-  const chiudi = () => { setTesto(''); togli(); setScelte({}); setErrore(''); setModo(null); onAperto(false) }
+  const chiudi = () => { setTesto(''); setNota(''); togli(); setScelte({}); setErrore(''); setLavoro(blocchi.length === 1 ? 0 : null); setModo(null); onAperto(false) }
   const apri = (m) => { setFatto(0); setModo(m); onAperto(true) }
 
   async function salva() {
@@ -86,44 +94,52 @@ export default function ScriviTempiSquadra({ squadraId, piano, atleti, giorno, s
 
   if (!modo) {
     return (
-      <section aria-label="Tempi di tutta la squadra" className="bg-white rounded-3xl p-4 mb-3 shadow-card">
-        <h2 className="font-display text-lg font-extrabold text-abisso leading-tight">Tempi di tutta la squadra</h2>
-        <p className="text-xs text-slate-500 mb-3">Fotografa il foglio oppure scrivili tu, una riga per atleta.</p>
+      <section aria-label={titolo} className="bg-white rounded-3xl p-4 mb-3 shadow-card">
+        <h2 className="font-display text-lg font-extrabold text-abisso leading-tight">{titolo}</h2>
+        <p className="text-xs text-slate-500 mb-3">I tempi di tutto l'allenamento e di tutta la squadra, in una volta. Puoi aggiungerne altri dopo.</p>
         <div className="grid grid-cols-2 gap-2">
-          {[['foto', 'fotocamera', 'Foto dei tempi'], ['testo', 'matita', 'Scrivi i tempi']].map(([m, icona, nome]) => (
+          {[['foto', 'fotocamera', 'Fai la foto'], ['testo', 'matita', 'Scrivi a mano']].map(([m, icona, nome]) => (
             <button key={m} type="button" onClick={() => apri(m)}
               className="cliccabile min-h-[48px] px-2 flex items-center justify-center gap-2 text-[15px] font-bold text-blue-600 bg-schiuma rounded-2xl">
               <Icona nome={icona} className="w-5 h-5" spessore={1.9} />{nome}
             </button>
           ))}
         </div>
-        {fatto > 0 && <p role="status" className="mt-3 text-sm font-semibold text-green-700 bg-green-50 rounded-2xl px-3 py-2">Salvati i tempi di {fatto === 1 ? '1 atleta' : `${fatto} atleti`}.</p>}
+        {fatto > 0 && <p role="status" className="mt-3 text-sm font-semibold text-green-700 bg-green-50 rounded-2xl px-3 py-2">Salvati i risultati di {fatto === 1 ? '1 atleta' : `${fatto} atleti`}. Se manca qualcosa, aggiungi un'altra foto.</p>}
       </section>
     )
   }
 
   return (
-    <section aria-label={daFoto ? 'Tempi dalla foto del foglio' : 'Scrivi i tempi di tutta la squadra'} className="bg-white rounded-3xl p-4 mb-3 shadow-card">
-      <h2 className="font-display text-lg font-extrabold text-abisso leading-tight mb-2">{daFoto ? 'Foto dei tempi' : 'Scrivi i tempi'}</h2>
-      <label htmlFor="lavoro-tempi" className="block text-xs text-slate-500 mb-1">Di quale lavoro sono?</label>
-      <select id="lavoro-tempi" value={lavoro ?? ''} onChange={(e) => setLavoro(e.target.value === '' ? null : Number(e.target.value))} className={`${CAMPO} mb-3`}>
-        <option value="">Scegli il lavoro</option>
-        {blocchi.map((b, i) => <option key={i} value={i}>{i + 1}. {titoloBlocco(b)} · {[...new Set(righeDi(b).map((r) => r.tipo_lavoro))].join(', ')}</option>)}
-      </select>
-
+    <section aria-label={titolo} className="bg-white rounded-3xl p-4 mb-3 shadow-card">
+      <h2 className="font-display text-lg font-extrabold text-abisso leading-tight mb-2">{titolo}</h2>
       {daFoto && (
-        <FotoFoglio foto={foto} leggendo={leggendo} onFoto={leggi} contate={contate} restano={restano} finite={finite} alt="Il foglio dei tempi fotografato">
+        <FotoFoglio foto={foto} leggendo={leggendo} onFoto={leggi} contate={contate} restano={restano} finite={finite} somma alt="Il foglio dei tempi fotografato">
           <p className="rounded-2xl bg-schiuma px-3 py-3 text-[13px] text-slate-600">
-            Una riga per atleta, in stampatello: <b className="text-abisso">nome e tempi in ordine</b>. Se sul foglio ci sono più lavori, scrivi il lavoro
-            sopra i suoi tempi (<b className="text-abisso">8x100 sl</b>).
+            Fotografa il foglio con i tempi di oggi: servono <b className="text-abisso">i nomi, i lavori</b> (8x100 sl) <b className="text-abisso">e i tempi</b>.
+            Se non entra tutto, dopo puoi aggiungere altre foto.
           </p>
         </FotoFoglio>
+      )}
+
+      {daFoto && !finite && (
+        <div className="mt-3">
+          <label htmlFor="nota-tempi" className="block text-[13px] font-semibold text-abisso">Com'è scritto il foglio? <span className="font-normal text-slate-500">(facoltativo)</span></label>
+          <p className="text-xs text-slate-500 mb-2">Aiuta a leggerlo se ci sono sigle o manca qualcosa.</p>
+          <textarea id="nota-tempi" value={nota} onChange={(e) => setNota(e.target.value)} rows={3} maxLength={1000} autoCorrect="off" spellCheck={false}
+            placeholder={'RO = Rossi\nè tutto 8x100 sl\nmanca il minuto'}
+            className="w-full border border-slate-200 bg-bordo rounded-2xl px-3.5 py-2.5 text-base text-abisso focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white" />
+          <div aria-live="polite" className="text-[13px] font-semibold">
+            {spiega.capito.map((c) => <p key={c} className="mt-1 text-green-700">✓ {c}</p>)}
+            {spiega.nonCapito.length > 0 && <p className="mt-1 text-amber-900">Questo non lo capisco: {spiega.nonCapito.join(' · ')}. Prova così: RO = Rossi, oppure ordine: Rossi, Bianchi.</p>}
+          </div>
+        </div>
       )}
 
       {(!daFoto || (foto && !leggendo)) && (
         <>
           <label htmlFor="testo-tempi" className={`block text-xs text-slate-500 mb-2 ${daFoto ? 'mt-3' : ''}`}>
-            {daFoto ? 'Controlla con la foto e correggi qui.' : 'Una riga per atleta: nome e tempi in ordine. Un trattino salta una ripetizione.'}
+            {daFoto ? 'Controlla con la foto e correggi qui.' : 'Il lavoro e sotto gli atleti con i tempi, oppure l\'atleta e sotto i suoi lavori. Un trattino salta una ripetizione.'}
           </label>
           <textarea id="testo-tempi" value={testo} onChange={(e) => setTesto(e.target.value)} placeholder={ESEMPIO}
             rows={Math.min(14, Math.max(6, testo.split('\n').length + 1))} maxLength={6000}
@@ -135,11 +151,18 @@ export default function ScriviTempiSquadra({ squadraId, piano, atleti, giorno, s
         <p className="mt-2 rounded-2xl bg-amber-100 text-amber-900 px-3 py-2 text-[13px] break-words"><b>Guarda bene:</b> {dubbie.map((d) => d.scritto).join(' · ')}</p>
       )}
 
+      {!leggendo && blocchi.length > 1 && (lavoro !== null || usati.includes(null)) && (
+        <div className="mt-3 rounded-2xl bg-amber-100 p-3">
+          <label htmlFor="lavoro-tempi" className="block text-[13px] font-semibold text-amber-900 mb-1">Per alcuni tempi non c'è scritto il lavoro. Quale era?</label>
+          <select id="lavoro-tempi" value={lavoro ?? ''} onChange={(e) => setLavoro(e.target.value === '' ? null : Number(e.target.value))} className={CAMPO}>
+            <option value="">Scegli il lavoro</option>
+            {blocchi.map((b, i) => <option key={i} value={i}>{i + 1}. {titoloBlocco(b)} · {[...new Set(righeDi(b).map((r) => r.tipo_lavoro))].join(', ')}</option>)}
+          </select>
+        </div>
+      )}
       {righe.length > 0 && !leggendo && usati.map((b) => (
         <div key={b ?? 'nessuno'} className="mt-4">
-          {b === null
-            ? <p role="status" className="text-[13px] font-semibold text-amber-900 bg-amber-100 rounded-2xl px-3 py-2">Scegli qui sopra di quale lavoro sono questi tempi.</p>
-            : <h3 className="text-sm font-bold text-blue-700">{titoloBlocco(blocchi[b])}</h3>}
+          <h3 className="text-sm font-bold text-blue-700">{b === null ? 'Lavoro da scegliere' : titoloBlocco(blocchi[b])}</h3>
           {b !== null && righeDi(blocchi[b]).some(aScelta) && (
             <label className="flex items-center gap-2 mt-2 text-[13px] font-semibold text-slate-600">
               <span className="flex-1">Stile nuotato (il lavoro è a scelta)</span>
@@ -170,7 +193,7 @@ export default function ScriviTempiSquadra({ squadraId, piano, atleti, giorno, s
       ))}
       {nonCapite.length > 0 && !leggendo && (
         <div className="mt-2 rounded-2xl bg-amber-100 text-amber-900 px-3 py-2 text-[13px]">
-          <p className="font-bold">Non ho capito, quindi resta fuori:</p>
+          <p className="font-bold">Questo non l'ho letto. Correggilo qui sopra o aggiungi{daFoto ? ' un\'altra foto' : 'lo dopo'}, il resto si salva lo stesso:</p>
           {nonCapite.map((t, i) => <p key={i} className="break-words">{t}</p>)}
         </div>
       )}
@@ -180,7 +203,7 @@ export default function ScriviTempiSquadra({ squadraId, piano, atleti, giorno, s
         <button type="button" onClick={chiudi} disabled={salvo} className="cliccabile min-h-[48px] px-4 rounded-2xl font-bold text-slate-600 bg-bordo">Annulla</button>
         <button type="button" onClick={salva} disabled={!quanti || leggendo || salvo}
           className="cliccabile flex-1 min-h-[48px] rounded-2xl font-bold text-white bg-blue-600 disabled:opacity-40">
-          {salvo ? 'Salvo…' : quanti ? `Salva i tempi di ${quanti === 1 ? '1 atleta' : `${quanti} atleti`}` : 'Salva i tempi'}
+          {salvo ? 'Salvo…' : quanti ? `Salva i risultati di ${quanti === 1 ? '1 atleta' : `${quanti} atleti`}` : 'Salva i risultati'}
         </button>
       </div>
     </section>

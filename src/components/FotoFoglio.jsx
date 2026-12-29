@@ -1,7 +1,7 @@
 import { useRegole } from '../lib/regole'
 import DalPiano from './DalPiano'
 
-function ScegliFoto({ onFoto, rifai }) {
+function ScegliFoto({ onFoto, rifai, somma }) {
   const scelto = (e) => {
     const f = e.target.files?.[0]
     e.target.value = '' // la stessa foto si può riprovare
@@ -9,7 +9,7 @@ function ScegliFoto({ onFoto, rifai }) {
   }
   return (
     <div className="grid grid-cols-2 gap-2 mt-3">
-      {[[rifai ? 'Rifai la foto' : 'Scatta la foto', { capture: 'environment' }, rifai ? 'text-blue-600 bg-schiuma' : 'text-white bg-blue-600'], ['Dalla galleria', {}, 'text-blue-600 bg-schiuma']].map(([nome, extra, colori]) => (
+      {[[rifai ? (somma ? 'Aggiungi una foto' : 'Rifai la foto') : 'Scatta la foto', { capture: 'environment' }, rifai ? 'text-blue-600 bg-schiuma' : 'text-white bg-blue-600'], ['Dalla galleria', {}, 'text-blue-600 bg-schiuma']].map(([nome, extra, colori]) => (
         <label key={nome} className={`cliccabile flex items-center justify-center min-h-[48px] px-2 rounded-2xl font-bold text-center focus-within:ring-2 focus-within:ring-blue-400 ${colori}`}>
           {nome}
           <input type="file" accept="image/*" {...extra} onChange={scelto} className="sr-only" />
@@ -21,7 +21,7 @@ function ScegliFoto({ onFoto, rifai }) {
 
 // La parte "foto" di chi legge un foglio (allenamento o tempi): scatta, avanzamento, errori e foto rimaste nella settimana.
 // Lo stato arriva da useFotoFoglio. I figli (che cosa scrivere sul foglio) si vedono prima di scattare.
-export default function FotoFoglio({ foto, leggendo, onFoto, contate, restano, finite, alt, children }) {
+export default function FotoFoglio({ foto, leggendo, onFoto, contate, restano, finite, alt, somma = false, children }) {
   const { puo } = useRegole()
   return (
     <>
@@ -41,7 +41,7 @@ export default function FotoFoglio({ foto, leggendo, onFoto, contate, restano, f
         </div>
       )}
       {foto?.errore && <p role="alert" className="mt-3 text-[13px] font-semibold text-amber-900 bg-amber-100 rounded-2xl px-3 py-2">{foto.errore}</p>}
-      {!leggendo && !finite && <ScegliFoto onFoto={onFoto} rifai={!!foto} />}
+      {!leggendo && !finite && <ScegliFoto onFoto={onFoto} rifai={!!foto} somma={somma} />}
     </>
   )
 }

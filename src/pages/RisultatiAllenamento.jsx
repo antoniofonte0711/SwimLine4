@@ -32,7 +32,7 @@ export default function RisultatiAllenamento() {
       .then(({ data }) => {
         const ord = ordinaPersone(data)
         setAtleti(ord)
-        setAtleta((a) => a || (params.get('squadra') ? 'tutta-la-squadra' : ord[0]?.id || ''))
+        setAtleta((a) => a || 'tutta-la-squadra')
       })
   }, [squadra?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -65,7 +65,7 @@ export default function RisultatiAllenamento() {
               <div hidden={tuttiAperto}>
                 <label className="block text-xs text-slate-500 mt-3 mb-1"><ConEmoji>Atleta</ConEmoji></label>
                 <select value={scelto} onChange={(e) => setAtleta(e.target.value)} className={CAMPO}>
-                  <option value={TUTTI}>Tutta la squadra (elenco di tutti)</option>
+                  <option value={TUTTI}>Tutta la squadra</option>
                   {visibili.length === 0 && <option value="" disabled>{atleti.length ? 'Nessun atleta presente' : 'Nessun atleta nella squadra'}</option>}
                   {visibili.map((a) => <option key={a.id} value={a.id}>{a.nome} {a.cognome}</option>)}
                 </select>
