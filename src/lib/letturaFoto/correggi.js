@@ -16,11 +16,11 @@ function distanza(a, b) {
   return d[b.length]
 }
 // "scioHo", "ra+ecnica" -> la parola del nuoto più vicina, solo se è vicina davvero e una sola
-function parolaVicina(p) {
+export function parolaVicina(p, parole = PAROLE) {
   const q = p.toLowerCase()
-  if (PAROLE.includes(q)) return p
+  if (parole.includes(q)) return p
   const max = q.length >= 7 ? 2 : 1
-  const vicine = PAROLE.map((x) => [distanza(q, x), x]).filter(([d]) => d <= max).sort((a, b) => a[0] - b[0])
+  const vicine = parole.map((x) => [distanza(q, x), x]).filter(([d]) => d <= max).sort((a, b) => a[0] - b[0])
   return vicine.length && vicine[0][0] !== vicine[1]?.[0] ? vicine[0][1] : p
 }
 const cifre = (s) => s.replace(/[oOQ]/g, '0').replace(/[sS]/g, '5').replace(/[lI|i/]/g, '1').replace(/[zZ]/g, '2')
@@ -90,7 +90,7 @@ export function correggiRiga(letta) {
     .replace(/(\s(?:sl|do|ds|ra|rn|fa|df|mx|mi|ps))(?=[ABC]\d|tec|gam|rip)/i, '$1 ')
     .replace(/([ABC]\d)(?=[rv]ip)/i, '$1 ')
   t = t.replace(/(?<!\p{L})(tec)(?=con(?!\p{L}))/giu, '$1 ')
-  t = t.replace(/\s?\+(?=ecnic)/i, ' t').replace(/(?<=\p{Ll})H(?=\p{Ll})/gu, 'lt').replace(/[\p{L}+]{5,}/gu, parolaVicina)
+  t = t.replace(/\s?\+(?=ecnic)/i, ' t').replace(/(?<=\p{Ll})H(?=\p{Ll})/gu, 'lt').replace(/[\p{L}+]{5,}/gu, (p) => parolaVicina(p))
   return { testo: t.replace(/\s+/g, ' ').trim(), numeri }
 }
 
@@ -102,7 +102,7 @@ export function ripartenzaStrana({ ripartenza, distanza: metri }) {
   return ogni100 < 50 || ogni100 > 300
 }
 
-const SICURA = 0.75
+export const SICURA = 0.75
 // Tutte le righe lette dalla foto -> { testo da mostrare al coach, dubbi: [{ letto, scritto }] }
 export function correggiLettura(righe) {
   const dubbi = []

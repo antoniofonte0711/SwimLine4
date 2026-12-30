@@ -61,7 +61,9 @@ async function apriFoto(file) {
 }
 
 // Da un file immagine alle righe scritte: [{ testo, sicurezza, vuotaDopo, lato, y, alta }]. onFase({ fase: 'scarico' | 'leggo', quanto: 0..1 })
-export async function leggiFoto(file, onFase = () => {}) {
+// griglia: ogni riga porta anche i suoi pezzi con il posto sul foglio [{ testo, sicurezza, cx, cy, w, h }], compresi i numerini
+// piccoli che nel testo non entrano (in un calendario sono i giorni)
+export async function leggiFoto(file, onFase = () => {}, { griglia = false } = {}) {
   const foto = await apriFoto(file)
   onFase({ fase: 'scarico', quanto: 0 })
   const m = await carica((quanto) => onFase({ fase: 'scarico', quanto }))
@@ -75,7 +77,9 @@ export async function leggiFoto(file, onFase = () => {}) {
   piccola.width = 0
   // i rettangoli tornano nelle misure della foto (W e H sono arrotondati: le due scale differiscono di poco)
   const [sx, sy] = [foto.width / W, foto.height / H]
-  const righe = inRighe(senzaNumerini(trovaScritte(mappa.data, W, H)).map((r) => ({ ...r, cx: r.cx * sx, cy: r.cy * sy, w: r.w * sx, h: r.h * sy })))
+  const scritte = trovaScritte(mappa.data, W, H).map((r) => ({ ...r, cx: r.cx * sx, cy: r.cy * sy, w: r.w * sx, h: r.h * sy }))
+  const vere = new Set(senzaNumerini(scritte))
+  const righe = inRighe(griglia ? scritte : [...vere])
 
   const vuote = righeVuote(righe)
   const lato = aLato(righe)
@@ -94,11 +98,13 @@ export async function leggiFoto(file, onFase = () => {}) {
       x.drawImage(foto, -r.cx, -r.cy)
       x.setTransform(1, 0, 0, 1, 0, 0)
       const o = await m.leggi(tensore(x, w, ALTEZZA, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]), [1, 3, ALTEZZA, w])
-      pezzi.push(decodifica(o.data, o.dims[1], o.dims[2], m.segni))
+      pezzi.push({ ...decodifica(o.data, o.dims[1], o.dims[2], m.segni), vera: vere.has(r), cx: r.cx, cy: r.cy, w: r.w, h: r.h })
       onFase({ fase: 'leggo', quanto: ++fatte / tutte })
     }
-    const testo = pezzi.map((p) => p.testo).filter(Boolean).join(' ')
-    if (testo) lette.push({ testo, vuotaDopo: !!vuote[n], lato: !!lato[n], y: riga.reduce((s, r) => s + r.cy, 0) / riga.length, alta: Math.max(...riga.map((r) => r.h)), sicurezza: Math.min(...pezzi.filter((p) => p.testo).map((p) => p.sicurezza)) })
+    const scritti = pezzi.filter((p) => p.testo)
+    const veri = scritti.filter((p) => p.vera)
+    const testo = veri.map((p) => p.testo).join(' ')
+    if (testo || (griglia && scritti.length)) lette.push({ testo, ...(griglia && { pezzi: scritti }), vuotaDopo: !!vuote[n], lato: !!lato[n], y: riga.reduce((s, r) => s + r.cy, 0) / riga.length, alta: Math.max(...riga.map((r) => r.h)), sicurezza: Math.min(...veri.map((p) => p.sicurezza)) })
   }
   return lette
 }
