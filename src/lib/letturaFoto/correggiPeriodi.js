@@ -1,5 +1,6 @@
 import { parolaVicina, SICURA } from './correggi'
 import { NOMI_MESI } from '../leggiPeriodi'
+import { leggiGriglia } from './griglia'
 
 // Le correzioni per il programma della stagione: qui contano le date e le parole carico, scarico e preparazione gara.
 const PAROLE = [...NOMI_MESI, 'carico', 'scarico', 'settimana', 'settimane', 'preparazione', 'tapering', 'recupero']
@@ -24,9 +25,12 @@ export function correggiRigaPeriodi(letta) {
 }
 
 // Tutte le righe lette dalla foto -> { testo, dubbi: [{ letto, scritto }] }, come correggiLettura
-export function correggiPeriodi(righe) {
+// Una griglia (settimane e giorni) diventa una riga per settimana: "7/12 - 13/12 carico: lun C1, mar B1"
+export function correggiPeriodi(righe, { oggi, sigle } = {}) {
+  const griglia = leggiGriglia(righe, { oggi, sigle })
+  if (griglia) return griglia
   const dubbi = []
-  const testo = righe.map((r) => {
+  const testo = righe.filter((r) => r.testo).map((r) => {
     const { testo: scritto, dubbia } = correggiRigaPeriodi(r.testo)
     if (dubbia || r.sicurezza < SICURA) dubbi.push({ letto: r.testo, scritto })
     return scritto

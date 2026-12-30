@@ -256,7 +256,7 @@ export default function Calendario() {
         )}
       </div>
 
-      {isCoach && squadra && <FotoPeriodi key={squadra.id} squadraId={squadra.id} onSegnati={vaiA} />}
+      {isCoach && squadra && <FotoPeriodi key={squadra.id} squadra={squadra} onSegnati={vaiA} />}
       {isCoach && squadra && <GiorniAllenamento squadra={squadra} giorni={giorniSquadra} />}
       {isCoach && squadra && <OrarioFisso squadra={squadra} giorno={scelto} onApplicato={() => setGiro((g) => g + 1)} />}
 

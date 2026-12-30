@@ -4,8 +4,9 @@ import { supabase } from './supabaseClient'
 
 // Fotografa un foglio e ne ricava il testo, nel telefono. correggi: righe lette -> { testo, dubbi }; onTesto riceve il testo.
 // Le foto contano nel limite settimanale del piano, che sia l'allenamento o i tempi: segnaUsata() quando il coach conferma.
+// griglia: servono anche i posti delle scritte sul foglio (il programma a tabella).
 // somma: ogni foto si aggiunge a quelle di prima (il testo non si svuota e i dubbi restano).
-export function useFotoFoglio({ squadraId, attiva, correggi, onTesto, somma = false }) {
+export function useFotoFoglio({ squadraId, attiva, correggi, onTesto, somma = false, griglia = false }) {
   const attuale = useRef(null) // la foto che si sta leggendo: se intanto ha chiuso o cambiato foto, la lettura di prima non conta più
   const [foto, setFoto] = useState(null) // { url, fase, quanto, dubbi, errore }
   const { puo } = useRegole()
@@ -28,7 +29,7 @@ export function useFotoFoglio({ squadraId, attiva, correggi, onTesto, somma = fa
     setFoto({ url, fase: 'scarico', quanto: 0, dubbi: prima })
     try {
       const { leggiFoto } = await import('./letturaFoto/lettore')
-      const { testo: t, dubbi } = correggi(await leggiFoto(file, (a) => { if (mia()) setFoto((f) => ({ ...f, ...a })) }))
+      const { testo: t, dubbi } = correggi(await leggiFoto(file, (a) => { if (mia()) setFoto((f) => ({ ...f, ...a })) }, { griglia }))
       if (!mia()) return
       onTesto(t)
       setFoto({ url, dubbi: [...prima, ...dubbi], errore: t ? '' : 'Non ho trovato scritte in questa foto. Riprova più da vicino e con più luce.' })

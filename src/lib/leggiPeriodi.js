@@ -1,4 +1,5 @@
 import { applicaPeriodo, meseDi, settimanaDi } from './periodi'
+import { BASE } from './tipiLavoro'
 
 // Dal testo del programma della stagione ("14/12 - 20/12 carico", "Gennaio: scarico", "Settimana 3 S") ai periodi del calendario.
 // Una riga che non torna finisce in nonCapite: meglio chiedere al coach che segnare la settimana sbagliata.
@@ -11,11 +12,11 @@ const ORDINALI = ['prima', 'seconda', 'terza', 'quarta', 'quinta']
 const due = (n) => String(n).padStart(2, '0')
 const data = (y, m, g) => `${y}-${due(m)}-${due(g)}`
 const esiste = (y, m, g) => m >= 1 && m <= 12 && g >= 1 && g <= new Date(y, m, 0).getDate()
-const piuGiorni = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
+export const piuGiorni = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
 const quantiGiorni = (p) => Math.round((Date.parse(p.a) - Date.parse(p.da)) / 864e5) + 1
 
 // L'anno quando non è scritto: quello della stagione in corso (ad agosto si prepara già la prossima)
-function annoDi(m, oggi) {
+export function annoDi(m, oggi) {
   const [y, mo] = oggi.split('-').map(Number)
   if (mo === 8) return m >= 8 ? y : y + 1
   const inizio = mo >= 9 ? y : y - 1
@@ -101,19 +102,48 @@ function componi(p) {
   return { cose, rotta }
 }
 
-// testo -> { trovati: [{ da, a, tipo }], nonCapite: [righe], servePrima: le settimane sono numerate e non si sa quando comincia la 1 }
+export const GIORNI = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
+const GIORNO = '(lun|mar|mer|gio|ven|sab|dom)(?:edi|ato|enica)?(?![a-z])\\.?'
+const nudo = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+// "7/12 - 13/12 carico: lun C1, mar B1+A2" -> { resto: "7/12 - 13/12 carico: ", lavori: [{ g: 0, categorie: ['C1'] }], ignoti: [] }
+function separaLavori(riga, sigle) {
+  const t = riga.replace(/[ìíÌÍ]/g, 'i')
+  const una = sigle.map((s) => nudo(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')
+  const inizio = nudo(t).length === t.length ? nudo(t).search(new RegExp(`(?<![a-z])${GIORNO}\\s*[:=]?\\s*(?:${una})(?![a-z\\d])`)) : -1
+  if (inizio < 0) return { resto: riga, lavori: [], ignoti: [] }
+  const lavori = []
+  const ignoti = []
+  const pezzi = nudo(t.slice(inizio)).split(new RegExp(`(?<![a-z])${GIORNO}`)).slice(1)
+  for (let i = 0; i < pezzi.length; i += 2) {
+    const categorie = []
+    const resto = pezzi[i + 1].replace(new RegExp(`(?<![a-z\\d])(?:${una})(?![a-z\\d])`, 'g'), (x) => {
+      const s = sigle.find((v) => nudo(v) === x)
+      if (!categorie.includes(s)) categorie.push(s)
+      return ' '
+    }).replace(/riposo|[^a-z\d]+/g, ' ').trim()
+    if (resto) ignoti.push(`${pezzi[i]} ${resto}`)
+    if (categorie.length) lavori.push({ g: GIORNI.indexOf(pezzi[i]), categorie })
+  }
+  return { resto: riga.slice(0, inizio), lavori, ignoti }
+}
+
+// testo -> { trovati: [{ da, a, tipo }], giorni: [{ data, categorie }], nonCapite: [righe],
+//   servePrima: le settimane sono numerate e non si sa quando comincia la 1, serveMese: ci sono i giorni ma il mese no }
 // primaSettimana = un giorno qualsiasi della settimana 1
-export function leggiPeriodi(testo, { oggi, primaSettimana = '' }) {
+export function leggiPeriodi(testo, { oggi, primaSettimana = '', sigle = BASE.map((t) => t.sigla) }) {
   const righe = String(testo || '').split('\n').map((r) => r.trim()).filter(Boolean)
     .filter((r) => !/(?:^|[^\p{L}])(?:s|c|p\.?g)\s*[=:]\s*(?:s?carico|prep)/iu.test(r)) // la legenda "C = carico"
-    .map((riga) => ({ riga, ...componi(pezzi(riga)) }))
+    .map((riga) => { const l = separaLavori(riga, sigle); return { riga, ...l, ...componi(pezzi(l.resto)) } })
   const conSettimane = /(?:^|[^\p{L}])(?:sett(?:iman[ae])?|week)(?!\p{L})/iu.test(testo)
   const tutteSett = righe.flatMap((r) => r.cose.filter((c) => c.k === 'sett' || (c.k === 'numero' && conSettimane && !r.cose.some((q) => q.k === 'giorni'))).map((c) => c.fine ?? c.n))
   const delMese = !tutteSett.some((n) => n > 5) // "Dicembre: settimana 1, 2, 3" ricomincia ogni mese; "settimana 14" no
 
   const trovati = []
   const nonCapite = []
+  const giorni = []
   let servePrima = false
+  let serveMese = false
   let titolo = null   // il mese scritto da solo sopra le righe: { m, y }
   let ultima = null   // la fine dell'ultimo periodo letto: "21-27" dopo "14/12 - 20/12"
   let tipoSopra = null // "CARICO" scritto da solo, sotto le date
@@ -142,11 +172,16 @@ export function leggiPeriodi(testo, { oggi, primaSettimana = '' }) {
     let { x, y } = c
     if (!y) {
       const m = x.m || mese?.m
+      if (!m) serveMese = true
       if (!m || !esiste(anno(m, x.y), m, x.g)) return null
       return settimanaDi(data(anno(m, x.y), m, x.g)) // un giorno solo = la sua settimana
     }
     // "28-3" senza nessun mese intorno è il 28 marzo
-    if (!x.m && !y.m && !mese && !ultima) return y.g <= 12 && x.g > y.g ? giorniDi({ k: 'giorni', x: { g: x.g, m: y.g } }) : null
+    if (!x.m && !y.m && !mese && !ultima) {
+      if (y.g <= 12 && x.g > y.g) return giorniDi({ k: 'giorni', x: { g: x.g, m: y.g } })
+      serveMese = true
+      return null
+    }
     let mx = x.m || (y.m ? (x.g > y.g ? (y.m + 10) % 12 + 1 : y.m) : mese?.m)
     let yx = x.y || null
     if (!mx) {
@@ -163,15 +198,21 @@ export function leggiPeriodi(testo, { oggi, primaSettimana = '' }) {
     return { da: data(ax, mx, x.g), a: data(ay, my, y.g) }
   }
 
-  function segna(quando, tipi, riga) {
-    const giorni = quando.map((c) => giorniDi(c))
-    if (giorni.includes('prima')) { servePrima = true; return }
-    if (giorni.some((g) => !g || g.a < g.da || quantiGiorni(g) > 370)) { nonCapite.push(riga); return }
-    giorni.forEach((g, i) => trovati.push({ ...g, tipo: tipi.length === 1 ? tipi[0] : tipi[i] }))
-    ultima = giorni.at(-1).a
+  function segna(quando, tipi, riga, lavori = []) {
+    const date = quando.map((c) => giorniDi(c))
+    if (date.includes('prima')) { servePrima = true; return }
+    if (date.some((g) => !g || g.a < g.da || quantiGiorni(g) > 370)) { nonCapite.push(riga); return }
+    if (tipi.length) date.forEach((g, i) => trovati.push({ ...g, tipo: tipi.length === 1 ? tipi[0] : tipi[i] }))
+    ultima = date.at(-1).a
+    if (!lavori.length) return
+    // i lavori dei giorni valgono solo se la riga parla di una settimana sola
+    const lun = settimanaDi(date[0].da).da
+    if (date.length > 1 || date[0].a > piuGiorni(lun, 6)) nonCapite.push(riga)
+    else for (const l of lavori) giorni.push({ data: piuGiorni(lun, l.g), categorie: l.categorie })
   }
 
-  righe.forEach(({ riga, cose, rotta }, n) => {
+  righe.forEach(({ riga, cose, rotta, lavori, ignoti }, n) => {
+    nonCapite.push(...ignoti)
     const tipi = cose.filter((c) => c.k === 'tipo').map((c) => c.tipo)
     const mesi = cose.filter((c) => c.k === 'mese')
     let quando = cose.filter((c) => c.k === 'giorni' || c.k === 'sett')
@@ -188,10 +229,11 @@ export function leggiPeriodi(testo, { oggi, primaSettimana = '' }) {
     if (mesi.length && conGiorni) titolo = mesi.at(-1)
 
     if (rotta && (tipi.length || quando.length)) { lascia(); nonCapite.push(riga); return }
+    if (lavori.length && !quando.length) { lascia(); nonCapite.push(riga); return } // i giorni di quale settimana?
     if (tipi.length && quando.length) {
       lascia()
       tipoSopra = null
-      if (tipi.length === 1 || tipi.length === quando.length) segna(quando, tipi, riga)
+      if (tipi.length === 1 || tipi.length === quando.length) segna(quando, tipi, riga, lavori)
       else nonCapite.push(riga)
     } else if (tipi.length) {
       const dopo = righe[n + 1]
@@ -203,12 +245,13 @@ export function leggiPeriodi(testo, { oggi, primaSettimana = '' }) {
       else if (tipi.length === 1) { lascia(); tipoSopra = { tipo: tipi[0] } }
       else { lascia(); nonCapite.push(riga) }
     } else if (quando.length) {
-      if (tipoSopra) segna(quando, [tipoSopra.tipo], riga)
+      if (lavori.length) { lascia(); segna(quando, tipoSopra ? [tipoSopra.tipo] : [], riga, lavori) }
+      else if (tipoSopra) segna(quando, [tipoSopra.tipo], riga)
       else { lascia(); sospese = { quando, riga } }
     } else if (mesi.length) { lascia(); titolo = { ...mesi[0], appena: n } }
   })
   lascia()
-  return { trovati, nonCapite, servePrima }
+  return { trovati, giorni, nonCapite, servePrima, serveMese }
 }
 
 // I periodi letti sopra quelli già segnati. Prima i lunghi: "dicembre carico" e "21-27 dicembre scarico" convivono
