@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import Piazzamento from '../components/Piazzamento'
 import CommentoGara from '../components/CommentoGara'
-import Parziali100 from '../components/Parziali100'
+import ParzialiGara from '../components/ParzialiGara'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 import { coloreLavoro, formattaGiorno, testoVasca, vascaDi } from '../lib/lavori'
@@ -164,8 +164,7 @@ function SquadraCompagni() {
               <p className="text-sm font-semibold text-slate-600 mt-1">
                 <span className="whitespace-nowrap">{g.distanza} m {g.stile}</span> · <span className="whitespace-nowrap">{testoVasca(vascaDi(g))}</span>
               </p>
-              {g.passaggi?.length > 0 && <p className="text-xs text-slate-500 mt-2">Passaggi: {g.passaggi.map((p) => p || '–').join(' · ')}</p>}
-              <Parziali100 g={g} />
+              <ParzialiGara g={g} elenco />
               <Piazzamento g={g} />
               <CommentoGara g={g} />
             </div>
@@ -450,8 +449,7 @@ function GareDi({ atletaId }) {
           <p className="text-sm font-semibold text-slate-600 mt-1">
             <span className="whitespace-nowrap">{g.distanza} m {g.stile}</span> · <span className="whitespace-nowrap">{testoVasca(vascaDi(g))}</span>
           </p>
-          {g.passaggi?.length > 0 && <p className="text-xs text-slate-500 mt-2">Passaggi: {g.passaggi.map((p) => p || '–').join(' · ')}</p>}
-          <Parziali100 g={g} />
+          <ParzialiGara g={g} elenco />
           <Piazzamento g={g} />
           <CommentoGara g={g} />
         </div>

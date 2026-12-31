@@ -5,7 +5,7 @@ import AppShell from '../components/AppShell'
 import { STILI, VASCHE, dataLocale, testoVasca, vascaDi } from '../lib/lavori'
 import Piazzamento from '../components/Piazzamento'
 import CommentoGara from '../components/CommentoGara'
-import Parziali100 from '../components/Parziali100'
+import ParzialiGara from '../components/ParzialiGara'
 import { CondividiGara } from '../components/CondividiAllenamento'
 import { AVVISO_VIDEO, VIDEO_ATTIVI, puoModificare } from '../lib/permessi'
 import InputTempo from '../components/InputTempo'
@@ -383,8 +383,7 @@ function GareAtleta() {
               <p className="text-sm font-semibold text-slate-600 mt-1">
                 <span className="whitespace-nowrap">{g.distanza} m {g.stile}</span> · <span className="whitespace-nowrap">{testoVasca(vascaDi(g))}</span>
               </p>
-              {g.passaggi?.length > 0 && <p className="text-xs text-slate-500 mt-2">Passaggi: {g.passaggi.join(' · ')}</p>}
-              <Parziali100 g={g} />
+              <ParzialiGara g={g} elenco />
               <Piazzamento g={g} />
               <CommentoGara g={g} />
               {!g.inAttesa && !g.da_confermare && vede('condividi') && <CondividiGara g={g} />}
