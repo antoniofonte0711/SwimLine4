@@ -4,7 +4,7 @@ import { caricaTutto } from '../lib/caricaTutto'
 import { useAuth } from '../context/AuthContext'
 import AppShell from '../components/AppShell'
 import Piazzamento from '../components/Piazzamento'
-import Parziali100 from '../components/Parziali100'
+import ParzialiGara from '../components/ParzialiGara'
 import SceltaFiglio, { useAtletaVisto } from '../components/SceltaFiglio'
 import { SenzaSquadra } from '../components/PianoCard'
 import { useMiaSquadra } from '../lib/pianoSquadra'
@@ -109,7 +109,7 @@ export default function Archivio() {
                           {g.tempo && g.da_confermare && <span className="block text-xs text-yellow-700">da confermare</span>}
                         </span>
                       </div>
-                      <Parziali100 g={g} />
+                      <ParzialiGara g={g} />
                       <Piazzamento g={g} />
                     </div>
                   ))}

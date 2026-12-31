@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import Piazzamento from './Piazzamento'
 import CommentoGara from './CommentoGara'
-import Parziali100 from './Parziali100'
+import ParzialiGara from './ParzialiGara'
 import { dataLocale } from '../lib/lavori'
 import { cercaAtleti } from '../lib/fin/abbina'
 import { chiediFin, passoGara, quantiPassaggi, righeIscrizioni } from '../lib/fin/app'
@@ -388,7 +388,7 @@ function SchedaGaraOggi({ g, onSalvata }) {
       </p>
       {g.note?.startsWith('FIN · ') && g.note.length > 6 && <p className="text-xs text-slate-500 mt-0.5">{g.note.slice(6)}</p>}
 
-      <Parziali100 g={g} />
+      <ParzialiGara g={g} />
       <Piazzamento g={g} />
       <CommentoGara g={g} />
 

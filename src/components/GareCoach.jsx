@@ -19,7 +19,7 @@ import { passoGara } from '../lib/fin/app'
 import Piazzamento from './Piazzamento'
 import CommentoGara from './CommentoGara'
 import TempiUispPiccoli from './TempiUispPiccoli'
-import Parziali100 from './Parziali100'
+import ParzialiGara from './ParzialiGara'
 import { ordinaPersone } from '../lib/persone'
 import { eDoppione, messaggioDoppione, primoDoppione } from '../lib/gareDoppie'
 import ConEmoji from './ConEmoji'
@@ -151,7 +151,7 @@ export function SchedaRisultato({ g, onSalvato, raggruppata = false }) {
         </span>
       </button>
 
-      <Parziali100 g={g} />
+      {!aperta && <ParzialiGara g={g} />}
       <Piazzamento g={g} />
       <CommentoGara g={g} />
 
